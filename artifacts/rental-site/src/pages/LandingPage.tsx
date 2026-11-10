@@ -4,7 +4,7 @@ import {
   MapPin, Phone, Users, BedDouble, Bath, Mountain, Play,
   Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight, Settings,
   Tv, Wind, Refrigerator, Microwave, Utensils, Instagram,
-  Check, Volume2, VolumeX,
+  Check, Volume2, VolumeX, Pause,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { type Language, LANG_KEY, translations, type AdminTranslation } from "@/
 import {
   loadMedia, saveMedia, resetMedia, getYouTubeId, tryAlternateImageFormat,
   FLOOR1_KEYS, FLOOR2_KEYS, OUTDOOR_KEYS,
-  WATERFALL_VIDEO_PATH,
+  WATERFALL_VIDEO_PATH, WINTER_2_VIDEO_PATH, WINTER_1_VIDEO_PATH,
   type MediaStore, type MediaSlot, defaultMedia,
 } from "@/media";
 import {
@@ -171,16 +171,16 @@ function rangeContainsBlockedDates(startKey: string, endKey: string, blockedDate
 }
 
 /* â”€â”€â”€ video embed â”€â”€â”€ */
-function VideoEmbed({ url, autoPlay = false, muted = true, className = "" }: {
-  url: string; autoPlay?: boolean; muted?: boolean; className?: string;
+function VideoEmbed({ url, autoPlay = false, muted = true, controls = false, className = "" }: {
+  url: string; autoPlay?: boolean; muted?: boolean; controls?: boolean; className?: string;
 }) {
   if (!url) return null;
   const ytId = getYouTubeId(url);
   if (ytId) {
-    const p = new URLSearchParams({ autoplay: autoPlay ? '1' : '0', mute: muted ? '1' : '0', loop: '1', playlist: ytId, controls: autoPlay ? '0' : '1', modestbranding: '1', rel: '0' });
+    const p = new URLSearchParams({ autoplay: autoPlay ? '1' : '0', mute: muted ? '1' : '0', loop: controls ? '0' : '1', playlist: ytId, controls: controls ? '1' : '0', modestbranding: '1', rel: '0' });
     return <iframe src={`https://www.youtube.com/embed/${ytId}?${p}`} className={className} allow="autoplay; encrypted-media" allowFullScreen title="video" />;
   }
-  return <video src={url} autoPlay={autoPlay} muted={muted} loop playsInline preload={autoPlay ? 'auto' : 'metadata'} className={className} />;
+  return <video src={url} autoPlay={autoPlay} muted={muted} controls={controls} loop={!controls} playsInline preload="none" className={className} />;
 }
 
 /* â”€â”€â”€ scroll reveal â”€â”€â”€ */
@@ -253,7 +253,7 @@ function VideoSlot({ url, label, poster }: { url: string; label: string; poster?
             <X className="w-5 h-5" />
           </button>
           <div className="w-full max-w-4xl aspect-video">
-            <VideoEmbed url={url} autoPlay className="w-full h-full rounded-2xl" />
+            <VideoEmbed url={url} autoPlay muted={false} controls className="w-full h-full rounded-2xl" />
           </div>
         </div>
       )}
@@ -475,9 +475,75 @@ export default function LandingPage() {
   const [calendarRefreshedAt, setCalendarRefreshedAt] = useState<string | null>(null);
   const [selectedFloor, setSelectedFloor] = useState<FloorId>("floor1");
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const heroVideoRef = useRef<HTMLVideoElement>(null);
+  const heroTouchX = useRef<number | null>(null);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [heroPlaying, setHeroPlaying] = useState(true);
+  const [heroManualPlay, setHeroManualPlay] = useState(false);
+  const [heroMuted, setHeroMuted] = useState(true);
+  const [heroVisible, setHeroVisible] = useState(false);
+  const [pageVisible, setPageVisible] = useState(!document.hidden);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const aboutSectionRef = useRef<HTMLElement>(null);
   const aboutVideoRef = useRef<HTMLVideoElement>(null);
   const [aboutSoundOn, setAboutSoundOn] = useState(false);
+  const [aboutNear, setAboutNear] = useState(false);
+
+  const heroSlides = [
+    { id: 'winter-2', url: WINTER_2_VIDEO_PATH },
+    { id: 'winter-1', url: WINTER_1_VIDEO_PATH },
+    { id: 'cover', url: media.video_hero },
+  ].filter(slide => slide.url);
+  const activeHeroSlide = heroSlides[heroIndex % heroSlides.length];
+  const heroShouldPlay = heroVisible && pageVisible && heroPlaying && (!reducedMotion || heroManualPlay);
+  const sliderLabels = {
+    az: { previous: 'Əvvəlki video', next: 'Növbəti video', play: 'Videonu oynat', pause: 'Videonu dayandır', mute: 'Səsi bağla', unmute: 'Səsi aç', slide: 'Video' },
+    en: { previous: 'Previous video', next: 'Next video', play: 'Play video', pause: 'Pause video', mute: 'Mute video', unmute: 'Unmute video', slide: 'Video' },
+    ru: { previous: 'Предыдущее видео', next: 'Следующее видео', play: 'Воспроизвести видео', pause: 'Остановить видео', mute: 'Выключить звук', unmute: 'Включить звук', slide: 'Видео' },
+  }[lang];
+
+  const selectHeroSlide = (index: number) => {
+    setHeroIndex((index + heroSlides.length) % heroSlides.length);
+    setHeroPlaying(true);
+    setHeroManualPlay(false);
+    setHeroMuted(true);
+  };
+
+  useEffect(() => {
+    const hero = heroSectionRef.current;
+    const about = aboutSectionRef.current;
+    if (!hero || !about) return;
+    const heroObserver = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), { threshold: 0.05 });
+    const aboutObserver = new IntersectionObserver(([entry]) => setAboutNear(entry.isIntersecting), { rootMargin: '200px 0px' });
+    heroObserver.observe(hero);
+    aboutObserver.observe(about);
+    return () => { heroObserver.disconnect(); aboutObserver.disconnect(); };
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionChange = () => setReducedMotion(query.matches);
+    query.addEventListener('change', onMotionChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      query.removeEventListener('change', onMotionChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (heroShouldPlay) heroVideoRef.current?.play().catch(() => setHeroPlaying(false));
+    else heroVideoRef.current?.pause();
+  }, [heroShouldPlay, heroIndex]);
+
+  useEffect(() => {
+    const video = aboutVideoRef.current;
+    if (!video) return;
+    if (aboutNear && pageVisible && (!reducedMotion || aboutSoundOn)) video.play().catch(() => setAboutSoundOn(false));
+    else video.pause();
+  }, [aboutNear, pageVisible, reducedMotion, aboutSoundOn]);
 
   /* booking form state */
   const [checkin, setCheckin] = useState('');
@@ -505,7 +571,6 @@ export default function LandingPage() {
     if (video) {
       video.muted = !nextSoundOn;
       video.volume = nextSoundOn ? 0.2 : 0;
-      video.play().catch(() => setAboutSoundOn(false));
     }
   };
 
@@ -690,11 +755,23 @@ export default function LandingPage() {
       </nav>
 
       {/* â”€â”€ Hero â”€â”€ */}
-      <section id="hero" className="relative min-h-[100svh] flex items-center justify-center overflow-hidden">
+      <section id="hero" ref={heroSectionRef} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-24 pb-28"
+        onTouchStart={event => { heroTouchX.current = event.touches[0]?.clientX ?? null; }}
+        onTouchEnd={event => {
+          if (heroTouchX.current === null) return;
+          const distance = event.changedTouches[0]?.clientX - heroTouchX.current;
+          heroTouchX.current = null;
+          if (distance !== undefined && Math.abs(distance) > 60) selectHeroSlide(heroIndex + (distance < 0 ? 1 : -1));
+        }}>
         <div className="absolute inset-0 z-0">
-          {media.video_hero
-            ? <VideoEmbed url={media.video_hero} autoPlay muted className="w-full h-full object-cover" />
-            : <img src={media.hero} alt="" decoding="async" onError={tryAlternateImageFormat} className="w-full h-full object-cover" />}
+          <img src={media.hero} alt="" fetchPriority="high" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover" />
+          {heroShouldPlay && activeHeroSlide && (getYouTubeId(activeHeroSlide.url)
+            ? <iframe key={activeHeroSlide.id} title="Hero video" aria-hidden="true" tabIndex={-1}
+                src={`https://www.youtube.com/embed/${getYouTubeId(activeHeroSlide.url)}?autoplay=1&mute=${heroMuted ? '1' : '0'}&loop=1&playlist=${getYouTubeId(activeHeroSlide.url)}&controls=0&playsinline=1`}
+                allow="autoplay; encrypted-media" className="absolute inset-0 w-full h-full pointer-events-none" />
+            : <video key={activeHeroSlide.id} ref={heroVideoRef} src={activeHeroSlide.url} poster={media.hero}
+                autoPlay muted={heroMuted} loop playsInline preload="none" aria-hidden="true"
+                onError={() => setHeroPlaying(false)} className="absolute inset-0 w-full h-full object-cover" />)}
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/30 to-black/65" />
         </div>
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto">
@@ -724,9 +801,26 @@ export default function LandingPage() {
             </div>
           </motion.div>
         </div>
-        <motion.div className="absolute bottom-8 left-1/2 -translate-x-1/2" animate={{ y: [0, 8, 0] }} transition={{ duration: 2, repeat: Infinity }}>
-          <div className="w-px h-10 bg-white/40 mx-auto" />
-        </motion.div>
+        <div className="absolute bottom-5 sm:bottom-8 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 sm:gap-3 rounded-full border border-white/25 bg-black/35 px-3 py-2 text-white backdrop-blur-md" aria-label="Video slider">
+          <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous" className="p-1.5 hover:text-secondary"><ChevronLeft className="h-5 w-5" /></button>
+          <div className="flex items-center gap-2">
+            {heroSlides.map((slide, index) => (
+              <button key={slide.id} type="button" onClick={() => selectHeroSlide(index)}
+                aria-label={`${sliderLabels.slide} ${index + 1}`} aria-current={index === heroIndex ? 'true' : undefined}
+                data-testid={`hero-video-slide-${index}`} className={`h-2.5 w-2.5 rounded-full transition-colors ${index === heroIndex ? 'bg-white' : 'bg-white/40 hover:bg-white/70'}`} />
+            ))}
+          </div>
+          <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next" className="p-1.5 hover:text-secondary"><ChevronRight className="h-5 w-5" /></button>
+          <span className="h-5 w-px bg-white/30" />
+          <button type="button" onClick={() => { if (heroShouldPlay) setHeroPlaying(false); else { setHeroManualPlay(true); setHeroPlaying(true); } }}
+            aria-label={heroShouldPlay ? sliderLabels.pause : sliderLabels.play} data-testid="hero-video-play" className="p-1.5 hover:text-secondary">
+            {heroShouldPlay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+          </button>
+          <button type="button" onClick={() => setHeroMuted(value => !value)} aria-label={heroMuted ? sliderLabels.unmute : sliderLabels.mute}
+            data-testid="hero-video-sound" className="p-1.5 hover:text-secondary">
+            {heroMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+        </div>
       </section>
 
       {/* â”€â”€ Booking / Contact â”€â”€ */}
@@ -936,12 +1030,13 @@ export default function LandingPage() {
       <section id="about" ref={aboutSectionRef} className="scroll-mt-20 relative min-h-[100svh] py-16 sm:py-24 overflow-hidden">
         <video
           ref={aboutVideoRef}
-          src={WATERFALL_VIDEO_PATH}
-          autoPlay
+          src={aboutNear && (!reducedMotion || aboutSoundOn) ? WATERFALL_VIDEO_PATH : undefined}
+          poster={media[OUTDOOR_KEYS[0]]}
+          autoPlay={aboutNear && pageVisible && !reducedMotion}
           muted={!aboutSoundOn}
           loop
           playsInline
-          preload="metadata"
+          preload="none"
           className="absolute inset-0 h-full w-full object-cover"
           style={{ objectPosition: "57% center" }}
           aria-hidden="true"

@@ -201,7 +201,7 @@ Hazırkı xəritə:
 | Sahə | İzah |
 |---|---|
 | `UnitId` | hansı bölmə |
-| `Range` | `daterange` — `[başlanğıc, son)`, yarıaçıq |
+| `Range` | `start_date` + `end_date` — `[başlanğıc, son)`, yarıaçıq. Niyə `daterange` yox: [ADR-0007](adr/0007-two-date-columns.md) |
 | `Source` | `Manual` \| `Channel` |
 | `SourceChannel` | `Channel` olduqda hansı platforma |
 | `ExternalUid` | iCal `VEVENT UID` — təkrar idxalı önləyir |

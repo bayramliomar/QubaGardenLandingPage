@@ -115,8 +115,12 @@ pnpm dev          # frontend dev server
 pnpm build        # frontend build
 pnpm typecheck    # TypeScript yoxlaması
 
-dotnet build      # backend
-dotnet test       # bütün testlər
+cd apps/api
+docker compose up -d                       # lokal Postgres
+dotnet build                               # backend
+dotnet test                                # bütün testlər
+dotnet ef database update \
+  --project src/QubaGarden.Infrastructure  # migration tətbiq et (lokal)
 ```
 
 > İşə başlamazdan əvvəl [ROADMAP.md](docs/ROADMAP.md)-dəki açıq borclara bax — K-1 və K-2 kritikdir.

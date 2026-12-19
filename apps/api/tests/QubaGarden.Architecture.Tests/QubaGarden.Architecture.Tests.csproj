@@ -21,4 +21,9 @@
     <ProjectReference Include="..\..\src\QubaGarden.Api\QubaGarden.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
 </Project>

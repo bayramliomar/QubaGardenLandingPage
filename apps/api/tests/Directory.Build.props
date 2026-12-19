@@ -1,0 +1,18 @@
+<Project>
+
+  <!-- apps/api/Directory.Build.props-u miras alır; Directory.Build.props axtarışı
+       ilk tapılan faylda dayandığı üçün valideyni açıq şəkildə import edirik. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+
+    <!-- CA1707 (alt xətt olmasın) public API adlandırması üçündür.
+         Test adlarında alt xətt qəsdlidir: Metod_davranis_gozlenilen_netice.
+         YALNIZ test layihələrində söndürülür — məhsul kodunda qüvvədədir.
+         TreatWarningsAsErrors və digər analizatorlar toxunulmaz qalır. -->
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+  </PropertyGroup>
+
+</Project>

@@ -10,7 +10,7 @@
 
 | # | Problem | Ciddilik | Status |
 |---|---|---|---|
-| **K-1** | 5 gizli iCal tokeni public JS bundle-dadır (`dist/public/assets/index-*.js`). Saytı açan hər kəs bütün rezervasiya təqvimini oxuya bilər | 🔴 Kritik | **Açıq** |
+| **K-1** | 5 gizli iCal tokeni public JS bundle-dadır (`dist/public/assets/index-*.js`). Saytı açan hər kəs bütün rezervasiya təqvimini oxuya bilər | 🟡 Təxirə salınıb | **Açıq** — sahibkar qərarı (2026-12-20): doluluq onsuz da elan səhifələrində açıqdır, ona görə backend-dən sonraya saxlanılır. Mərhələ 5-də feed-lər saytın öz tokenlərinə keçəndə təbii həll olunur |
 | **K-2** | `/api/availability?url=` — kənardan verilən URL-i server çəkir (SSRF naxışı) | 🔴 Kritik | **Açıq** |
 | **O-1** | Proxy məntiqi təkrarı: `apps/web/api/` silindi. Qalan iki nüsxə — `api/availability.js` (root) və `vite.config.ts` (dev + preview) | 🟡 | Qismən |
 | **O-2** | Konfiqurasiya `localStorage`-dədir (`qgr_calendar_feeds`) — bir brauzerdə yaşayır, backup edilmir | 🟡 | Açıq |
@@ -51,8 +51,8 @@ Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər
 |---|---|---|
 | ~~**0**~~ | ~~**Təmizlik**~~ | ✅ **Tamamlandı** — Replit qalıqları silindi, `artifacts/` → `apps/web`, sənədlər `docs/`-a, backend skeleti quruldu |
 | **1** | **Təcili təhlükəsizlik** | Tokenlər client-dən çıxarılır · proxy identifikator modelinə keçir · hər üç platformada rotate · CI secret-scan |
-| **2** | **Backend skeleti** | Solution, 4 qat, Postgres, EF Core, ilk migration, health check, arxitektura testləri |
-| **3** | **Domain qatı** | Unit, Block, DateRange, OccupancyCalculator + ≥90% test |
+| ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
+| **3** | **Domain qatı** | `OccupancyCalculator` + `ExportFeedBuilder` (ADR-0004) + Application use case-ləri. Unit, Block, DateRange artıq hazırdır |
 | **4** | **iCal import (shadow)** | Worker + polling + parser. **Oxuyur, hesablayır, log-layır — heç nə yazmır** |
 | **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
 | **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
@@ -68,6 +68,7 @@ Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər
 
 | Tarix | İş |
 |---|---|
+| 2026-12-20 | **Mərhələ 2** — backend skeleti: Domain modeli (44 test), EF Core + ilk migration, health check-lər, NetArchTest qat testləri. 55 test, 0 warning |
 | 2026-12-20 | Deploy aydınlaşdırıldı: sayt **Vercel**-dədir (Railway hesabı boşdur). Root Directory düzəldildi, `vercel.json` repoya salındı, `main` deploy olundu və canlıda yoxlanıldı |
 | 2026-12-20 | Saytdakı yanlış "qışda 4x4 lazımdır" qeydi düzəldildi (AZ / EN / RU) — yol tam asfaltdır |
 | 2026-12-20 | **Mərhələ 0** — struktur yenidən quruldu: `apps/web`, `apps/api/` (.NET 10, 9 layihə), `docs/`. Replit qalıqları silindi |

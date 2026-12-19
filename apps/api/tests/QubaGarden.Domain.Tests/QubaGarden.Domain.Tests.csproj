@@ -18,4 +18,8 @@
     <ProjectReference Include="..\..\src\QubaGarden.Domain\QubaGarden.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Shouldly" />
+  </ItemGroup>
+
 </Project>

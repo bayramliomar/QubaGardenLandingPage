@@ -1,0 +1,19 @@
+# Mətn faylları repoda LF ilə saxlanılır; iş qovluğunda platformaya uyğunlaşır.
+* text=auto eol=lf
+
+# Windows alətləri CRLF gözləyir.
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+*.ps1  text eol=crlf
+
+# Binar — heç vaxt çevrilmir.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.avif binary
+*.mp4  binary
+*.webm binary
+*.ico  binary
+*.woff  binary
+*.woff2 binary

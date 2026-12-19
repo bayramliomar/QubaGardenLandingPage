@@ -1,0 +1,26 @@
+# Yalnız lokal inkişaf üçün. Production DB bura yazılmır.
+# İşə salmaq: docker compose up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: qubagarden-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: qubagarden
+      POSTGRES_USER: qubagarden
+      # Lokal, atılası parol. Real sirr DEYİL — SECURITY.md §3.
+      POSTGRES_PASSWORD: localdev
+      # Deterministik sıralama: serverdə də eyni olmalıdır.
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=und-x-icu"
+    ports:
+      - "5432:5432"
+    volumes:
+      - qubagarden-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qubagarden -d qubagarden"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  qubagarden-pgdata:

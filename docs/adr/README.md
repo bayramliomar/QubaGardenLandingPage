@@ -21,3 +21,5 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0003](0003-no-mediatr.md) | MediatR istifadə edilmir | Accepted |
 | [0004](0004-target-aware-ical-feeds.md) | iCal export hədəfə görə filtrlənir | Accepted |
 | [0005](0005-proxy-by-identifier.md) | Proxy URL yox, identifikator qəbul edir | Accepted |
+| [0006](0006-units-as-domain-enum.md) | Bölmələr cədvəl deyil, domain enum-udur | Accepted |
+| [0007](0007-two-date-columns.md) | Bloklar `daterange` deyil, iki sütunda saxlanılır | Accepted |

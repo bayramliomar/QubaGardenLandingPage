@@ -7,7 +7,7 @@ Elan platformaları: **Airbnb · Booking.com · VRBO**
 
 ```
 apps/web/     React 19 + TypeScript + Vite 7 + Tailwind 4
-backend/      .NET 10 · ASP.NET Core · EF Core · PostgreSQL
+apps/api/      .NET 10 · ASP.NET Core · EF Core · PostgreSQL
 docs/         Arxitektura, təhlükəsizlik, yol xəritəsi, ADR-lər
 ```
 
@@ -21,7 +21,7 @@ pnpm build          # production build
 pnpm typecheck
 
 # Backend
-cd backend
+cd apps/api
 dotnet build
 dotnet test
 ```

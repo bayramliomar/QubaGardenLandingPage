@@ -101,39 +101,41 @@ Bu qayda sənəddə qalmır — `QubaGarden.Architecture.Tests`-də **NetArchTes
 
 ## 5. Qovluq strukturu
 
+Monorepo konvensiyası (Turborepo / Nx üslubu): hər işlək tətbiq `apps/` altında.
+
 ```
 Home-Showcase/
 ├── apps/
-│   └── web/                           # React SPA (Vite)
-│       ├── public/                    # statik fayllar, media
+│   ├── web/                           # React SPA (Vite)
+│   │   ├── public/                    # statik fayllar, media
+│   │   ├── src/
+│   │   │   ├── components/ui/
+│   │   │   ├── hooks/
+│   │   │   ├── lib/
+│   │   │   ├── pages/
+│   │   │   ├── availability.ts
+│   │   │   ├── i18n.ts
+│   │   │   └── media.ts
+│   │   ├── index.html
+│   │   ├── package.json               # @workspace/web
+│   │   ├── tsconfig.json
+│   │   └── vite.config.ts
+│   │
+│   └── api/                           # .NET 10 solution
+│       ├── QubaGarden.slnx
+│       ├── Directory.Build.props      # nullable, warnings-as-errors, analizatorlar
+│       ├── Directory.Packages.props   # mərkəzi paket versiyaları (CPM)
 │       ├── src/
-│       │   ├── components/ui/
-│       │   ├── hooks/
-│       │   ├── lib/
-│       │   ├── pages/
-│       │   ├── availability.ts
-│       │   ├── i18n.ts
-│       │   └── media.ts
-│       ├── index.html
-│       ├── package.json               # @workspace/web
-│       ├── tsconfig.json
-│       └── vite.config.ts
-│
-├── backend/
-│   ├── QubaGarden.slnx
-│   ├── Directory.Build.props          # nullable, warnings-as-errors, analizatorlar
-│   ├── Directory.Packages.props       # mərkəzi paket versiyaları (CPM)
-│   ├── src/
-│   │   ├── QubaGarden.Domain/         # entity, VO, OccupancyCalculator — asılılıq YOX
-│   │   ├── QubaGarden.Application/    # use case + port interfeysləri
-│   │   ├── QubaGarden.Infrastructure/ # EF, iCal, auth, audit
-│   │   ├── QubaGarden.Api/            # ASP.NET Core host, endpoint, DI
-│   │   └── QubaGarden.Worker/         # dövri sinxronizasiya (BackgroundService)
-│   └── tests/
-│       ├── QubaGarden.Domain.Tests/
-│       ├── QubaGarden.Application.Tests/
-│       ├── QubaGarden.Architecture.Tests/   # qat qaydaları (NetArchTest)
-│       └── QubaGarden.Integration.Tests/    # Testcontainers + real Postgres
+│       │   ├── QubaGarden.Domain/         # entity, VO, OccupancyCalculator — asılılıq YOX
+│       │   ├── QubaGarden.Application/    # use case + port interfeysləri
+│       │   ├── QubaGarden.Infrastructure/ # EF, iCal, auth, audit
+│       │   ├── QubaGarden.Api/            # ASP.NET Core host, endpoint, DI
+│       │   └── QubaGarden.Worker/         # dövri sinxronizasiya (BackgroundService)
+│       └── tests/
+│           ├── QubaGarden.Domain.Tests/
+│           ├── QubaGarden.Application.Tests/
+│           ├── QubaGarden.Architecture.Tests/   # qat qaydaları (NetArchTest)
+│           └── QubaGarden.Integration.Tests/    # Testcontainers + real Postgres
 │
 ├── docs/
 │   ├── ARCHITECTURE.md                # bu fayl
@@ -153,8 +155,9 @@ Home-Showcase/
 
 | Qayda |
 |---|
-| Frontend `apps/` altında — gələcəkdə `apps/admin` əlavə oluna bilər |
-| Backend `backend/src` və `backend/tests` — .NET konvensiyası |
+| Hər işlək tətbiq `apps/` altında — `web`, `api`, gələcəkdə `admin` |
+| `packages/` yalnız ilk **həqiqi** paylaşılan paket yaranda əlavə olunur — boş skelet qovluq yaradılmır |
+| .NET öz konvensiyasını saxlayır: `src/` + `tests/` + `.slnx` solution kökündə |
 | Sənədlər `docs/` altında; istisna `CLAUDE.md` və `README.md` — alətlər onları root-da axtarır |
 | Hər ADR ayrı fayl, nömrələnmiş, dəyişdirilmir |
 | `bin/`, `obj/`, `dist/`, `node_modules/` commit edilmir |

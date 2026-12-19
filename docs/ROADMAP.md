@@ -69,5 +69,5 @@ Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər
 | Tarix | İş |
 |---|---|
 | 2026-12-20 | Saytdakı yanlış "qışda 4x4 lazımdır" qeydi düzəldildi (AZ / EN / RU) — yol tam asfaltdır |
-| 2026-12-20 | **Mərhələ 0** — struktur yenidən quruldu: `apps/web`, `backend/` (.NET 10, 9 layihə), `docs/`. Replit qalıqları silindi |
+| 2026-12-20 | **Mərhələ 0** — struktur yenidən quruldu: `apps/web`, `apps/api/` (.NET 10, 9 layihə), `docs/`. Replit qalıqları silindi |
 | 2026-12-20 | Airbnb-nin daxili elan bağlantısı yoxlanıldı: `whole house ⊃ {1st, 2nd}` qurulub və iki istiqamətli işləyir |

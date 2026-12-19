@@ -317,14 +317,33 @@ Qonaqlar chat vasitəsilə sorğu göndərsin və rezervasiya etsin.
 
 ## 10. Deployment
 
-| Servis | Təsvir |
-|---|---|
-| `web` | statik React build |
-| `api` | ASP.NET Core (Kestrel, container) |
-| `worker` | BackgroundService — ayrıca proses |
-| `postgres` | Railway managed PostgreSQL |
+### Hazırkı vəziyyət (yalnız frontend)
 
-**Free tier kifayət etmir:** worker daimi işləməlidir, Postgres persistent storage tələb edir.
+| | |
+|---|---|
+| Host | **Vercel** — komanda `QubaGarden` (Hobby), layihə `quba-garden-landing-page-rental-site` |
+| Domen | `www.qubagarden.com` (Cloudflare arxasında) |
+| Deploy | `main` branch-ına push → avtomatik |
+| Build | `vercel.json` ilə idarə olunur (repo kökündə) |
+| Root Directory | **boş** — panel ayarıdır, `vercel.json`-dan idarə edilə bilmir |
+| Serverless funksiya | `api/availability.js` → `/api/availability` |
+| Environment Variables | **boşdur** — bax [K-1](ROADMAP.md) |
+
+> Build ayarları repodadır ki, panelin içində gizli qalmasın.
+> **Root Directory istisnadır** — Vercel onu yalnız paneldən oxuyur.
+
+### Hədəf vəziyyət (backend əlavə olunandan sonra)
+
+| Servis | Təsvir | Host |
+|---|---|---|
+| `web` | statik React build | Vercel |
+| `api` | ASP.NET Core (Kestrel, container) | **açıq sual** |
+| `worker` | BackgroundService — ayrıca proses | **açıq sual** |
+| `postgres` | managed PostgreSQL | **açıq sual** |
+
+**Backend host-u hələ seçilməyib.** Vercel uzunömürlü .NET prosesi üçün uyğun deyil — worker daimi işləməlidir, Postgres isə persistent storage tələb edir. Namizədlər: Railway, Fly.io, Hetzner + Coolify, Azure App Service. Qərar [ADR-0006] olaraq yazılacaq.
+
+**Free tier kifayət etmir.**
 
 ### Mühit dəyişənləri
 
@@ -347,5 +366,5 @@ PublicBaseUrl=
 | Mühit | DB | OTA bağlantıları | Kim dəyişə bilər |
 |---|---|---|---|
 | `local` | Docker Postgres | **mock feed** | hamı |
-| `staging` | ayrıca Railway DB | test feed | hamı |
-| `production` | Railway Postgres | real feed | yalnız sahibkar təsdiqi ilə |
+| `staging` | ayrıca managed DB | test feed | hamı |
+| `production` | managed Postgres | real feed | yalnız sahibkar təsdiqi ilə |

@@ -36,7 +36,7 @@ Backend **.NET 10 (LTS)** üzərində, **ASP.NET Core Minimal API** ilə yazıl�
 
 **Mənfi**
 - Frontend TypeScript, backend C# — iki dil, iki ekosistem
-- Railway-də .NET container Node-dan ağırdır; ödənişli plan tələb olunur
+- .NET container Node-dan ağırdır; backend üçün ödənişli host tələb olunur (host seçimi hələ açıqdır — bax [ARCHITECTURE.md §10](../ARCHITECTURE.md))
 - Komanda hər iki tərəfi saxlamalıdır
 
 **Azaldıcı tədbirlər**

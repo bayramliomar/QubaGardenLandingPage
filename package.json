@@ -1,12 +1,13 @@
 {
-  "name": "quba-garden-resort-showcase",
+  "name": "quba-garden-resort",
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "dev": "pnpm --filter @workspace/rental-site dev",
-    "build": "pnpm --filter @workspace/rental-site build",
-    "serve": "pnpm --filter @workspace/rental-site serve",
-    "typecheck": "pnpm --filter @workspace/rental-site typecheck"
+    "dev": "pnpm --filter @workspace/web dev",
+    "build": "pnpm --filter @workspace/web build",
+    "start": "pnpm --filter @workspace/web serve",
+    "serve": "pnpm --filter @workspace/web serve",
+    "typecheck": "pnpm --filter @workspace/web typecheck"
   },
   "private": true,
   "devDependencies": {

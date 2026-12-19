@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\QubaGarden.Application\QubaGarden.Application.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>    <ImplicitUsings>enable</ImplicitUsings>  </PropertyGroup>
+
+</Project>

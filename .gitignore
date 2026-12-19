@@ -45,16 +45,15 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
-# Replit
+# Build / runtime artefaktları
 .cache/
 .local/
 node_modules/
 .pnpm-store/
 dist/
-.replit-artifact/
 *.log
 
-artifacts/rental-site/public/media/
-artifacts/rental-site/public/hero.png
-artifacts/rental-site/public/opengraph.jpg
-artifacts/rental-site/public/media/videos/cover.mp4
+apps/web/public/media/
+apps/web/public/hero.png
+apps/web/public/opengraph.jpg
+apps/web/public/media/videos/cover.mp4

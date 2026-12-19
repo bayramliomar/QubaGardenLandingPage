@@ -1,0 +1,23 @@
+# Arxitektura Qərar Qeydləri (ADR)
+
+Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və baxılan alternativləri.
+
+## Qaydalar
+
+- ADR yazıldıqdan sonra **dəyişdirilmir**
+- Fikir dəyişsə — **yeni ADR** yazılır, köhnəsinin statusu `Superseded by ADR-XXXX` olur
+- Beləcə "niyə belə etmişik?" sualının cavabı itmir
+
+## Status dəyərləri
+
+`Proposed` · `Accepted` · `Deprecated` · `Superseded by ADR-XXXX`
+
+## Siyahı
+
+| # | Qərar | Status |
+|---|---|---|
+| [0001](0001-backend-dotnet.md) | Backend .NET-də yazılır | Accepted |
+| [0002](0002-postgresql-only.md) | Yalnız PostgreSQL; NoSQL əlavə edilmir | Accepted |
+| [0003](0003-no-mediatr.md) | MediatR istifadə edilmir | Accepted |
+| [0004](0004-target-aware-ical-feeds.md) | iCal export hədəfə görə filtrlənir | Accepted |
+| [0005](0005-proxy-by-identifier.md) | Proxy URL yox, identifikator qəbul edir | Accepted |

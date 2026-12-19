@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QubaGarden.Api/QubaGarden.Api.csproj" />
+    <Project Path="src/QubaGarden.Application/QubaGarden.Application.csproj" />
+    <Project Path="src/QubaGarden.Domain/QubaGarden.Domain.csproj" />
+    <Project Path="src/QubaGarden.Infrastructure/QubaGarden.Infrastructure.csproj" />
+    <Project Path="src/QubaGarden.Worker/QubaGarden.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QubaGarden.Application.Tests/QubaGarden.Application.Tests.csproj" />
+    <Project Path="tests/QubaGarden.Architecture.Tests/QubaGarden.Architecture.Tests.csproj" />
+    <Project Path="tests/QubaGarden.Domain.Tests/QubaGarden.Domain.Tests.csproj" />
+    <Project Path="tests/QubaGarden.Integration.Tests/QubaGarden.Integration.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -131,7 +131,7 @@ export const translations = {
         'Quba Garden Resort lövhəsini tapın.',
         'Biz orada sizi gözləyirik.',
       ],
-      note: 'Qış aylarında 4x4 avtomobil tövsiyə olunur.',
+      note: 'Yol tamamilə asfaltdır — ilin istənilən vaxtı adi avtomobillə rahatlıqla gəlmək olar. Qışda, hər yolda olduğu kimi, ehtiyatlı sürün.',
     },
     contact: { call: 'Zəng et', whatsapp: 'WhatsApp' },
     footer: {
@@ -269,7 +269,7 @@ export const translations = {
         'Look for the Quba Garden Resort sign.',
         'We will be waiting for you there.',
       ],
-      note: 'A 4x4 vehicle is recommended in winter months.',
+      note: 'The road is fully paved — you can reach us comfortably in any car, all year round. In winter, drive with the same care you would on any road.',
     },
     contact: { call: 'Call', whatsapp: 'WhatsApp' },
     footer: {
@@ -407,7 +407,7 @@ export const translations = {
         'Ищите указатель Quba Garden Resort.',
         'Мы будем ждать вас там.',
       ],
-      note: 'В зимние месяцы рекомендуется автомобиль 4x4.',
+      note: 'Дорога полностью асфальтированная — доехать можно на любом автомобиле в любое время года. Зимой, как и на любой дороге, будьте внимательны за рулём.',
     },
     contact: { call: 'Позвонить', whatsapp: 'WhatsApp' },
     footer: {

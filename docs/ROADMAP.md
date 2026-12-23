@@ -58,7 +58,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | ~~**0**~~ | ~~**Təmizlik**~~ | ✅ **Tamamlandı** — Replit qalıqları silindi, `artifacts/` → `apps/web`, sənədlər `docs/`-a, backend skeleti quruldu |
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
-| **3** | **Domain qatı** | `OccupancyCalculator` + `ExportFeedBuilder` (ADR-0004) + Application use case-ləri. Unit, Block, DateRange artıq hazırdır |
+| ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
 | **4** | **iCal import (shadow)** | Worker + polling + parser. **Oxuyur, hesablayır, log-layır — heç nə yazmır** |
 | **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
 | **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
@@ -74,6 +74,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 | Tarix | İş |
 |---|---|
+| 2026-12-23 | **Mərhələ 3** — domain qatı: `OccupancyCalculator` (tərkib qaydası), `ExportFeedBuilder` (kabus blok süzgəci), `DateRanges` (normal forma). Application: `IBlockReader`/`IChannelListingReader` portları, `GetAvailability`, `BuildChannelFeed`, `PreviewBlockImpact`. 55 → 125 test, 0 warning |
 | 2026-12-23 | **K-2 bağlandı, K-1 qismən** — proxy ADR-0005 modelinə keçdi: `/api/availability/{floor1\|floor2\|whole}`. Tokenlər bundle-dan çıxdı, 1 dəqiqəlik server keşi əlavə olundu, proxy məntiqi tək nüsxəyə yığıldı (O-1). 16 yeni test |
 | 2026-12-20 | **Mərhələ 2** — backend skeleti: Domain modeli (44 test), EF Core + ilk migration, health check-lər, NetArchTest qat testləri. 55 test, 0 warning |
 | 2026-12-20 | Deploy aydınlaşdırıldı: sayt **Vercel**-dədir (Railway hesabı boşdur). Root Directory düzəldildi, `vercel.json` repoya salındı, `main` deploy olundu və canlıda yoxlanıldı |

@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Infrastructure.Calendar;
 using QubaGarden.Infrastructure.Persistence;
+using QubaGarden.Infrastructure.Persistence.Repositories;
 
 namespace QubaGarden.Infrastructure;
 
@@ -19,6 +22,14 @@ public static class DependencyInjection
                 npgsql.MigrationsHistoryTable("__migrations");
                 npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null);
             }));
+
+        // Oxuma portları. Yazma portu qəsdən qeydiyyatdan keçmir — shadow rejimdə
+        // heç bir use case yaza bilməməlidir (ROADMAP Mərhələ 4).
+        services.AddScoped<IBlockReader, BlockRepository>();
+        services.AddScoped<IChannelListingReader, ChannelListingRepository>();
+
+        // Parse saf əməliyyatdır — vəziyyət saxlamır.
+        services.AddSingleton<IIcsParser, IcsParser>();
 
         return services;
     }

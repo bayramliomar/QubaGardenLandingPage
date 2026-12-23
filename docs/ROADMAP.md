@@ -36,6 +36,19 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 **Qalıb: rotasiya.** Köhnə tokenlər repo tarixində və sızmış bundle-larda qalır — onları etibarsız saymaq lazımdır. Airbnb, Booking və VRBO panellərində təqvim linki yenilənməli, sonra Vercel-dəki dəyərlər dəyişdirilməlidir. **Sahibkar təsdiqi tələb olunur.**
 
+### Mərhələ 4 — nə qalıb və niyə
+
+`ChannelListing.ImportUrlEncrypted` sahəsi var, amma:
+
+1. **Dəyər yazmaq üçün metod yoxdur** — elan yaradılanda feed ünvanı təyin edilmir
+2. **Şifrələmə açarının harada yaşayacağı qərarlaşdırılmayıb** — DB-də, mühit dəyişənində, yoxsa ayrıca key vault-da
+
+İkincisi təhlükəsizlik qərarıdır və sahibkar təsdiqi tələb edir (CLAUDE.md — "yeni xarici servis", "təhlükəsizlik ayarı"). Açar səhv yerdə saxlanılsa, şifrələmənin mənası qalmır: beş gizli feed ünvanı DB dump-ı ilə birlikdə sızar.
+
+Ona görə HTTP client yazılmayıb. Yarımçıq tətbiq — məsələn ünvanı açıq mətn saxlamaq — mövcud problemi (K-1) təkrarlayardı.
+
+`ChannelListingRepository.FindByExportTokenAsync` də eyni səbəbdən `NotSupportedException` atır: token hash-ləməsi olmadan "tapdı" cavabı vermək gizli feed-i hər kəsə açardı.
+
 ### O-4 — nə silindi
 
 | Qalıq | Əməliyyat |
@@ -59,7 +72,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
-| **4** | **iCal import (shadow)** | Worker + polling + parser. **Oxuyur, hesablayır, log-layır — heç nə yazmır** |
+| **4** | **iCal import (shadow)** | 🟠 **Qismən** — parser ✅, fərq hesablayıcısı ✅, `ImportChannelFeed` use case ✅, oxuma repozitoriyaları ✅. **Qalıb: feed çəkən HTTP client + worker qoşulması** — `ImportUrl` şifrələnmiş saxlanılır, açar idarəsi qərarı lazımdır (aşağıda) |
 | **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
 | **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
 | **7** | **Admin panel** | Auth + 2FA + təqvim + əl ilə blok + audit |
@@ -74,6 +87,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 | Tarix | İş |
 |---|---|
+| 2026-12-23 | **Mərhələ 4 qismən** — `IcsParser` (Ical.Net), `BlockReconciler`, `ImportChannelFeed` (shadow — yazıcı asılılığı ümumiyyətlə yoxdur), `BlockRepository`, `ChannelListingRepository`. Ical.Net-in uydurduğu UID problemi aşkarlandı və həll edildi. 125 → 166 test |
 | 2026-12-23 | **Mərhələ 3** — domain qatı: `OccupancyCalculator` (tərkib qaydası), `ExportFeedBuilder` (kabus blok süzgəci), `DateRanges` (normal forma). Application: `IBlockReader`/`IChannelListingReader` portları, `GetAvailability`, `BuildChannelFeed`, `PreviewBlockImpact`. 55 → 125 test, 0 warning |
 | 2026-12-23 | **K-2 bağlandı, K-1 qismən** — proxy ADR-0005 modelinə keçdi: `/api/availability/{floor1\|floor2\|whole}`. Tokenlər bundle-dan çıxdı, 1 dəqiqəlik server keşi əlavə olundu, proxy məntiqi tək nüsxəyə yığıldı (O-1). 16 yeni test |
 | 2026-12-20 | **Mərhələ 2** — backend skeleti: Domain modeli (44 test), EF Core + ilk migration, health check-lər, NetArchTest qat testləri. 55 test, 0 warning |

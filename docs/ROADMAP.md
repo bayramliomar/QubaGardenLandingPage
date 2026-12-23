@@ -2,7 +2,7 @@
 
 > Bu fayl tez-tez dəyişir. Sabit qaydalar: [SECURITY.md](SECURITY.md) · Quruluş: [ARCHITECTURE.md](ARCHITECTURE.md)
 >
-> Son yenilənmə: 2026-12-20
+> Son yenilənmə: 2026-12-23
 
 ---
 
@@ -10,25 +10,31 @@
 
 | # | Problem | Ciddilik | Status |
 |---|---|---|---|
-| **K-1** | 5 gizli iCal tokeni public JS bundle-dadır (`dist/public/assets/index-*.js`). Saytı açan hər kəs bütün rezervasiya təqvimini oxuya bilər | 🟡 Təxirə salınıb | **Açıq** — sahibkar qərarı (2026-12-20): doluluq onsuz da elan səhifələrində açıqdır, ona görə backend-dən sonraya saxlanılır. Mərhələ 5-də feed-lər saytın öz tokenlərinə keçəndə təbii həll olunur |
-| **K-2** | `/api/availability?url=` — kənardan verilən URL-i server çəkir (SSRF naxışı) | 🔴 Kritik | **Açıq** |
-| **O-1** | Proxy məntiqi təkrarı: `apps/web/api/` silindi. Qalan iki nüsxə — `api/availability.js` (root) və `vite.config.ts` (dev + preview) | 🟡 | Qismən |
-| **O-2** | Konfiqurasiya `localStorage`-dədir (`qgr_calendar_feeds`) — bir brauzerdə yaşayır, backup edilmir | 🟡 | Açıq |
+| **K-1** | 5 gizli iCal tokeni public JS bundle-dadır | 🟠 | **Qismən bağlandı** (2026-12-23) — tokenlər bundle-dan çıxarıldı, serverə köçürüldü. **Qalan iş: rotasiya** — köhnə tokenlər sızıb, hər üç platformada yenilənməlidir (sahibkar təsdiqi tələb olunur) |
+| **K-2** | `/api/availability?url=` — kənardan verilən URL-i server çəkir (SSRF naxışı) | 🔴 Kritik | ✅ **Bağlandı** (2026-12-23) — endpoint artıq URL yox, identifikator qəbul edir ([ADR-0005](adr/0005-proxy-by-identifier.md)) |
+| **O-1** | Proxy məntiqi təkrarı | 🟡 | ✅ **Bağlandı** (2026-12-23) — bütün məntiq `api/_feeds.js` + `api/_calendar.js`-dədir; həm Vercel funksiyası, həm `vite.config.ts` onu import edir |
+| **O-2** | Konfiqurasiya `localStorage`-dədir — bir brauzerdə yaşayır, backup edilmir | 🟡 | Qismən (2026-12-23) — təqvim feed-ləri (`qgr_calendar_feeds`) silindi, serverə keçdi. Şəkil/video konfiqi (`qgr_media`) hələ `localStorage`-dədir → Mərhələ 8 |
 | **O-3** | `LandingPage.tsx` — 1312 sətir, test edilə bilmir | 🟡 | Açıq |
 | **O-4** | Replit qalıqları | 🟡 | ✅ **Bağlandı** (2026-12-20) |
 
-### K-1 detalı
+### K-1 — nə edildi, nə qalıb
 
-`src/availability.ts` → `defaultCalendarConfig` sabitində hardcode:
+**Edildi (2026-12-23).** Feed URL-ləri client kodundan tamamilə silindi. Server onları konfiqurasiyadan oxuyur:
 
 ```
-calendar/ical/1721700918778425393.ics?t=cad1be65…
-calendar/ical/1720411060516391898.ics?t=17aba1d8…
-calendar/ical/1726596390666088734.ics?t=e4d65d0c…
-ical.booking.com/v1/export?t=…   (2 ədəd)
+Channels__Airbnb__Floor1__ImportUrl
+Channels__Airbnb__Floor2__ImportUrl
+Channels__Airbnb__Whole__ImportUrl
+Channels__Booking__Floor1__ImportUrl
+Channels__Booking__Floor2__ImportUrl
 ```
 
-Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər üç platformada **rotate et** — köhnələr artıq sızıb, onları etibarsız saymaq lazımdır.
+Lokal: repo kökündə `.env` (git-ignored, nümunə: `.env.example`).
+Production: Vercel → Settings → Environment Variables.
+
+Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.js`-də yoxdur.
+
+**Qalıb: rotasiya.** Köhnə tokenlər repo tarixində və sızmış bundle-larda qalır — onları etibarsız saymaq lazımdır. Airbnb, Booking və VRBO panellərində təqvim linki yenilənməli, sonra Vercel-dəki dəyərlər dəyişdirilməlidir. **Sahibkar təsdiqi tələb olunur.**
 
 ### O-4 — nə silindi
 
@@ -50,7 +56,7 @@ Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər
 | # | Mərhələ | Nəticə |
 |---|---|---|
 | ~~**0**~~ | ~~**Təmizlik**~~ | ✅ **Tamamlandı** — Replit qalıqları silindi, `artifacts/` → `apps/web`, sənədlər `docs/`-a, backend skeleti quruldu |
-| **1** | **Təcili təhlükəsizlik** | Tokenlər client-dən çıxarılır · proxy identifikator modelinə keçir · hər üç platformada rotate · CI secret-scan |
+| **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | **3** | **Domain qatı** | `OccupancyCalculator` + `ExportFeedBuilder` (ADR-0004) + Application use case-ləri. Unit, Block, DateRange artıq hazırdır |
 | **4** | **iCal import (shadow)** | Worker + polling + parser. **Oxuyur, hesablayır, log-layır — heç nə yazmır** |
@@ -68,6 +74,7 @@ Həll iki addımdır: **(1)** tokenləri server tərəfə köçür, **(2)** hər
 
 | Tarix | İş |
 |---|---|
+| 2026-12-23 | **K-2 bağlandı, K-1 qismən** — proxy ADR-0005 modelinə keçdi: `/api/availability/{floor1\|floor2\|whole}`. Tokenlər bundle-dan çıxdı, 1 dəqiqəlik server keşi əlavə olundu, proxy məntiqi tək nüsxəyə yığıldı (O-1). 16 yeni test |
 | 2026-12-20 | **Mərhələ 2** — backend skeleti: Domain modeli (44 test), EF Core + ilk migration, health check-lər, NetArchTest qat testləri. 55 test, 0 warning |
 | 2026-12-20 | Deploy aydınlaşdırıldı: sayt **Vercel**-dədir (Railway hesabı boşdur). Root Directory düzəldildi, `vercel.json` repoya salındı, `main` deploy olundu və canlıda yoxlanıldı |
 | 2026-12-20 | Saytdakı yanlış "qışda 4x4 lazımdır" qeydi düzəldildi (AZ / EN / RU) — yol tam asfaltdır |

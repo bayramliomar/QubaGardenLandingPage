@@ -2,12 +2,14 @@
   "name": "quba-garden-resort",
   "version": "0.0.0",
   "license": "MIT",
+  "type": "module",
   "scripts": {
     "dev": "pnpm --filter @workspace/web dev",
     "build": "pnpm --filter @workspace/web build",
     "start": "pnpm --filter @workspace/web serve",
     "serve": "pnpm --filter @workspace/web serve",
-    "typecheck": "pnpm --filter @workspace/web typecheck"
+    "typecheck": "pnpm --filter @workspace/web typecheck",
+    "test": "node --test \"api/**/*.test.js\""
   },
   "private": true,
   "devDependencies": {

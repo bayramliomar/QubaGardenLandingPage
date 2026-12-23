@@ -1,6 +1,6 @@
 # ADR-0005 — Proxy URL yox, identifikator qəbul edir
 
-**Status:** Accepted
+**Status:** Accepted · **Tətbiq edildi:** 2026-12-23
 **Tarix:** 2026-12-20
 
 ## Kontekst
@@ -34,7 +34,7 @@ Server hansı feed olduğunu konfiqurasiyadan (`Channels__Airbnb__Floor1__Import
 **Müsbət**
 - Token heç vaxt client-ə getmir — K-1 kökündən həll olunur
 - **SSRF səthi yox olur** — kənardan URL qəbul edilmədiyinə görə hücum vektoru qalmır
-- Server tərəfdə keşləmə mümkündür (5 dəq) → OTA-lara yük azalır, rate limit riski düşür
+- Server tərəfdə keşləmə mümkündür → OTA-lara yük azalır, rate limit riski düşür
 - Cavab birləşdirilmiş ola bilər — bir bölmənin bütün feed-ləri bir sorğuda
 
 **Mənfi**
@@ -51,3 +51,19 @@ Tokenlər artıq sızıb. Bu dəyişiklikdən sonra onlar **hər üç platformad
 | **Allowlist-i sərtləşdirmək** | SSRF-i azaldar, amma token sızmasını həll etməz — client hələ də URL-i bilməlidir |
 | **Tokeni client-də şifrələmək** | Şifrə də client-dədir. Brauzerə gedən hər şey publikdir |
 | **İmzalanmış qısamüddətli URL** | Mürəkkəbdir və heç bir üstünlük vermir — server onsuz da hansı feed olduğunu bilir |
+
+## Tətbiq (2026-12-23)
+
+| Fayl | Rolu |
+|---|---|
+| `api/_feeds.js` | Hansı konfiqurasiya açarı hansı bölməyə aiddir · host allowlist · URL doğrulaması |
+| `api/_calendar.js` | Feed-lərin çəkilməsi, birləşdirilməsi, 1 dəqiqəlik keş |
+| `api/availability/[unit].js` | Vercel endpoint-i |
+| `apps/web/vite.config.ts` | Dev/preview — eyni iki modulu import edir (ROADMAP O-1) |
+
+Qərara əlavə olunan iki davranış:
+
+- **Yarımçıq təqvim heç vaxt qaytarılmır.** Bir bölmənin feed-lərindən biri uğursuz olarsa cavab 502-dir. Dolu günün boş görünməsi pula başa gələn yeganə səhv istiqamətdir.
+- **Şəbəkə xətası ləğv demək deyil.** Keşdə əvvəlki uğurlu təqvim varsa, yenilənmə uğursuz olduqda o qaytarılır (`stale: true`). Client tərəfdə də eynidir: uğursuz sorğu mövcud blokları silmir.
+
+Xəta mətnləri yalnız konfiqurasiya açarının adını göstərir, feed URL-ni yox — URL-də token var.

@@ -15,16 +15,7 @@ import {
   WATERFALL_VIDEO_PATH, WINTER_2_VIDEO_PATH, WINTER_1_VIDEO_PATH,
   type MediaStore, type MediaSlot, defaultMedia,
 } from "@/media";
-import {
-  loadCalendarConfig,
-  saveCalendarConfig,
-  resetCalendarConfig,
-  defaultCalendarConfig,
-  splitFeedUrls,
-  fetchBusyDates,
-  type CalendarConfig,
-  type FloorId,
-} from "@/availability";
+import { fetchBusyDates, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
 const MAPS_EMBED = "https://maps.google.com/maps?q=41.2389011,48.3042423&output=embed&hl=az&z=15";
@@ -321,16 +312,14 @@ function FileUploadBtn({ onFile, uploadBtn, uploadWarning }: {
 }
 
 /* â”€â”€â”€ admin panel â”€â”€â”€ */
-function AdminPanel({ media, calendarConfig, onUpdate, onReset, onUpdateCalendar, onResetCalendar, onClose, adminT }: {
-  media: MediaStore; calendarConfig: CalendarConfig; onUpdate: (s: MediaStore) => void;
-  onReset: () => void; onUpdateCalendar: (s: CalendarConfig) => void; onResetCalendar: () => void;
+function AdminPanel({ media, onUpdate, onReset, onClose, adminT }: {
+  media: MediaStore; onUpdate: (s: MediaStore) => void;
+  onReset: () => void;
   onClose: () => void; adminT: AdminTranslation;
 }) {
   const [draft, setDraft] = useState<MediaStore>({ ...media });
-  const [draftCalendar, setDraftCalendar] = useState<CalendarConfig>({ ...calendarConfig });
-  const [tab, setTab] = useState<'images' | 'videos' | 'calendar'>('images');
+  const [tab, setTab] = useState<'images' | 'videos'>('images');
   const setSlot = (key: MediaSlot, val: string) => setDraft(d => ({ ...d, [key]: val }));
-  useEffect(() => { setDraftCalendar({ ...calendarConfig }); }, [calendarConfig]);
 
   function ImgRow({ label, slotKey }: { label: string; slotKey: MediaSlot }) {
     return (
@@ -362,15 +351,13 @@ function AdminPanel({ media, calendarConfig, onUpdate, onReset, onUpdateCalendar
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors" data-testid="admin-close"><X className="w-5 h-5" /></button>
         </div>
         <div className="flex border-b border-border px-5">
-          {(['images','videos','calendar'] as const).map(t2 => (
+          {(['images','videos'] as const).map(t2 => (
             <button key={t2} onClick={() => setTab(t2)}
               className={`py-3 px-4 text-sm font-medium border-b-2 transition-colors ${tab === t2 ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
               data-testid={`admin-tab-${t2}`}>
               {t2 === 'images'
                 ? `${adminT.images} (${1 + FLOOR1_KEYS.length + FLOOR2_KEYS.length + OUTDOOR_KEYS.length})`
-                : t2 === 'videos'
-                  ? `${adminT.videos} (2)`
-                  : 'Calendar'}
+                : `${adminT.videos} (2)`}
             </button>
           ))}
         </div>
@@ -409,48 +396,13 @@ function AdminPanel({ media, calendarConfig, onUpdate, onReset, onUpdateCalendar
               ))}
             </div>
           )}
-          {tab === 'calendar' && (
-            <div className="space-y-6">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Floor 1 availability feeds</p>
-                <p className="text-xs text-muted-foreground mb-3">Paste Airbnb and Booking.com .ics URLs here, one per line.</p>
-                <textarea
-                  value={draftCalendar.floor1Feeds}
-                  onChange={e => setDraftCalendar(d => ({ ...d, floor1Feeds: e.target.value }))}
-                  placeholder="https://.../calendar.ics"
-                  className="w-full min-h-28 text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Floor 2 availability feeds</p>
-                <p className="text-xs text-muted-foreground mb-3">Paste Airbnb and Booking.com .ics URLs here, one per line.</p>
-                <textarea
-                  value={draftCalendar.floor2Feeds}
-                  onChange={e => setDraftCalendar(d => ({ ...d, floor2Feeds: e.target.value }))}
-                  placeholder="https://.../calendar.ics"
-                  className="w-full min-h-28 text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Whole house availability feeds</p>
-                <p className="text-xs text-muted-foreground mb-3">Paste the whole-house Airbnb .ics URL here.</p>
-                <textarea
-                  value={draftCalendar.wholeHouseFeeds}
-                  onChange={e => setDraftCalendar(d => ({ ...d, wholeHouseFeeds: e.target.value }))}
-                  placeholder="https://.../calendar.ics"
-                  className="w-full min-h-24 text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-              </div>
-              <p className="text-xs text-muted-foreground">These feeds are proxied through the site and merged into the availability calendar.</p>
-            </div>
-          )}
         </div>
         <div className="p-5 border-t border-border flex items-center justify-between gap-3">
-          <button onClick={() => { onReset(); onResetCalendar(); setDraft({ ...defaultMedia }); setDraftCalendar({ ...defaultCalendarConfig }); }}
+          <button onClick={() => { onReset(); setDraft({ ...defaultMedia }); }}
             className="text-sm text-muted-foreground hover:text-destructive transition-colors" data-testid="admin-reset">{adminT.reset}</button>
           <div className="flex gap-3">
             <Button variant="outline" onClick={onClose} data-testid="admin-cancel">{adminT.close}</Button>
-            <Button onClick={() => { onUpdate(draft); onUpdateCalendar(draftCalendar); onClose(); }} data-testid="admin-save">{adminT.save}</Button>
+            <Button onClick={() => { onUpdate(draft); onClose(); }} data-testid="admin-save">{adminT.save}</Button>
           </div>
         </div>
       </div>
@@ -464,7 +416,6 @@ export default function LandingPage() {
   const { media, update, reset } = useMedia();
   const scrolled = useScrolled(80);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [calendarConfig, setCalendarConfig] = useState<CalendarConfig>(loadCalendarConfig);
   const [blockedDatesByFloor, setBlockedDatesByFloor] = useState<Record<FloorId, Set<string>>>({
     floor1: new Set(),
     floor2: new Set(),
@@ -618,20 +569,26 @@ export default function LandingPage() {
     const refresh = async () => {
       setCalendarLoading(true);
 
-      const [floor1Result, floor2Result] = await Promise.all([
-        fetchBusyDates(splitFeedUrls(calendarConfig.floor1Feeds)),
-        fetchBusyDates(splitFeedUrls(calendarConfig.floor2Feeds)),
+      const [floor1Result, floor2Result, wholeHouseResult] = await Promise.all([
+        fetchBusyDates("floor1"),
+        fetchBusyDates("floor2"),
+        fetchBusyDates("whole"),
       ]);
-      const wholeHouseResult = await fetchBusyDates(splitFeedUrls(calendarConfig.wholeHouseFeeds));
 
       if (cancelled) return;
 
-      setBlockedDatesByFloor({
-        floor1: floor1Result.blockedDates,
-        floor2: floor2Result.blockedDates,
-        whole: wholeHouseResult.blockedDates.size
-          ? wholeHouseResult.blockedDates
-          : mergeDateSets(floor1Result.blockedDates, floor2Result.blockedDates),
+      // A failed fetch keeps the dates we already had. Clearing them would
+      // show booked days as free — the one error that costs real money.
+      setBlockedDatesByFloor(prev => {
+        const floor1 = floor1Result.ok ? floor1Result.blockedDates : prev.floor1;
+        const floor2 = floor2Result.ok ? floor2Result.blockedDates : prev.floor2;
+        const whole = wholeHouseResult.ok
+          ? (wholeHouseResult.blockedDates.size
+              ? wholeHouseResult.blockedDates
+              : mergeDateSets(floor1, floor2))
+          : prev.whole;
+
+        return { floor1, floor2, whole };
       });
       setCalendarErrors(mergeUniqueStrings(floor1Result.errors, floor2Result.errors, wholeHouseResult.errors));
       setCalendarRefreshedAt(new Date().toISOString());
@@ -652,7 +609,7 @@ export default function LandingPage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [calendarConfig]);
+  }, []);
 
   /* build WhatsApp booking message */
   const buildWhatsAppUrl = () => {
@@ -1298,11 +1255,8 @@ export default function LandingPage() {
       {adminOpen && (
         <AdminPanel
           media={media}
-          calendarConfig={calendarConfig}
           onUpdate={update}
           onReset={reset}
-          onUpdateCalendar={cfg => { setCalendarConfig(cfg); saveCalendarConfig(cfg); }}
-          onResetCalendar={() => { const next = { ...defaultCalendarConfig }; setCalendarConfig(next); resetCalendarConfig(); }}
           onClose={() => setAdminOpen(false)}
           adminT={t.admin as AdminTranslation}
         />

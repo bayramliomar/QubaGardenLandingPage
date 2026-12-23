@@ -114,6 +114,7 @@ Səbəb və alternativlər: [ADR-0004](docs/adr/0004-target-aware-ical-feeds.md)
 pnpm dev          # frontend dev server
 pnpm build        # frontend build
 pnpm typecheck    # TypeScript yoxlaması
+pnpm test         # proxy testləri (api/)
 
 cd apps/api
 docker compose up -d                       # lokal Postgres

@@ -1,8 +1,12 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import type { Plugin } from "vite";
+import type { IncomingMessage, ServerResponse } from "node:http";
+// Shared with the deployed serverless function; typed by api/*.d.ts
+import { isKnownUnit } from "../../api/_feeds.js";
+import { getUnitCalendar } from "../../api/_calendar.js";
 
 const rawPort = process.env.PORT ?? "5173";
 
@@ -14,136 +18,74 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH ?? "/";
 
-const browserHeaders = {
-  "Accept": "text/calendar,text/plain;q=0.9,*/*;q=0.8",
-  "Accept-Language": "en-US,en;q=0.9,az;q=0.8",
-  "Cache-Control": "no-cache",
-  "Pragma": "no-cache",
-  "User-Agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-};
+/**
+ * Mirrors the deployed `/api/availability/{unit}` function in dev and preview,
+ * reusing the same modules so the two cannot drift apart (ROADMAP O-1).
+ */
+function availabilityProxyPlugin(mode: string): Plugin {
+  const route = /\/api\/availability\/([a-z0-9]+)\/?$/;
 
-async function fetchAvailabilityFeed(feedUrl: URL) {
-  const referer = feedUrl.hostname.includes("booking.com")
-    ? "https://www.booking.com/"
-    : "https://www.airbnb.com/";
+  // Feed URLs live in the repo-root `.env` locally and in the hosting
+  // provider's environment in production; a real variable wins over the file.
+  const repoRoot = path.resolve(import.meta.dirname, "../..");
+  const env = { ...loadEnv(mode, repoRoot, ""), ...process.env };
 
-  const primary = await fetch(feedUrl.toString(), {
-    headers: {
-      ...browserHeaders,
-      Referer: referer,
-      Origin: referer,
-    },
-  });
+  const middleware = async (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    const url = req.url ? new URL(req.url, "http://localhost") : null;
+    const unit = url?.pathname.match(route)?.[1];
 
-  if (primary.ok) {
-    return primary;
-  }
+    if (!unit) {
+      next();
+      return;
+    }
 
-  const retry = await fetch(feedUrl.toString(), {
-    headers: {
-      ...browserHeaders,
-      Referer: referer,
-    },
-  });
+    const send = (status: number, body: string, contentType: string) => {
+      res.statusCode = status;
+      res.setHeader("Content-Type", contentType);
+      res.end(body);
+    };
 
-  return retry;
-}
+    if (req.method !== "GET") {
+      res.setHeader("Allow", "GET");
+      send(405, "Method not allowed", "text/plain; charset=utf-8");
+      return;
+    }
 
-function availabilityProxyPlugin(): Plugin {
-  const allowedHosts = new Set(["www.airbnb.com", "airbnb.com", "ical.booking.com"]);
+    if (!isKnownUnit(unit)) {
+      send(404, "Unknown unit", "text/plain; charset=utf-8");
+      return;
+    }
+
+    try {
+      const result = await getUnitCalendar(unit, env);
+      if (!result.ok) {
+        send(result.status, result.error, "text/plain; charset=utf-8");
+        return;
+      }
+      res.setHeader("Cache-Control", "no-store");
+      send(200, result.calendar, "text/calendar; charset=utf-8");
+    } catch (error) {
+      send(502, error instanceof Error ? error.message : "Failed to build calendar", "text/plain; charset=utf-8");
+    }
+  };
 
   return {
     name: "availability-proxy",
     configureServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        const url = req.url ? new URL(req.url, "http://localhost") : null;
-        if (!url || !url.pathname.endsWith("/api/availability")) {
-          next();
-          return;
-        }
-
-        const feedUrl = url.searchParams.get("url");
-        if (!feedUrl) {
-          res.statusCode = 400;
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end("Missing url parameter");
-          return;
-        }
-
-        try {
-          const upstream = new URL(feedUrl);
-          if (upstream.protocol !== "https:" || !allowedHosts.has(upstream.hostname)) {
-            throw new Error("Unsupported feed host");
-          }
-
-          const response = await fetchAvailabilityFeed(upstream);
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const text = await response.text();
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(text);
-        } catch (error) {
-          res.statusCode = 502;
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end(error instanceof Error ? error.message : "Failed to proxy calendar feed");
-        }
-      });
+      server.middlewares.use(middleware);
     },
     configurePreviewServer(server) {
-      server.middlewares.use(async (req, res, next) => {
-        const url = req.url ? new URL(req.url, "http://localhost") : null;
-        if (!url || !url.pathname.endsWith("/api/availability")) {
-          next();
-          return;
-        }
-
-        const feedUrl = url.searchParams.get("url");
-        if (!feedUrl) {
-          res.statusCode = 400;
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end("Missing url parameter");
-          return;
-        }
-
-        try {
-          const upstream = new URL(feedUrl);
-          if (upstream.protocol !== "https:" || !allowedHosts.has(upstream.hostname)) {
-            throw new Error("Unsupported feed host");
-          }
-
-          const response = await fetchAvailabilityFeed(upstream);
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const text = await response.text();
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/calendar; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(text);
-        } catch (error) {
-          res.statusCode = 502;
-          res.setHeader("Content-Type", "text/plain; charset=utf-8");
-          res.end(error instanceof Error ? error.message : "Failed to proxy calendar feed");
-        }
-      });
+      server.middlewares.use(middleware);
     },
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
-    availabilityProxyPlugin(),
+    availabilityProxyPlugin(mode),
   ],
   resolve: {
     alias: {
@@ -170,4 +112,4 @@ export default defineConfig({
     host: "0.0.0.0",
     allowedHosts: true,
   },
-});
+}));

@@ -1,82 +1,23 @@
 export type FloorId = "floor1" | "floor2" | "whole";
 
-export interface CalendarConfig {
-  floor1Feeds: string;
-  floor2Feeds: string;
-  wholeHouseFeeds: string;
-}
-
 export interface FetchAvailabilityResult {
   blockedDates: Set<string>;
+  /** False when the calendar could not be loaded. The caller must then keep
+   *  the dates it already had: clearing them would show booked days as free. */
+  ok: boolean;
   errors: string[];
 }
 
-export const AVAILABILITY_KEY = "qgr_calendar_feeds";
-
-export const defaultCalendarConfig: CalendarConfig = {
-  floor1Feeds: [
-    "https://www.airbnb.com/calendar/ical/1721700918778425393.ics?t=cad1be657b534fb6b6ddea54015be911&locale=en-GB",
-    "https://ical.booking.com/v1/export?t=b7514372-c30b-41e1-8317-a5aeca186515",
-  ].join("\n"),
-  floor2Feeds: [
-    "https://www.airbnb.com/calendar/ical/1720411060516391898.ics?t=17aba1d84e1f418a873964021c6f62df&locale=en-GB",
-    "https://ical.booking.com/v1/export?t=ecfacf12-f812-4da2-a7c4-ceaee5477e7d",
-  ].join("\n"),
-  wholeHouseFeeds: "https://www.airbnb.com/calendar/ical/1726596390666088734.ics?t=e4d65d0c0319447e9e21da7b50bd12a8&locale=en-GB",
-};
-
-function mergeFeedUrls(primary: string, fallback: string): string {
-  const seen = new Set<string>();
-  const merged: string[] = [];
-
-  for (const source of [fallback, primary]) {
-    for (const url of splitFeedUrls(source)) {
-      if (seen.has(url)) continue;
-      seen.add(url);
-      merged.push(url);
-    }
-  }
-
-  return merged.join("\n");
-}
-
-export function loadCalendarConfig(): CalendarConfig {
-  try {
-    const raw = localStorage.getItem(AVAILABILITY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<CalendarConfig>;
-      return {
-        floor1Feeds: mergeFeedUrls(parsed.floor1Feeds ?? "", defaultCalendarConfig.floor1Feeds),
-        floor2Feeds: mergeFeedUrls(parsed.floor2Feeds ?? "", defaultCalendarConfig.floor2Feeds),
-        wholeHouseFeeds: mergeFeedUrls(parsed.wholeHouseFeeds ?? "", defaultCalendarConfig.wholeHouseFeeds),
-      };
-    }
-  } catch {
-    /* ignore */
-  }
-
-  return { ...defaultCalendarConfig };
-}
-
-export function saveCalendarConfig(config: CalendarConfig): void {
-  localStorage.setItem(AVAILABILITY_KEY, JSON.stringify(config));
-}
-
-export function resetCalendarConfig(): void {
-  localStorage.removeItem(AVAILABILITY_KEY);
-}
-
-export function splitFeedUrls(raw: string): string[] {
-  return raw
-    .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(Boolean);
-}
-
-function buildProxyUrl(feedUrl: string): string {
+/**
+ * Builds the proxy URL for one unit.
+ *
+ * ADR-0005: the browser asks for a unit by name. It never holds a feed URL,
+ * because those carry secret OTA tokens.
+ */
+function buildProxyUrl(unit: FloorId): string {
   const base = import.meta.env.BASE_URL ?? "/";
   const normalizedBase = base.endsWith("/") ? base : `${base}/`;
-  return `${normalizedBase}api/availability?url=${encodeURIComponent(feedUrl)}`;
+  return `${normalizedBase}api/availability/${unit}`;
 }
 
 function dateKey(date: Date): string {
@@ -193,35 +134,19 @@ function parseBusyDatesFromIcs(raw: string): Set<string> {
   return blocked;
 }
 
-export async function fetchBusyDates(feedUrls: string[]): Promise<FetchAvailabilityResult> {
-  const blockedDates = new Set<string>();
-  const errors: string[] = [];
-  const seenErrors = new Set<string>();
+/** Loads one unit's blocked dates through the site's own proxy. */
+export async function fetchBusyDates(unit: FloorId): Promise<FetchAvailabilityResult> {
+  try {
+    const response = await fetch(buildProxyUrl(unit), { cache: "no-store" });
 
-  const tasks = feedUrls.map(async (url) => {
-    try {
-      const response = await fetch(buildProxyUrl(url), { cache: "no-store" });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const text = await response.text();
-      return parseBusyDatesFromIcs(text);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      const normalized = `${new URL(url).hostname}: ${message}`;
-      if (!seenErrors.has(normalized)) {
-        seenErrors.add(normalized);
-        errors.push(normalized);
-      }
-      return new Set<string>();
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => "")).trim();
+      throw new Error(detail || `HTTP ${response.status}`);
     }
-  });
 
-  const results = await Promise.all(tasks);
-  for (const result of results) {
-    for (const date of result) blockedDates.add(date);
+    return { blockedDates: parseBusyDatesFromIcs(await response.text()), ok: true, errors: [] };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { blockedDates: new Set<string>(), ok: false, errors: [`${unit}: ${message}`] };
   }
-
-  return { blockedDates, errors };
 }

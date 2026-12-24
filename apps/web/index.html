@@ -16,6 +16,24 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!--
+      While a new version is being published, the CDN may answer 404 for its script, and the browser
+      then keeps that answer for hours: a blank page. Fetch the script past the cache and start again.
+    -->
+    <script>
+      addEventListener("error", function (event) {
+        var source = event.target && event.target.src;
+        if (!source || event.target.tagName !== "SCRIPT" || source.indexOf(location.origin + "/assets/") !== 0) return;
+        var attempts = 0;
+        (function retry() {
+          if (++attempts > 10) return;
+          fetch(source, { cache: "reload" }).then(function (response) {
+            if (response.ok) location.reload();
+            else setTimeout(retry, 3000);
+          }, function () { setTimeout(retry, 3000); });
+        })();
+      }, true);
+    </script>
   </head>
   <body>
     <div id="root"></div> 

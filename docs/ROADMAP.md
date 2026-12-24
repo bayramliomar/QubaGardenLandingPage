@@ -57,7 +57,7 @@ Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 - **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). `vercel.json`-dakı yönləndirmə server yenilənəndən və push-dan sonra işləyəcək. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
 - **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
 - **Panel serverdədir** (2026-12-24, `admin.qubagarden.com`, gizli linklə). Sayt onu hələ oxumur: `main`-ə push (Vercel) qalıb. Əvvəlki baza nüsxəsi: serverdə `/root/qubagarden-before-admin-*.sql`.
-- **IP bloku və statistika serverdə deyil** ([ADR-0011](adr/0011-visit-statistics.md)): `site_visits` cədvəli üçün migration, sonra `main`-ə push gözləyir. Yerləşdirəndən sonra Cloudflare ölkəsinin serverə çatdığı yoxlanmalıdır.
+- **IP bloku və statistika canlıdadır** (2026-12-24, [ADR-0011](adr/0011-visit-statistics.md)). Cloudflare ölkəsinin serverə düzgün çatdığını sahibkar `/stats` ilə təsdiqləməlidir.
 - Yüklənmiş faylların (`/opt/qubagarden/media`) ehtiyat nüsxəsi yoxdur.
 - Server tam sönəndə bot da susur — kənardan yoxlayan ayrıca xidmət lazımdır.
 

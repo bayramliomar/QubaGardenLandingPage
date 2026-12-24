@@ -46,6 +46,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **Server dayananda xəbərdarlıq yoxdur** — Airbnb və VRBO keçidindən əvvəl qurulmalıdır ([ADR-0008](adr/0008-hub-only-own-reservations.md)).
 - **Əl ilə bağlanan gün ötürülmür** — Airbnb və VRBO panelində bağlanan gün digərlərində də əl ilə bağlanmalıdır (ADR-0008).
 - **Booking mərkəzə qoşuldu** (2026-12-24) — hər iki mərtəbə `calendar.qubagarden.com`-dan oxuyur, status "Okay". Airbnb → Booking artıq avtomatikdir. Köhnə birbaşa bağlantılar hələ qalır: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
+- **Airbnb və VRBO da mərkəzə qoşuldu** (Airbnb 2026-12-24, hər iki mərtəbə; VRBO 2026-12-25, 1-ci mərtəbə). Köhnə birbaşa bağlantılar hələ silinməyib — sahibkar təsdiqi lazımdır.
 - **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
 - **Booking-də hər bağlantının öz ixrac linki var.** `vrbo.com` bağlantısı silinsə, onun linkini oxuyanlar (Airbnb, VRBO, sayt, worker) Booking-i görməyə bilər. Əvvəl hamısı yeni bağlantının linkinə keçməli, sonra `vrbo.com` silinməlidir. Yeni link lokal `.env`-də `Pending__Booking__Floor1__ImportUrl` adı ilədir.
 
@@ -53,7 +54,6 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 
-- **Airbnb və VRBO mərkəzə keçməlidir.** Yoxsa paneldə bağlanan gün yalnız Booking-də bağlanar, panel isə "Airbnb və VRBO da bağlanacaq" yazır.
 - **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). `vercel.json`-dakı yönləndirmə server yenilənəndən və push-dan sonra işləyəcək. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
 - **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
 - **Panel serverdədir** (2026-12-24, `admin.qubagarden.com`, gizli linklə). Sayt onu hələ oxumur: `main`-ə push (Vercel) qalıb. Əvvəlki baza nüsxəsi: serverdə `/root/qubagarden-before-admin-*.sql`.

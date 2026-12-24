@@ -12,6 +12,7 @@ using OtpNet;
 using QubaGarden.Admin;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Admin;
+using QubaGarden.Application.Visits;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Common;
@@ -27,7 +28,7 @@ namespace QubaGarden.Integration.Tests;
 public sealed class AdminDatabase : IAsyncLifetime
 {
     // Ünvan qəsdən sabitdir: baza silinir, konfiqurasiyadan oxunsaydı real baza silinə bilərdi.
-    private const string OwnerConnectionString =
+    internal const string OwnerConnectionString =
         "Host=localhost;Port=5432;Database=qubagarden_admin_test;Username=qubagarden;Password=localdev";
 
     /// <summary>Panel serverdəki kimi məhdud istifadəçi ilə işləyir.</summary>
@@ -69,6 +70,8 @@ public sealed class AdminDatabase : IAsyncLifetime
 public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifetime
 {
     private const string Password = "yalniz-test-ucun-sifre";
+
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private static readonly DateOnly Start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
 
@@ -161,6 +164,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     [InlineData("POST", "calendar/open")]
     [InlineData("POST", "calendar/undo")]
     [InlineData("GET", "history")]
+    [InlineData("GET", "stats?days=7")]
     [InlineData("DELETE", "sessions")]
     public async Task Girissiz_hec_bir_unvan_acilmir(string method, string path)
     {
@@ -424,6 +428,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
             () => bot.Listings.Select(listing => listing.ExportTokenHash).ToListAsync(),
             () => bot.AdminAccounts.ToListAsync(),
             () => bot.Blocks.ToListAsync(),
+            () => bot.Visits.Select(visit => visit.Address).ToListAsync(),
             () => bot.AuditLog.ExecuteDeleteAsync(),
             () => bot.Database.ExecuteSqlRawAsync(
                 "insert into audit_log (id, action, actor, details, occurred_at) values (gen_random_uuid(), 'admin.signed_in', 'telegram', 'IP 10.0.0.1', now())"),
@@ -465,6 +470,69 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         messenger.Sent[2].Text.ShouldContain("blokdan çıxdı");
         messenger.Sent[3].Text.ShouldContain("bloklu deyil");
         (await PostAsync("session", new { password = "sehv", code = "000000" })).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Sayta_giris_sayilir_ve_statistikada_gorunur()
+    {
+        await using var host = new ApiFactory { ConnectionString = AdminDatabase.OwnerConnectionString };
+        using var browser = host.CreateClient();
+
+        async Task VisitAsync(Guid id, int seconds, string address, string country, string[] actions, string agent = "Mozilla/5.0 Chrome/140")
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/visits", UriKind.Relative));
+            request.Content = JsonContent.Create(new { id, seconds, actions });
+            request.Headers.Add("CF-Connecting-IP", address);
+            request.Headers.Add("CF-IPCountry", country);
+            request.Headers.TryAddWithoutValidation("User-Agent", agent);
+            using var response = await browser.SendAsync(request);
+            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var first = Guid.NewGuid();
+        await VisitAsync(first, 0, "203.0.113.5", "AZ", []);
+        await VisitAsync(first, 60, "203.0.113.5", "AZ", ["whatsapp"]);
+        await VisitAsync(Guid.NewGuid(), 0, "203.0.113.5", "AZ", []);
+        await VisitAsync(Guid.NewGuid(), 30, "203.0.113.6", "TR", ["whatsapp", "phone"]);
+        await VisitAsync(Guid.NewGuid(), 30, "203.0.113.7", "US", [], "Googlebot/2.1");
+
+        // Eyni anda gələn iki sorğu bir giriş olaraq qalır.
+        var parallel = Guid.NewGuid();
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => VisitAsync(parallel, 30, "203.0.113.6", "TR", [])));
+
+        await SignInAsync();
+        var stats = await GetJsonAsync("stats?days=7");
+
+        stats.GetProperty("totals").GetRawText().ShouldBe("""{"people":2,"visits":4,"averageSeconds":30}""");
+        stats.GetProperty("previous").ValueKind.ShouldBe(JsonValueKind.Null);
+        stats.GetProperty("countries").GetArrayLength().ShouldBe(2);
+        JsonSerializer.Serialize(stats.GetProperty("actions"), Readable).ShouldBe("""[{"name":"WhatsApp","count":2},{"name":"Zəng","count":1}]""");
+        stats.GetProperty("days").GetArrayLength().ShouldBe(1);
+        stats.GetProperty("addresses").GetArrayLength().ShouldBe(2);
+        using var wrong = await _client.GetAsync(Api("stats?days=8"));
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        // Bot məhdud icazə ilə eyni rəqəmləri oxuya bilir, ünvan mesaja düşmür.
+        await using (var bot = new ServiceCollection()
+            .AddInfrastructure(AdminDatabase.BotConnectionString)
+            .AddAlerts()
+            .AddScoped<GetVisitStats>()
+            .AddScoped<VisitReports>()
+            .BuildServiceProvider())
+        {
+            await using var botScope = bot.CreateAsyncScope();
+            var text = await botScope.ServiceProvider.GetRequiredService<VisitReports>().DescribeNowAsync();
+            text.ShouldContain("Bu gün: 2 nəfər");
+            text.ShouldNotContain("203.0.113");
+        }
+
+        // 30 gündən sonra ünvan silinir, say qalır.
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IVisitStore>()
+            .ForgetAddressesAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+        var later = await GetJsonAsync("stats?days=7");
+        later.GetProperty("addresses").GetArrayLength().ShouldBe(0);
+        later.GetProperty("totals").GetProperty("people").GetInt32().ShouldBe(2);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Visits;
 
 namespace QubaGarden.Bot;
 
@@ -48,12 +49,15 @@ public sealed partial class AlertWorker(
             var state = await LoadAsync(cancellationToken).ConfigureAwait(false) ?? findAlerts.Start();
             var (messages, next) = await findAlerts.ExecuteAsync(state, cancellationToken).ConfigureAwait(false);
 
-            foreach (var message in messages)
+            var (reports, reportedUntil) = await scope.ServiceProvider.GetRequiredService<VisitReports>()
+                .FindDueAsync(state.ReportedUntil, cancellationToken).ConfigureAwait(false);
+
+            foreach (var message in messages.Concat(reports))
             {
                 await messenger.SendAsync(options.OwnerId, message, cancellationToken).ConfigureAwait(false);
             }
 
-            await SaveAsync(next, cancellationToken).ConfigureAwait(false);
+            await SaveAsync(next with { ReportedUntil = reportedUntil }, cancellationToken).ConfigureAwait(false);
         }
     }
 

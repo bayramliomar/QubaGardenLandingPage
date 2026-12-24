@@ -17,6 +17,25 @@ export interface Impact {
 }
 export interface HistoryEntry { occurredAt: string; action: string; unit: Unit | null; actor: string; details: string }
 
+export interface VisitTotals { people: number; visits: number; averageSeconds: number }
+export interface VisitDay { day: string; people: number }
+export interface VisitCount { name: string; count: number }
+export interface Stats {
+  start: string;
+  end: string;
+  totals: VisitTotals;
+  /** `null`: nothing was counted that long ago. */
+  previous: VisitTotals | null;
+  changePercent: number | null;
+  /** Set when counting began inside the period. */
+  countedSince: string | null;
+  countries: VisitCount[];
+  actions: VisitCount[];
+  days: VisitDay[];
+  previousDays: VisitDay[];
+  addresses: { address: string; country: string; visits: number; lastVisitAt: string }[];
+}
+
 export class ApiError extends Error {
   constructor(readonly status: number, message: string) {
     super(message);
@@ -105,6 +124,7 @@ export const api = {
   open: (dates: Dates) => send<{ waiting: true } | undefined>("POST", "calendar/open", dates),
   undo: (dates: Dates) => send<void>("POST", "calendar/undo", dates),
   history: () => send<HistoryEntry[]>("GET", "history"),
+  stats: (days: number) => send<Stats>("GET", `stats?days=${days}`),
 };
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : UNKNOWN_ERROR);

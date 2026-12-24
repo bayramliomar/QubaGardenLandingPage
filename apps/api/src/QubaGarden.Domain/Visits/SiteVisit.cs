@@ -1,0 +1,79 @@
+namespace QubaGarden.Domain.Visits;
+
+/// <summary>Saytın bir dəfə açılması. Ad və əlaqə yoxdur; internet ünvanı müvəqqətidir.</summary>
+public sealed class SiteVisit
+{
+    /// <summary>Bundan sonra ünvan silinir, saylar qalır.</summary>
+    public static readonly TimeSpan AddressLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>Açıq unudulmuş səhifə ortalamanı pozmamalıdır.</summary>
+    public const int MaxSeconds = 2 * 60 * 60;
+
+    private SiteVisit()
+    {
+    }
+
+    /// <summary>Brauzerin səhifə açılanda yaratdığı təsadüfi nömrə; cihazda saxlanılmır.</summary>
+    public Guid Id { get; private set; }
+
+    public DateTimeOffset StartedAt { get; private set; }
+
+    /// <summary>Bakı vaxtı ilə gün.</summary>
+    public DateOnly Day { get; private set; }
+
+    /// <summary>İki hərfli kod; bilinmirsə <c>null</c>.</summary>
+    public string? Country { get; private set; }
+
+    public string? Address { get; private set; }
+
+    /// <summary>Bu ünvandan həmin gün ilk giriş. "Neçə nəfər" bununla sayılır və ünvan silinəndən sonra da qalır.</summary>
+    public bool IsNewPerson { get; private set; }
+
+    /// <summary>Səhifənin ekranda olduğu vaxt.</summary>
+    public int Seconds { get; private set; }
+
+    public List<string> Actions { get; private set; } = [];
+
+    public static SiteVisit Start(
+        Guid id, DateTimeOffset now, DateOnly day, string? country, string? address, bool isNewPerson) => new()
+    {
+        Id = id,
+        StartedAt = now,
+        Day = day,
+        Country = NormalizeCountry(country),
+        Address = address,
+        IsNewPerson = isNewPerson,
+    };
+
+    /// <summary>Brauzer həmişə cəmi göndərir: təkrar və ya gec gələn sorğu nəticəni azaltmır və ikiqat saymır.</summary>
+    public void Update(int seconds, IEnumerable<string> actions)
+    {
+        ArgumentNullException.ThrowIfNull(actions);
+
+        Seconds = Math.Max(Seconds, Math.Clamp(seconds, 0, MaxSeconds));
+        Actions = [.. Actions.Union(actions.Where(VisitActions.All.Contains))];
+    }
+
+    /// <summary>Cloudflare bilinməyən ölkəyə <c>XX</c>, Tor-a <c>T1</c> yazır.</summary>
+    private static string? NormalizeCountry(string? country) =>
+        country is [>= 'A' and <= 'Z', >= 'A' and <= 'Z'] and not "XX" ? country : null;
+}
+
+/// <summary>Saytda sayılan əməliyyatlar. Siyahıdan kənar ad yazılmır.</summary>
+public static class VisitActions
+{
+    public const string BookingRequest = "bookingRequest";
+    public const string WhatsApp = "whatsapp";
+    public const string Phone = "phone";
+    public const string Airbnb = "airbnb";
+    public const string Instagram = "instagram";
+    public const string Map = "map";
+    public const string Dates = "dates";
+    public const string Photos = "photos";
+    public const string Video = "video";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        BookingRequest, WhatsApp, Phone, Airbnb, Instagram, Map, Dates, Photos, Video,
+    };
+}

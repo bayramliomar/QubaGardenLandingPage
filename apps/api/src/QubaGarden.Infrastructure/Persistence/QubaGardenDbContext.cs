@@ -4,6 +4,7 @@ using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Content;
+using QubaGarden.Domain.Visits;
 
 namespace QubaGarden.Infrastructure.Persistence;
 
@@ -26,6 +27,8 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
     public DbSet<AdminAccount> AdminAccounts => Set<AdminAccount>();
 
     public DbSet<AdminSession> AdminSessions => Set<AdminSession>();
+
+    public DbSet<SiteVisit> Visits => Set<SiteVisit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

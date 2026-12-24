@@ -10,7 +10,8 @@ namespace QubaGarden.Application.Alerts;
 /// <summary>Nə bildirilib. Yenidən başlayanda itməsin deyə saxlanılır.</summary>
 /// <param name="CheckedUntil">Bu ana qədər olan hadisələr artıq bildirilib.</param>
 /// <param name="StaleFeeds">Oxunmadığı artıq bildirilmiş təqvimlər.</param>
-public sealed record AlertState(DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds);
+/// <param name="ReportedUntil">Bu günə qədər olan statistika özətləri göndərilib.</param>
+public sealed record AlertState(DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null);
 
 /// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
 public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
@@ -64,7 +65,7 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
             messages.Add($"✅ Bu təqvimlər yenidən oxunur:\n{List(recovered)}");
         }
 
-        return (messages, new AlertState(until > state.CheckedUntil ? until : state.CheckedUntil, stale));
+        return (messages, state with { CheckedUntil = until > state.CheckedUntil ? until : state.CheckedUntil, StaleFeeds = stale });
 
         string List(IEnumerable<string> keys) => string.Join('\n', keys.Select(key => $"• {names[key]}"));
     }
@@ -112,6 +113,12 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
 /// <summary>Bakı vaxtı: yay saatı yoxdur, fərq sabitdir.</summary>
 public static class BakuTime
 {
+    private static readonly TimeSpan Offset = TimeSpan.FromHours(4);
+
+    public static DateOnly DayOf(DateTimeOffset time) => DateOnly.FromDateTime(time.ToOffset(Offset).DateTime);
+
+    public static TimeOnly TimeOf(DateTimeOffset time) => TimeOnly.FromDateTime(time.ToOffset(Offset).DateTime);
+
     public static string Format(DateTimeOffset time) =>
-        time.ToOffset(TimeSpan.FromHours(4)).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+        time.ToOffset(Offset).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
 }

@@ -71,6 +71,10 @@ public sealed class HealthEndpointTests : IClassFixture<ApiFactory>
 /// <summary>Testlər üçün API host-u. Əlçatmaz DB ünvanı verilir — qəsdən.</summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    // Host qəsdən əlçatmazdır: readiness-in həqiqətən DB-ni yoxladığını sübut edir.
+    internal string ConnectionString { get; init; } =
+        "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test;Timeout=1;Command Timeout=1";
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -78,10 +82,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureHostConfiguration(config =>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
-                // Konfiqurasiya mövcuddur, amma host qəsdən əlçatmazdır:
-                // readiness-in həqiqətən DB-ni yoxladığını sübut edir.
-                ["ConnectionStrings:Postgres"] =
-                    "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test;Timeout=1;Command Timeout=1",
+                ["ConnectionStrings:Postgres"] = ConnectionString,
             }));
 
         return base.CreateHost(builder);

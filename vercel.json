@@ -6,6 +6,7 @@
   "outputDirectory": "apps/web/dist/public",
   "rewrites": [
     { "source": "/api/site", "destination": "https://calendar.qubagarden.com/v1/site" },
-    { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" }
+    { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" },
+    { "source": "/api/visit", "destination": "https://calendar.qubagarden.com/v1/visits" }
   ]
 }

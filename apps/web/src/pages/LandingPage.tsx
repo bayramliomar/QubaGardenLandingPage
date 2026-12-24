@@ -202,15 +202,15 @@ function FloorCarousel({ images, testId }: { images: string[]; testId: string })
       </div>
       {images.length > 1 && (
         <>
-          <button onClick={prev} aria-label="prev" className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+          <button data-action="photos" onClick={prev} aria-label="prev" className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <button onClick={next} aria-label="next" className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+          <button data-action="photos" onClick={next} aria-label="next" className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
             <ChevronRight className="w-5 h-5" />
           </button>
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
             {images.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)} className={`w-2 h-2 rounded-full transition-colors ${i === idx ? 'bg-white' : 'bg-white/40'}`} />
+              <button key={i} data-action="photos" onClick={() => setIdx(i)} className={`w-2 h-2 rounded-full transition-colors ${i === idx ? 'bg-white' : 'bg-white/40'}`} />
             ))}
           </div>
         </>
@@ -224,7 +224,7 @@ function VideoSlot({ url, label, poster }: { url: string; label: string; poster?
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div onClick={() => url && setOpen(true)}
+      <div data-action={url ? "video" : undefined} onClick={() => url && setOpen(true)}
         className={`relative aspect-video rounded-2xl overflow-hidden group ${url ? 'cursor-pointer' : 'cursor-default'}`}>
         {poster && <img src={poster} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale" />}
         <div className="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors" />
@@ -731,6 +731,7 @@ export default function LandingPage() {
                             <button
                               key={key}
                               type="button"
+                              data-action="dates"
                               onClick={() => handleCalendarDayClick(cell)}
                               className={`relative h-[38px] min-[390px]:h-[40px] min-w-0 lg:aspect-square lg:h-auto rounded-[0.55rem] min-[390px]:rounded-md lg:rounded-xl border text-[9px] min-[390px]:text-[10px] lg:text-sm font-medium transition-all ${isBlocked
                                 ? isPast
@@ -828,7 +829,7 @@ export default function LandingPage() {
                   </div>
 
                   <div className="flex flex-col gap-3">
-                    <Button size="lg" className="w-full py-5 sm:py-6 text-sm sm:text-base" disabled={sendDisabled} onClick={() => window.open(buildWhatsAppUrl(), "_blank", "noopener,noreferrer")}>
+                    <Button size="lg" className="w-full py-5 sm:py-6 text-sm sm:text-base" disabled={sendDisabled} data-action="bookingRequest" onClick={() => window.open(buildWhatsAppUrl(), "_blank", "noopener,noreferrer")}>
                       {t.booking.sendRequest}
                     </Button>
                     <Button size="lg" variant="outline" className="w-full py-4 sm:py-5 text-sm sm:text-base border-secondary/40 text-secondary hover:bg-secondary/5" asChild>

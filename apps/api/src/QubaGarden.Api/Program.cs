@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using QubaGarden.Api;
 using QubaGarden.Application.Availability;
 using QubaGarden.Application.Export;
+using QubaGarden.Application.Visits;
 using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Content;
 using QubaGarden.Infrastructure.Persistence;
@@ -34,6 +35,9 @@ if (servesSiteContent)
 {
     builder.Services.AddSiteContent();
     builder.Services.AddScoped<GetAvailability>();
+    builder.Services.AddScoped<RecordVisit>();
+    builder.Services.AddScoped<ForgetVisitors>();
+    builder.Services.AddHostedService<VisitCleanup>();
 }
 
 builder.Services.AddScoped<BuildChannelFeed>();
@@ -68,6 +72,7 @@ if (servesSiteContent)
     });
     app.MapSiteContent();
     app.MapAvailability();
+    app.MapVisits();
 }
 
 // Liveness — proses ayaqdadır. Asılılıqları yoxlamır, yoxsa DB düşəndə

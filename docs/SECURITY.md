@@ -179,6 +179,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 |---|
 | Minimum toplama: ad, əlaqə, tarix. Pasport, kart məlumatı **saxlanılmır** |
 | Qonaq məlumatı log-a düşmür |
+| Sayta girənin IP ünvanı 30 gündən sonra silinir, yalnız paneldə görünür ([ADR-0011](adr/0011-visit-statistics.md)) |
 | Saxlama müddəti: rezervasiyadan 24 ay sonra anonimləşdirmə |
 | Admin paneldə qonaq məlumatına baxış da audit olunur |
 

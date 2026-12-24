@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Visits;
 
 namespace QubaGarden.Bot;
 
@@ -9,7 +10,7 @@ namespace QubaGarden.Bot;
 public sealed partial class CommandWorker(
     IBotMessenger messenger, IServiceScopeFactory scopeFactory, BotOptions options, TimeProvider timeProvider, ILogger<CommandWorker> logger) : BackgroundService
 {
-    private const string Help = "Əmrlər:\n/link — panelin gizli linki (60 saniyə sonra silinir)\n/status — nə işləyir, təqvimlər nə vaxt oxunub\n/blocked — panelin bağlandığı internet ünvanları";
+    private const string Help = "Əmrlər:\n/link — panelin gizli linki (60 saniyə sonra silinir)\n/status — nə işləyir, təqvimlər nə vaxt oxunub\n/stats — sayta neçə nəfər girib, haradan, nə edib\n/blocked — panelin bağlandığı internet ünvanları";
 
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
@@ -68,11 +69,14 @@ public sealed partial class CommandWorker(
                 await messenger.SendAsync(options.OwnerId, await DescribeStatusAsync(stoppingToken).ConfigureAwait(false), stoppingToken)
                     .ConfigureAwait(false);
                 break;
+            case "/stats":
+                await ReplyAsync<VisitReports>((reports, token) => reports.DescribeNowAsync(token), stoppingToken).ConfigureAwait(false);
+                break;
             case "/blocked":
-                await ReplyAsync(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
+                await ReplyAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
                 break;
             case var _ when AddressGuard.IsUnblockCommand(text):
-                await ReplyAsync((guard, token) => UnblockAsync(guard, text, token), stoppingToken).ConfigureAwait(false);
+                await ReplyAsync<AddressGuard>((guard, token) => UnblockAsync(guard, text, token), stoppingToken).ConfigureAwait(false);
                 break;
             default:
                 await messenger.SendAsync(options.OwnerId, Help, stoppingToken).ConfigureAwait(false);
@@ -81,7 +85,8 @@ public sealed partial class CommandWorker(
     }
 
     /// <summary>Baza cavab verməyəndə bot dayanmamalı və sahibkar cavabsız qalmamalıdır.</summary>
-    private async Task ReplyAsync(Func<AddressGuard, CancellationToken, Task<string>> action, CancellationToken stoppingToken)
+    private async Task ReplyAsync<T>(Func<T, CancellationToken, Task<string>> action, CancellationToken stoppingToken)
+        where T : notnull
     {
         string reply;
         var scope = scopeFactory.CreateAsyncScope();
@@ -89,7 +94,7 @@ public sealed partial class CommandWorker(
         {
             try
             {
-                reply = await action(scope.ServiceProvider.GetRequiredService<AddressGuard>(), stoppingToken).ConfigureAwait(false);
+                reply = await action(scope.ServiceProvider.GetRequiredService<T>(), stoppingToken).ConfigureAwait(false);
             }
             catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
             {

@@ -1,0 +1,96 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Visits;
+
+namespace QubaGarden.Infrastructure.Persistence.Repositories;
+
+internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVisitReader
+{
+    public Task<SiteVisit?> FindAsync(Guid id, CancellationToken cancellationToken) =>
+        context.Visits.SingleOrDefaultAsync(v => v.Id == id, cancellationToken);
+
+    public Task<int> CountAsync(DateOnly day, CancellationToken cancellationToken) =>
+        context.Visits.CountAsync(v => v.Day == day, cancellationToken);
+
+    public Task<bool> IsKnownAsync(DateOnly day, string address, CancellationToken cancellationToken) =>
+        context.Visits.AnyAsync(v => v.Day == day && v.Address == address, cancellationToken);
+
+    public void Add(SiteVisit visit) => context.Visits.Add(visit);
+
+    public async Task<bool> SaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            context.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    public Task ForgetAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+        context.Visits
+            .Where(v => v.Address != null && v.StartedAt < before)
+            .ExecuteUpdateAsync(set => set.SetProperty(v => v.Address, (string?)null), cancellationToken);
+
+    public Task<DateOnly?> GetFirstDayAsync(CancellationToken cancellationToken) =>
+        context.Visits.MinAsync(v => (DateOnly?)v.Day, cancellationToken);
+
+    public async Task<VisitTotals> GetTotalsAsync(DateRange days, CancellationToken cancellationToken)
+    {
+        var totals = await In(days)
+            .GroupBy(_ => 1)
+            .Select(all => new { People = all.Count(v => v.IsNewPerson), Visits = all.Count(), Seconds = all.Average(v => v.Seconds) })
+            .SingleOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return totals is null ? new VisitTotals(0, 0, 0) : new VisitTotals(totals.People, totals.Visits, (int)Math.Round(totals.Seconds));
+    }
+
+    public async Task<IReadOnlyList<VisitDay>> GetDaysAsync(DateRange days, CancellationToken cancellationToken) =>
+        await In(days)
+            .GroupBy(v => v.Day)
+            .OrderBy(day => day.Key)
+            .Select(day => new VisitDay(day.Key, day.Count(v => v.IsNewPerson)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<VisitCount>> GetCountriesAsync(DateRange days, CancellationToken cancellationToken) =>
+        await In(days)
+            .Where(v => v.IsNewPerson)
+            .GroupBy(v => v.Country)
+            .OrderByDescending(country => country.Count())
+            .ThenBy(country => country.Key)
+            .Select(country => new VisitCount(country.Key, country.Count()))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<VisitCount>> GetActionsAsync(DateRange days, CancellationToken cancellationToken) =>
+        await In(days)
+            .SelectMany(v => v.Actions)
+            .GroupBy(action => action)
+            .OrderByDescending(action => action.Count())
+            .ThenBy(action => action.Key)
+            .Select(action => new VisitCount(action.Key, action.Count()))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<VisitorAddress>> GetAddressesAsync(DateRange days, int count, CancellationToken cancellationToken) =>
+        await In(days)
+            .Where(v => v.Address != null)
+            .GroupBy(v => new { v.Address, v.Country })
+            .OrderByDescending(visitor => visitor.Max(v => v.StartedAt))
+            .Take(count)
+            .Select(visitor => new VisitorAddress(
+                visitor.Key.Address!, visitor.Key.Country, visitor.Count(), visitor.Max(v => v.StartedAt)))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+    private IQueryable<SiteVisit> In(DateRange days) =>
+        context.Visits.AsNoTracking().Where(v => v.Day >= days.Start && v.Day < days.End);
+}

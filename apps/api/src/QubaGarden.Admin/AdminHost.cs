@@ -9,6 +9,7 @@ using QubaGarden.Admin.Security;
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Calendar;
 using QubaGarden.Application.Content;
+using QubaGarden.Application.Visits;
 using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Content;
 using Serilog;
@@ -73,6 +74,7 @@ public sealed class AdminHost
         services.AddScoped<ManualBlocks>();
         services.AddSingleton<PendingOpenings>();
         services.AddScoped<PreviewBlockImpact>();
+        services.AddScoped<GetVisitStats>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("QubaGarden.Admin");
         if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
@@ -133,6 +135,7 @@ public sealed class AdminHost
         api.MapContent();
         api.MapCalendar();
         api.MapHistory();
+        api.MapStats();
 
         app.MapFallback("/api/{**path}", () => Results.NotFound()).AllowAnonymous();
         app.MapFallbackToFile("index.html").AllowAnonymous();

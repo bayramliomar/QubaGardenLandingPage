@@ -1,5 +1,6 @@
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Visits;
 using QubaGarden.Infrastructure;
 
 namespace QubaGarden.Bot;
@@ -30,6 +31,8 @@ public static class BotHost
         builder.Services.AddAlerts();
         builder.Services.AddScoped<FindAlerts>();
         builder.Services.AddScoped<AddressGuard>();
+        builder.Services.AddScoped<GetVisitStats>();
+        builder.Services.AddScoped<VisitReports>();
         builder.Services.AddSingleton<ServiceAlerts>();
         builder.Logging.AddErrorReports(builder.Configuration, "bot");
         builder.Services.AddSingleton(BotOptions.Read(builder.Configuration));

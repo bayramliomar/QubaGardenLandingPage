@@ -48,7 +48,7 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Saytın şəkil və videolarını <b>yalnız oxumaq</b> — açıq API üçün.</summary>
+    /// <summary>Saytın şəkil və videolarını oxumaq, girişlərini saymaq — açıq API üçün.</summary>
     public static IServiceCollection AddSiteContent(this IServiceCollection services)
     {
         services.AddOptions<MediaOptions>()
@@ -58,6 +58,7 @@ public static class DependencyInjection
                 "Media:LocalPath və Media:PublicBaseUrl ('/' ilə bitən) təyin edilməlidir.")
             .ValidateOnStart();
         services.AddScoped<ISiteContentReader, SiteContentStore>();
+        services.AddScoped<IVisitStore, VisitStore>();
 
         return services;
     }
@@ -71,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<IManualBlockWriter, ManualBlockWriter>();
         services.AddScoped<IAdminStore, AdminStore>();
         services.AddScoped<IAuditReader, AdminStore>();
+        services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ISecretTokens, SecretTokens>();
@@ -83,6 +85,7 @@ public static class DependencyInjection
     public static IServiceCollection AddAlerts(this IServiceCollection services)
     {
         services.AddScoped<IAlertSource, AlertSource>();
+        services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IErrorReports>(provider => new ErrorReportDirectory(provider.GetRequiredService<IConfiguration>()));
         services.AddHttpClient<IServiceProbe, LocalServiceProbe>(client => client.Timeout = TimeSpan.FromSeconds(5))

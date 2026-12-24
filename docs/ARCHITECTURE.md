@@ -184,7 +184,7 @@ AIRBNB · BOOKING · VRBO · DIRECT
 |---|---|
 | `Channel`, `Unit` | hansı platforma, hansı bölmə |
 | `ExternalId` | platformadakı elan ID-si |
-| `ExportToken` | bizim feed-imizə giriş tokeni — **SIRR**, ≥32 bayt |
+| `ExportTokenHash` | bizim feed-imizə giriş tokeninin SHA-256 hash-i; tokenin özü (**SIRR**, 32 bayt) saxlanılmır |
 | `IsActive`, `LastSyncedAt`, `LastError` | sinxronizasiya statusu |
 
 O platformanın iCal ünvanı (**SIRR**) cədvəldə saxlanılmır — mühit dəyişənindədir: `Channels__{Kanal}__{Bölmə}__ImportUrl`.
@@ -267,7 +267,7 @@ Token hansı platformaya aid olduğunu bildirir — ayrıca parametr lazım deyi
 5. `Manual` bloklara **toxunma**
 6. Audit log-a yaz, `LastSyncedAt` yenilə
 
-**Hazırda shadow rejimdir:** 4–6-cı addımlar icra olunmur, fərq yalnız log-a yazılır.
+Yalnız platformanın öz rezervasiyası götürülür ([ADR-0008](adr/0008-hub-only-own-reservations.md)). Ləğv 3 ardıcıl uğurlu oxunuşla təsdiqlənir; bir elanda birdən 5-dən çox ləğv tətbiq olunmur.
 
 > ⚠️ **Uğursuz çəkilişdə heç nə silinmir.** Şəbəkə xətası rezervasiyanın ləğvi demək deyil. Yalnız HTTP 200 + uğurlu parse blok silməyə əsas verir. Ardıcıl 3 xətadan sonra admin panelə xəbərdarlıq.
 
@@ -340,7 +340,7 @@ Qonaqlar chat vasitəsilə sorğu göndərsin və rezervasiya etsin.
 | Servis | Təsvir | Host |
 |---|---|---|
 | `web` | statik React build | Vercel |
-| `api` | ASP.NET Core (Kestrel, container) | **açıq sual** |
+| `api` | ASP.NET Core (Kestrel) | müvəqqəti: sahibkarın serveri, nginx arxasında |
 | `worker` | BackgroundService — ayrıca proses | müvəqqəti: sahibkarın serveri, systemd ([deploy/server](../deploy/server/README.md)) |
 | `postgres` | managed PostgreSQL | **açıq sual** |
 

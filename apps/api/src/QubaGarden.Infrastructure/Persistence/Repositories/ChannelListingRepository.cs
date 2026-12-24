@@ -21,16 +21,18 @@ internal sealed class ChannelListingRepository(QubaGardenDbContext context) : IC
             .ConfigureAwait(false);
 
     /// <inheritdoc />
-    /// <remarks>
-    /// Mərhələ 5-də tətbiq olunur: token hash-lənib sabit vaxtlı müqayisə ilə axtarılmalıdır
-    /// (SECURITY.md). Yarımçıq — məsələn hash-siz bərabərlik — yazmaqdansa açıq saxlanılır:
-    /// səhv tətbiq gizli feed-i hər kəsə açardı.
-    /// </remarks>
-    public Task<ChannelListing?> FindByExportTokenAsync(string token, CancellationToken cancellationToken)
+    public async Task<ChannelListing?> FindByExportTokenAsync(string token, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(token);
 
-        throw new NotSupportedException(
-            "İxrac tokeni ilə axtarış Mərhələ 5-də tətbiq olunur — token hash-ləməsi hələ yoxdur.");
+        // Bazaya token deyil, hash-i gedir.
+        var hash = ExportTokens.Hash(token);
+
+        var listing = await _context.Listings
+            .AsNoTracking()
+            .SingleOrDefaultAsync(l => l.ExportTokenHash == hash, cancellationToken)
+            .ConfigureAwait(false);
+
+        return listing?.ExportTokenHash is { } stored && ExportTokens.Matches(stored, hash) ? listing : null;
     }
 }

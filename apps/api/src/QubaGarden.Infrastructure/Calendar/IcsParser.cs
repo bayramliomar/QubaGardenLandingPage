@@ -37,6 +37,21 @@ public sealed partial class IcsParser : IIcsParser
     [GeneratedRegex(@"\r?\n[ \t]")]
     private static partial Regex LineFold { get; }
 
+    /// <summary>
+    /// Platformanın öz rezervasiyası olmayan bloklar: başqa təqvimdən idxal etdiyi və ya
+    /// panelində əl ilə bağlanan günlər. İkisi feed-də eyni görünür.
+    /// </summary>
+    /// <remarks>
+    /// Buraxılır, çünki idxal olunmuş gün mənbəyini itirib: Booking rezervasiyası Airbnb-dən
+    /// "Airbnb bloku" kimi qayıdır və Booking-ə geri göndərilərdi (ADR-0008). Siyahı dəqiq
+    /// mətnlərdir — tanınmayan hadisə rezervasiya sayılır, yəni gün bağlı qalır.
+    /// </remarks>
+    private static readonly HashSet<string> NotOwnReservation = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Airbnb (Not available)",
+        "Blocked", // VRBO
+    };
+
     /// <inheritdoc />
     public IReadOnlyList<ImportedEvent> Parse(string ics)
     {
@@ -98,7 +113,7 @@ public sealed partial class IcsParser : IIcsParser
 
     private static ImportedEvent? ToImportedEvent(CalendarEvent calendarEvent, HashSet<string> sourceUids)
     {
-        if (IsCancelled(calendarEvent))
+        if (IsCancelled(calendarEvent) || NotOwnReservation.Contains(calendarEvent.Summary?.Trim() ?? string.Empty))
         {
             return null;
         }

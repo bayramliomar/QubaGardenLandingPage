@@ -1,13 +1,13 @@
 [Unit]
-Description=Quba Garden - calendar sync worker (shadow mode, read only)
+Description=Quba Garden - calendar sync worker
 After=network-online.target postgresql.service
 Wants=network-online.target
 
 [Service]
 User=qubagarden
 Group=qubagarden
-WorkingDirectory=/opt/qubagarden/current
-ExecStart=/opt/qubagarden/current/QubaGarden.Worker
+WorkingDirectory=/opt/qubagarden/current/worker
+ExecStart=/opt/qubagarden/current/worker/QubaGarden.Worker
 EnvironmentFile=/opt/qubagarden/config/worker.env
 Restart=on-failure
 RestartSec=30

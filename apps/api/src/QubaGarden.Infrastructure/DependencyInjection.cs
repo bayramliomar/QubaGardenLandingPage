@@ -25,24 +25,32 @@ public static class DependencyInjection
                 npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(5), errorCodesToAdd: null);
             }));
 
-        // Oxuma portları. Yazma portu qəsdən qeydiyyatdan keçmir — shadow rejimdə
-        // heç bir use case yaza bilməməlidir (ROADMAP Mərhələ 4).
         services.AddScoped<IBlockReader, BlockRepository>();
         services.AddScoped<IChannelListingReader, ChannelListingRepository>();
 
-        // Parse saf əməliyyatdır — vəziyyət saxlamır.
-        services.AddSingleton<IIcsParser, IcsParser>();
+        services.AddSingleton(TimeProvider.System);
+
+        return services;
+    }
+
+    /// <summary>İxrac təqvimi və tokenləri — yalnız API istifadə edir.</summary>
+    public static IServiceCollection AddCalendarExport(this IServiceCollection services)
+    {
+        services.AddSingleton<IIcsWriter, IcsWriter>();
+        services.AddScoped<IExportTokenWriter, ExportTokenWriter>();
 
         return services;
     }
 
     /// <summary>
-    /// Feed çəkilişi. Ayrıca metoddur, çünki yalnız Worker OTA-lara sorğu göndərir —
-    /// API-nin bu imkana ehtiyacı yoxdur.
+    /// Feed çəkilişi və blok yazısı. Ayrıca metoddur, çünki yalnız Worker OTA-lara sorğu
+    /// göndərir və blok yazır — API-nin bu imkanlara ehtiyacı yoxdur.
     /// </summary>
     public static IServiceCollection AddCalendarFeeds(this IServiceCollection services)
     {
         services.AddSingleton<FeedUrlProvider>();
+        services.AddSingleton<IIcsParser, IcsParser>();
+        services.AddScoped<ISyncWriter, SyncWriter>();
 
         services.AddHttpClient<ICalendarFeedClient, CalendarFeedClient>(client =>
             {

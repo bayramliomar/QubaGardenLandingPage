@@ -53,9 +53,8 @@ internal sealed class ChannelListingConfiguration : IEntityTypeConfiguration<Cha
             Listing(1, Channel.Airbnb, UnitId.Floor1, "1721700918778425393"),
             Listing(2, Channel.Airbnb, UnitId.Floor2, "1720411060516391898"),
             Listing(3, Channel.Airbnb, UnitId.WholeHouse, "1726596390666088734"),
-            // Booking-in elan nömrələri hələ məlum deyil — yer tutucudur.
-            Listing(4, Channel.Booking, UnitId.Floor1, "booking-floor1"),
-            Listing(5, Channel.Booking, UnitId.Floor2, "booking-floor2"),
+            Listing(4, Channel.Booking, UnitId.Floor1, "1690478501"),
+            Listing(5, Channel.Booking, UnitId.Floor2, "1690478502"),
             Listing(6, Channel.Vrbo, UnitId.Floor1, "5612363"));
 
         object Listing(int number, Channel channel, UnitId unit, string externalId) => new

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs or updates the Quba Garden worker. Run as root, from the unpacked package:
+# Installs or updates the Quba Garden worker and API. Run as root, from the unpacked package:
 #   ./install.sh <release-id>
-# Expects next to it: app/ (published worker), schema.sql, the unit file, uninstall.sh, README.md.
+# Expects next to it: app/worker and app/api (published), schema.sql, unit files, scripts, README.md.
 # config/worker.env must already exist - it holds the secret calendar links.
 set -euo pipefail
 
@@ -24,23 +24,32 @@ if [[ $(pg -c "select 1 from pg_database where datname='$name'") != 1 ]]; then
 fi
 
 install -d -m 755 "$root" "$root/releases"
-chown root:"$name" "$root/config" "$root/config/worker.env"
+# No secrets here: the database is reached over the local socket.
+cat > "$root/config/api.env" <<'ENV'
+ConnectionStrings__Postgres="Host=/var/run/postgresql;Database=qubagarden;Username=qubagarden"
+ASPNETCORE_ENVIRONMENT=Production
+ASPNETCORE_URLS=http://127.0.0.1:5150
+AllowedHosts="calendar.qubagarden.com;127.0.0.1"
+Export__PublicBaseUrl=https://calendar.qubagarden.com
+ENV
+chown root:"$name" "$root/config" "$root"/config/*.env
 chmod 750 "$root/config"
-chmod 640 "$root/config/worker.env"
+chmod 640 "$root"/config/*.env
 
 rm -rf "${root:?}/releases/$release"
 cp -r "$here/app" "$root/releases/$release"
 chown -R root:root "$root/releases/$release"
 chmod -R u=rwX,go=rX "$root/releases/$release"
-chmod 755 "$root/releases/$release/QubaGarden.Worker"
+chmod 755 "$root/releases/$release/worker/QubaGarden.Worker" "$root/releases/$release/api/QubaGarden.Api"
 install -m 644 "$here/README.md" "$root/README.md"
-install -m 700 "$here/uninstall.sh" "$root/uninstall.sh"
+install -m 644 "$here/nginx-calendar.qubagarden.com.conf" "$root/"
+install -m 700 "$here"/{uninstall,enable-web,new-link}.sh "$root/"
 
 (cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq -d "$name") < "$here/schema.sql"
 
 ln -sfn "$root/releases/$release" "$root/current"
-install -m 644 "$here/$name-worker.service" "/etc/systemd/system/$name-worker.service"
+install -m 644 "$here/$name-worker.service" "$here/$name-api.service" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet "$name-worker"
-systemctl restart "$name-worker"
+systemctl enable --quiet "$name-worker" "$name-api"
+systemctl restart "$name-worker" "$name-api"
 echo "installed $release"

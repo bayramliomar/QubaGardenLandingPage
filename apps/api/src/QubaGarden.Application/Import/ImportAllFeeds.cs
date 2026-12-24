@@ -3,14 +3,14 @@ using QubaGarden.Domain.Common;
 
 namespace QubaGarden.Application.Import;
 
-/// <summary>Bir dövrə: bütün aktiv elanların feed-ini ardıcıl oxuyur.</summary>
+/// <summary>Bir dövrə: bütün aktiv elanların feed-ini ardıcıl oxuyub bazaya yazır.</summary>
 /// <remarks>
 /// Bir elanın xətası digərlərini dayandırmır — Airbnb cavab verməyəndə Booking oxunmalıdır.
-/// Shadow rejimdir: heç nə yazmır.
 /// </remarks>
 public sealed class ImportAllFeeds(
     IChannelListingReader listings,
     ImportChannelFeed importFeed,
+    ApplyImport applyImport,
     TimeProvider timeProvider)
 {
     /// <summary>Keçmişə baxış — hazırda davam edən rezervasiyalar da görünsün.</summary>
@@ -31,8 +31,12 @@ public sealed class ImportAllFeeds(
         {
             try
             {
-                outcomes.Add(await importFeed
+                var outcome = await importFeed
                     .ExecuteAsync(listing, window, cancellationToken)
+                    .ConfigureAwait(false);
+
+                outcomes.Add(await applyImport
+                    .ExecuteAsync(listing, outcome, cancellationToken)
                     .ConfigureAwait(false));
             }
             catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)

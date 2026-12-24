@@ -11,7 +11,7 @@ using Xunit;
 namespace QubaGarden.Application.Tests;
 
 /// <summary>
-/// Shadow rejim: oxuyur, hesablayır, <b>heç nə yazmır</b>.
+/// Oxuyur və hesablayır, <b>heç nə yazmır</b> — yazı <see cref="ApplyImport"/>-dadır.
 /// </summary>
 public sealed class ImportChannelFeedTests
 {
@@ -194,8 +194,7 @@ public sealed class ImportChannelFeedTests
     [Fact]
     public void Use_case_yazici_asililigi_qebul_etmir()
     {
-        // Shadow rejim bayraqla söndürülmür — yazmaq üçün lazım olan asılılıq
-        // konstruktorda ümumiyyətlə yoxdur.
+        // Hesablama yazıdan ayrıdır: plan qurulan yerdə yazmaq mümkün deyil.
         typeof(ImportChannelFeed)
             .GetConstructors()
             .SelectMany(constructor => constructor.GetParameters())

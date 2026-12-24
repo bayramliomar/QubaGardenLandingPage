@@ -1,0 +1,30 @@
+[Unit]
+Description=Quba Garden - calendar links for the booking platforms
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=qubagarden
+Group=qubagarden
+WorkingDirectory=/opt/qubagarden/current/api
+ExecStart=/opt/qubagarden/current/api/QubaGarden.Api
+EnvironmentFile=/opt/qubagarden/config/api.env
+Restart=on-failure
+RestartSec=30
+MemoryMax=300M
+
+# Listens on localhost only; nginx is the public side. It never gets the platform links.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

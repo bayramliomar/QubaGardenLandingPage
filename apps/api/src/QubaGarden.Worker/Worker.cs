@@ -8,8 +8,8 @@ namespace QubaGarden.Worker;
 /// Kanal təqvimlərini dövri olaraq oxuyan fon xidməti (ARCHITECTURE.md §7.3).
 /// </summary>
 /// <remarks>
-/// <b>Shadow rejim:</b> yalnız oxuyur və nəyin dəyişəcəyini log-layır. Blok yazılmadığına görə
-/// "əlavə olunacaqdı" sayı hər dövrədə feed-dəki bütün hadisələri göstərir.
+/// Rezervasiyaları yalnız öz bazamıza yazır, platformalara heç nə göndərmir —
+/// onlar ixrac təqvimini özləri oxuyur.
 /// </remarks>
 internal sealed partial class SyncWorker(
     IServiceScopeFactory scopeFactory,
@@ -69,7 +69,12 @@ internal sealed partial class SyncWorker(
 
         if (outcome.Plan is { } plan)
         {
-            LogRead(logger, outcome.Channel, outcome.Unit, outcome.EventsRead, plan.ToAdd.Count, plan.ToRemove.Count);
+            LogRead(logger, outcome.Channel, outcome.Unit, outcome.EventsRead, outcome.Added, outcome.Removed, outcome.PendingRemovals);
+
+            if (outcome.RemovalsHalted)
+            {
+                LogHalted(logger, outcome.Channel, outcome.Unit, outcome.PendingRemovals);
+            }
 
             if (logger.IsEnabled(LogLevel.Debug))
             {
@@ -90,11 +95,14 @@ internal sealed partial class SyncWorker(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Sync başladı (shadow, yalnız oxuyur). İnterval: {Interval}")]
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sync başladı. İnterval: {Interval}")]
     private static partial void LogStarted(ILogger logger, TimeSpan interval);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "{Channel} / {Unit}: {EventsRead} oxundu, əlavə olunacaqdı {ToAdd}, silinəcəkdi {ToRemove}")]
-    private static partial void LogRead(ILogger logger, Channel channel, UnitId unit, int eventsRead, int toAdd, int toRemove);
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Channel} / {Unit}: {EventsRead} rezervasiya oxundu, əlavə {Added}, silindi {Removed}, ləğv gözləyir {Pending}")]
+    private static partial void LogRead(ILogger logger, Channel channel, UnitId unit, int eventsRead, int added, int removed, int pending);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Channel} / {Unit}: {Pending} rezervasiya birdən yox oldu — günlər açılmadı, əl ilə yoxlanmalıdır")]
+    private static partial void LogHalted(ILogger logger, Channel channel, UnitId unit, int pending);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "{Channel} / {Unit} aralıqlar: {Ranges}")]
     private static partial void LogRanges(ILogger logger, Channel channel, UnitId unit, string ranges);

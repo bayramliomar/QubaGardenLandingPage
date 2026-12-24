@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using QubaGarden.Api;
+using QubaGarden.Application.Export;
 using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Persistence;
 using Serilog;
@@ -18,6 +20,9 @@ var connectionString = builder.Configuration.GetConnectionString("Postgres")
         "ConnectionStrings:Postgres təyin edilməyib. Nümunə üçün appsettings.Development.json-a bax.");
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddCalendarExport();
+builder.Services.AddScoped<BuildChannelFeed>();
+builder.Services.AddScoped<GetExportFeed>();
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<QubaGardenDbContext>(
@@ -28,6 +33,11 @@ builder.Services.AddHealthChecks()
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+if (args is [IssueLinkCommand.Name, ..])
+{
+    return await IssueLinkCommand.RunAsync(app.Services, app.Configuration, args).ConfigureAwait(false);
+}
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
@@ -45,7 +55,10 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = check => check.Tags.Contains("ready"),
 });
 
+app.MapCalendarFeed();
+
 await app.RunAsync().ConfigureAwait(false);
+return 0;
 
 /// <summary>İnteqrasiya testləri üçün görünən olmalıdır.</summary>
 public partial class Program;

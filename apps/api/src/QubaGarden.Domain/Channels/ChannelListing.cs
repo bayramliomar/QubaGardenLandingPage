@@ -96,6 +96,21 @@ public sealed class ChannelListing
         ConsecutiveFailures++;
     }
 
+    /// <summary>
+    /// İxrac tokeninin hash-ini təyin edir. Mövcud token əvəz olunmur — platformadakı link qırılardı.
+    /// </summary>
+    public void AssignExportToken(string tokenHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
+
+        if (ExportTokenHash is not null)
+        {
+            throw new DomainException($"{Channel} / {Unit} üçün link artıq yaradılıb.");
+        }
+
+        ExportTokenHash = tokenHash;
+    }
+
     public void Deactivate() => IsActive = false;
 
     public void Activate() => IsActive = true;

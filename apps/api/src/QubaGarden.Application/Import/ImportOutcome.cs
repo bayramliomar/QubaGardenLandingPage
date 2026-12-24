@@ -9,7 +9,7 @@ namespace QubaGarden.Application.Import;
 /// <param name="Unit">Bölmə.</param>
 /// <param name="Plan">Hesablanmış plan; çəkiliş uğursuz olubsa <c>null</c>.</param>
 /// <param name="Error">Xəta mətni; uğurlu olubsa <c>null</c>.</param>
-/// <param name="EventsRead">Feed-dən oxunmuş hadisə sayı.</param>
+/// <param name="EventsRead">Feed-dən oxunmuş rezervasiya sayı.</param>
 public sealed record ImportOutcome(
     Channel Channel,
     UnitId Unit,
@@ -17,6 +17,18 @@ public sealed record ImportOutcome(
     string? Error,
     int EventsRead)
 {
+    /// <summary>Bazaya yazılmış yeni blok sayı.</summary>
+    public int Added { get; init; }
+
+    /// <summary>Bazadan silinmiş blok sayı.</summary>
+    public int Removed { get; init; }
+
+    /// <summary>Feed-də görünməyən, amma ləğvi hələ təsdiqlənməmiş blok sayı.</summary>
+    public int PendingRemovals { get; init; }
+
+    /// <summary>Silmələr həddən çox olduğuna görə dayandırılıb.</summary>
+    public bool RemovalsHalted { get; init; }
+
     /// <summary>Çəkiliş və parse uğurlu olubmu.</summary>
     public bool Succeeded => Error is null;
 

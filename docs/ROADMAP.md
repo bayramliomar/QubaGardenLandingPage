@@ -37,16 +37,16 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 **Qalıb: rotasiya.** Köhnə tokenlər repo tarixində və sızmış bundle-larda qalır — onları etibarsız saymaq lazımdır. Airbnb, Booking və VRBO panellərində təqvim linki yenilənməli, sonra Vercel-dəki dəyərlər dəyişdirilməlidir. **Sahibkar təsdiqi tələb olunur.**
 
-### Mərhələ 4 — qərarlar və qalan borclar
+### Mərhələ 4–6 — qərarlar və qalan borclar
 
 - **Feed ünvanları DB-də deyil, konfiqurasiyadadır** (`Channels__{Kanal}__{Bölmə}__ImportUrl`). `ImportUrlEncrypted` sahəsi silindi: DB nüsxəsi ilə sızacaq sirr yoxdur və şifrələmə açarı saxlamaq lazım deyil. Vault seçimi Mərhələ 7-yə saxlanılıb — keçiddə yalnız `FeedUrlProvider` dəyişir.
 - **Circuit breaker yoxdur** (SECURITY.md §8 tələb edir). Hazırda yükü 2 dəqiqəlik interval və 3 təkrar məhdudlaşdırır.
 - **3 ardıcıl uğursuz dövrədən sonra xəbərdarlıq yalnız log-dadır** — admin panel Mərhələ 7-dədir. Sayğac yaddaşdadır, proqram yenidən başlayanda sıfırlanır.
-- **Worker müvəqqəti olaraq sahibkarın şəxsi serverindədir** (2026-12-24-dən), başqa layihələrlə bir yerdə. Hər şey `/opt/qubagarden`-dədir, `uninstall.sh` hamısını silir. Quraşdırma: [deploy/server](../deploy/server/README.md). Daimi host Mərhələ 5-dən əvvəl seçilməlidir.
-- **Booking elan nömrələri məlum deyil** — bazada `booking-floor1`, `booking-floor2` yer tutucularıdır. Sinxronizasiyaya təsir etmir.
+- **Worker müvəqqəti olaraq sahibkarın şəxsi serverindədir** (2026-12-24-dən), başqa layihələrlə bir yerdə. Hər şey `/opt/qubagarden`-dədir, `uninstall.sh` hamısını silir. Quraşdırma: [deploy/server](../deploy/server/README.md). Server dəyişəndə platformalardakı linklər qalır: ünvan `calendar.qubagarden.com`-dur.
+- **Server dayananda xəbərdarlıq yoxdur** — Airbnb və VRBO keçidindən əvvəl qurulmalıdır ([ADR-0008](adr/0008-hub-only-own-reservations.md)).
+- **Əl ilə bağlanan gün ötürülmür** — Airbnb və VRBO panelində bağlanan gün digərlərində də əl ilə bağlanmalıdır (ADR-0008).
 - **Airbnb → Booking bağlantısı yoxdur** (qəsdən) — Airbnb rezervasiyası Booking-də əl ilə bağlanır, Mərhələ 6-ya qədər. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004). Qalan istiqamətlər 2026-12-24-də panellərdə qoşuldu: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
 - **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
-- `ChannelListingRepository.FindByExportTokenAsync` `NotSupportedException` atır — token hash-ləməsi Mərhələ 5-dədir.
 
 ### O-4 — nə silindi
 
@@ -71,14 +71,14 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
-| **4** | **iCal import (shadow)** | 🟠 **Kod hazırdır** — worker 6 elanı 2 dəqiqədən bir oxuyur, bazaya yazmır. Serverdə daimi işləyir (2026-12-24). **Qalıb:** nəticənin real təqvimlərlə müşahidəsi |
-| **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
-| **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
+| ~~**4**~~ | ~~**iCal import**~~ | ✅ **Tamamlandı** — worker 6 elanı 2 dəqiqədən bir oxuyub bazaya yazır, serverdə işləyir |
+| ~~**5**~~ | ~~**iCal export**~~ | ✅ **Kod hazırdır** — hədəfə görə link, hash-lənmiş token, `calendar.qubagarden.com` |
+| **6** | **Platformaları qoş** | Növbə ilə: Booking → Airbnb → VRBO. Hər keçiddən sonra köhnə birbaşa bağlantı silinir (ADR-0008) |
 | **7** | **Admin panel** | Auth + 2FA + təqvim + əl ilə blok + audit |
 | **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır, `localStorage` konfiqi silinir |
 | **9** | **Chat** | Sorğu axını, admin təsdiqi ilə |
 
-> **4-cü mərhələ xüsusi vacibdir.** Sistem əvvəlcə *shadow rejimdə* işləməlidir — hesablanan doluluq real vəziyyətlə üst-üstə düşənə qədər heç bir platformaya yazmır. Bu, 5-ci və 6-cı mərhələdə baha başa gələcək səhvlərin qarşısını alır.
+> **6-cı mərhələdə hər platforma ayrıca keçir.** Bizim link qoşulub yoxlanılmadan köhnə bağlantı silinmir. İstisna: Booking 1-ci mərtəbədə VRBO linki dərhal silinir — o qaldıqca Booking öz rezervasiyalarının bir hissəsini ixrac etmir.
 
 ---
 

@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Common;
@@ -83,6 +85,118 @@ public sealed class RepositoryTests(TestDatabase database) : IClassFixture<TestD
             .GetBlocksAsync([UnitId.Floor1], January, CancellationToken.None);
 
         blocks.Select(block => block.ExternalUid).ShouldBe(["bashlangici-kesir", "sonu-kesir"]);
+    }
+
+    // ── Yazı ──────────────────────────────────────────────────────────────
+
+    private static Task<ChannelListing> ListingAsync(QubaGardenDbContext context, Channel channel, UnitId unit) =>
+        context.Listings.AsNoTracking().SingleAsync(l => l.Channel == channel && l.Unit == unit);
+
+    [Fact]
+    public async Task Yazi_bloku_jurnali_ve_vaxti_birlikde_saxlayir()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var listing = await ListingAsync(context, Channel.Airbnb, UnitId.Floor1);
+        var block = Block(UnitId.Floor1, "2027-01-10", "2027-01-12", "yazi");
+        var audit = AuditEntry.Record("block.created", "Airbnb", "test", Now, UnitId.Floor1);
+
+        await new SyncWriter(context).ApplyAsync(
+            new ListingSync(listing.Id, [block], [], [audit], Now), CancellationToken.None);
+
+        (await context.Blocks.CountAsync(b => b.Id == block.Id)).ShouldBe(1);
+        (await context.AuditLog.CountAsync(a => a.Id == audit.Id)).ShouldBe(1);
+        (await ListingAsync(context, Channel.Airbnb, UnitId.Floor1)).LastSyncedAt.ShouldBe(Now);
+    }
+
+    [Fact]
+    public async Task Tarixi_deyisen_rezervasiya_eyni_yazida_evez_olunur()
+    {
+        // Unikal indeks (kanal, bölmə, UID): köhnə sətir yenisindən əvvəl silinməlidir.
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var listing = await ListingAsync(context, Channel.Airbnb, UnitId.Floor1);
+        var writer = new SyncWriter(context);
+        var old = Block(UnitId.Floor1, "2027-01-10", "2027-01-12", "eyni-uid");
+        var updated = Block(UnitId.Floor1, "2027-01-10", "2027-01-14", "eyni-uid");
+
+        await writer.ApplyAsync(new ListingSync(listing.Id, [old], [], [], Now), CancellationToken.None);
+        await writer.ApplyAsync(new ListingSync(listing.Id, [updated], [old], [], Now), CancellationToken.None);
+
+        var stored = await new BlockRepository(context).GetBlocksAsync([UnitId.Floor1], January, CancellationToken.None);
+        stored.ShouldHaveSingleItem().Range.ShouldBe(updated.Range);
+    }
+
+    [Fact]
+    public async Task Eyni_uid_iki_bolmede_ola_biler()
+    {
+        // Airbnb eyni UID-i həm mərtəbənin, həm bütün evin feed-ində göstərir.
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        context.Blocks.AddRange(
+            Block(UnitId.Floor1, "2027-01-10", "2027-01-12", "ortaq"),
+            Block(UnitId.WholeHouse, "2027-01-10", "2027-01-12", "ortaq"));
+
+        await Should.NotThrowAsync(() => context.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task El_ile_qoyulmus_blok_silinmir()
+    {
+        await using var context = TestDatabase.CreateContext();
+        var listing = await ListingAsync(context, Channel.Airbnb, UnitId.Floor1);
+        var manual = CalendarBlock.CreateManual(UnitId.Floor1, January, "admin", Now);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => new SyncWriter(context).ApplyAsync(
+            new ListingSync(listing.Id, [], [manual], [], Now), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Ugursuz_cekilis_yalniz_xetani_yazir()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var listing = await ListingAsync(context, Channel.Vrbo, UnitId.Floor1);
+
+        await new SyncWriter(context).RecordFailureAsync(listing.Id, new string('x', 5000), CancellationToken.None);
+
+        var stored = await ListingAsync(context, Channel.Vrbo, UnitId.Floor1);
+        stored.ConsecutiveFailures.ShouldBe(1);
+        stored.LastError.ShouldNotBeNull().Length.ShouldBe(2000);
+        stored.LastSyncedAt.ShouldBeNull();
+    }
+
+    // ── İxrac tokeni ──────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Token_elani_tapir_ve_bazada_aciq_metni_qalmir()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var tokens = new ExportTokenWriter(context, TimeProvider.System);
+
+        var token = await tokens.IssueAsync(Channel.Booking, UnitId.Floor1, CancellationToken.None);
+
+        var listings = new ChannelListingRepository(context);
+        var found = (await listings.FindByExportTokenAsync(token, CancellationToken.None)).ShouldNotBeNull();
+        (found.Channel, found.Unit).ShouldBe((Channel.Booking, UnitId.Floor1));
+        found.ExportTokenHash.ShouldNotBe(token);
+        token.Length.ShouldBeGreaterThanOrEqualTo(43, "32 bayt base64url");
+        (await listings.FindByExportTokenAsync(token + "x", CancellationToken.None)).ShouldBeNull();
+        (await listings.FindByExportTokenAsync(found.ExportTokenHash!, CancellationToken.None)).ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task Movcud_token_evez_olunmur()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var tokens = new ExportTokenWriter(context, TimeProvider.System);
+        await tokens.IssueAsync(Channel.Booking, UnitId.Floor2, CancellationToken.None);
+
+        await Should.ThrowAsync<DomainException>(
+            () => tokens.IssueAsync(Channel.Booking, UnitId.Floor2, CancellationToken.None));
     }
 
     private static CalendarBlock Block(UnitId unit, string start, string end, string uid) =>

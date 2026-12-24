@@ -23,3 +23,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0005](0005-proxy-by-identifier.md) | Proxy URL yox, identifikator qəbul edir | Accepted |
 | [0006](0006-units-as-domain-enum.md) | Bölmələr cədvəl deyil, domain enum-udur | Accepted |
 | [0007](0007-two-date-columns.md) | Bloklar `daterange` deyil, iki sütunda saxlanılır | Accepted |
+| [0008](0008-hub-only-own-reservations.md) | Hamısı mərkəzə qoşulur, yalnız öz rezervasiyası idxal olunur | Accepted |

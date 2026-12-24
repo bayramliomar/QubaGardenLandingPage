@@ -5,7 +5,7 @@ namespace QubaGarden.Application.Import;
 
 /// <summary>Hər elan üçün ardıcıl uğursuz dövrələri sayır.</summary>
 /// <remarks>
-/// Yaddaşdadır: shadow rejim bazaya yazmır, ona görə proqram yenidən başlayanda sıfırlanır.
+/// Yaddaşdadır — baza əlçatmaz olanda da sayır. Proqram yenidən başlayanda sıfırlanır.
 /// </remarks>
 public sealed class FailureTracker
 {

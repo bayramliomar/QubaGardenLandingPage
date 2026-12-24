@@ -48,6 +48,7 @@ public sealed class ImportAllFeedsTests
         new(
             new FakeChannelListingReader(Airbnb, Booking),
             new ImportChannelFeed(blocks, new FeedClient(fetch), new EmptyParser()),
+            new ApplyImport(new FakeSyncWriter(), new RemovalGuard(), new FixedTime()),
             new FixedTime());
 
     [Fact]

@@ -124,9 +124,9 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
 
                     NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("Unit"), new[] { "Source", "SourceChannel" });
 
-                    b.HasIndex("SourceChannel", "ExternalUid")
+                    b.HasIndex("SourceChannel", "Unit", "ExternalUid")
                         .IsUnique()
-                        .HasDatabaseName("ux_calendar_blocks_channel_uid")
+                        .HasDatabaseName("ux_calendar_blocks_channel_unit_uid")
                         .HasFilter("external_uid IS NOT NULL");
 
                     b.ToTable("calendar_blocks", null, t =>
@@ -233,7 +233,7 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                             Channel = 2,
                             ConsecutiveFailures = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            ExternalId = "booking-floor1",
+                            ExternalId = "1690478501",
                             IsActive = true,
                             Unit = 1
                         },
@@ -243,7 +243,7 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                             Channel = 2,
                             ConsecutiveFailures = 0,
                             CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
-                            ExternalId = "booking-floor2",
+                            ExternalId = "1690478502",
                             IsActive = true,
                             Unit = 2
                         },

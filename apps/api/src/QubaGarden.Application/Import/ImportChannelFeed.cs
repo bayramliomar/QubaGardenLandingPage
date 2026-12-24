@@ -10,10 +10,8 @@ namespace QubaGarden.Application.Import;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Shadow rejim.</b> Bu use case heç nə yazmır və yaza da bilməz — konstruktoruna
-/// yazıcı ötürülmür. Bu, bayraqla söndürülən rejim deyil, strukturun özüdür:
-/// hesablanan doluluq real vəziyyətlə üst-üstə düşdüyünə əmin olana qədər
-/// platformalara toxunmaq riski ümumiyyətlə yoxdur (ROADMAP Mərhələ 4).
+/// Yalnız hesablayır: konstruktoruna yazıcı ötürülmür. Planı bazaya
+/// <see cref="ApplyImport"/> yazır.
 /// </para>
 /// <para>
 /// <b>Uğursuz çəkilişdə plan qurulmur.</b> Şəbəkə xətası rezervasiyanın ləğvi deyil.

@@ -11,8 +11,10 @@ var connectionString = builder.Configuration.GetConnectionString("Postgres")
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCalendarFeeds();
 
-builder.Services.AddSingleton(TimeProvider.System);
+// Singleton: ləğv sayğacı dövrələr arasında yaşamalıdır.
+builder.Services.AddSingleton<RemovalGuard>();
 builder.Services.AddScoped<ImportChannelFeed>();
+builder.Services.AddScoped<ApplyImport>();
 builder.Services.AddScoped<ImportAllFeeds>();
 builder.Services.AddHostedService<SyncWorker>();
 

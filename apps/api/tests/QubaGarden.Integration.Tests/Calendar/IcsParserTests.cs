@@ -19,6 +19,22 @@ public sealed class IcsParserTests
 
     private static DateOnly D(int year, int month, int day) => new(year, month, day);
 
+    // ── Platformanın öz rezervasiyası olmayan bloklar ─────────────────────
+
+    [Theory]
+    [InlineData("Airbnb (Not available)", 0)]
+    [InlineData("Blocked", 0)]
+    [InlineData("Reserved", 1)]
+    [InlineData("Reserved - Qonaq", 1)]
+    [InlineData("CLOSED - Not available", 1)] // Booking öz rezervasiyasını belə yazır.
+    [InlineData("Naməlum mətn", 1)] // Tanınmayan hadisə günü bağlı saxlayır.
+    public void Basqa_teqvimden_gelen_gunler_buraxilir(string summary, int expected)
+    {
+        var ics = Wrap($"BEGIN:VEVENT\r\nDTSTART;VALUE=DATE:20270110\r\nDTEND;VALUE=DATE:20270112\r\nUID:u1\r\nSUMMARY:{summary}\r\nEND:VEVENT");
+
+        Parser.Parse(ics).Count.ShouldBe(expected);
+    }
+
     // ── Airbnb formatı ────────────────────────────────────────────────────
 
     [Fact]

@@ -37,10 +37,11 @@ internal sealed class CalendarBlockConfiguration : IEntityTypeConfiguration<Cale
             .HasDatabaseName("ix_calendar_blocks_unit_range")
             .IncludeProperties(b => new { b.Source, b.SourceChannel });
 
-        // Təkrar idxalın qarşısını alır: eyni UID eyni kanalda bir dəfə.
-        builder.HasIndex(b => new { b.SourceChannel, b.ExternalUid })
+        // Təkrar idxalın qarşısını alır. Bölmə də açardadır: Airbnb eyni UID-i həm mərtəbənin,
+        // həm bütün evin feed-ində göstərir.
+        builder.HasIndex(b => new { b.SourceChannel, b.Unit, b.ExternalUid })
             .IsUnique()
-            .HasDatabaseName("ux_calendar_blocks_channel_uid")
+            .HasDatabaseName("ux_calendar_blocks_channel_unit_uid")
             .HasFilter("external_uid IS NOT NULL");
 
         // Domain invariantı DB səviyyəsində:

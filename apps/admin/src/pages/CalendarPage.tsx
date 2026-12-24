@@ -17,6 +17,8 @@ const LEGEND = [
 const colorOf = (block: Block) => LEGEND.find(item => item.id === (block.manual ? "manual" : block.channel))?.color ?? "bg-ink text-white";
 const sourceOf = (block: Block) => (block.manual ? "Siz" : CHANNEL_NAMES[block.channel ?? "direct"]);
 
+const formatDays = (first: string, last: string) => (first === last ? formatDay(first) : `${formatDay(first)} – ${formatDay(last)}`);
+
 interface Waiting { id: number; action: "close" | "open"; dates: Dates; until: number }
 interface Selection { start: string; last: string }
 
@@ -96,7 +98,7 @@ export function CalendarPage() {
       {done && <Notice tone="success">{done}</Notice>}
       {waiting.map(item => (
         <UndoNotice key={item.id} until={item.until} onUndo={() => undo(item)} onElapsed={() => { forget(item.id); void load(); }}
-          text={`${UNIT_NAMES[item.dates.unit]}, ${formatDay(item.dates.start)} – ${formatDay(addDays(item.dates.end, -1))}: ${item.action === "close" ? "bağlama" : "açma"}`} />
+          text={`${UNIT_NAMES[item.dates.unit]}, ${formatDays(item.dates.start, addDays(item.dates.end, -1))}: ${item.action === "close" ? "bağlama" : "açma"}`} />
       ))}
 
       <section className="rounded-2xl border border-line bg-white p-3 sm:p-5">
@@ -131,7 +133,7 @@ export function CalendarPage() {
       {selection && dates && (
         <section aria-label="Seçilmiş günlər" className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-white p-4 shadow-lg">
           <div className="mr-auto text-sm">
-            <p className="font-semibold">{selection.start === selection.last ? formatDay(selection.start) : `${formatDay(selection.start)} – ${formatDay(selection.last)}`}</p>
+            <p className="font-semibold">{formatDays(selection.start, selection.last)}</p>
             <p className="text-soft">{UNIT_NAMES[unit]} · {nightsBetween(dates.start, dates.end)} gecə</p>
             {firstBlocks?.map((block, index) => (
               <p key={index} className="text-soft">{sourceOf(block)}{block.from !== unit && ` (${UNIT_NAMES[block.from]})`}{block.note && ` — ${block.note}`}</p>

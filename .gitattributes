@@ -17,3 +17,5 @@
 *.ico  binary
 *.woff  binary
 *.woff2 binary
+deploy/**/*.sh text eol=lf
+deploy/**/*.service text eol=lf

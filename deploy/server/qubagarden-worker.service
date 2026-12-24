@@ -1,0 +1,30 @@
+[Unit]
+Description=Quba Garden - calendar sync worker (shadow mode, read only)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=qubagarden
+Group=qubagarden
+WorkingDirectory=/opt/qubagarden/current
+ExecStart=/opt/qubagarden/current/QubaGarden.Worker
+EnvironmentFile=/opt/qubagarden/config/worker.env
+Restart=on-failure
+RestartSec=30
+MemoryMax=300M
+
+# The worker needs outbound HTTPS and the local Postgres socket, nothing else.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

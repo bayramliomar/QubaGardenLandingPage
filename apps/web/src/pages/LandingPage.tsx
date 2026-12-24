@@ -582,11 +582,10 @@ export default function LandingPage() {
       setBlockedDatesByFloor(prev => {
         const floor1 = floor1Result.ok ? floor1Result.blockedDates : prev.floor1;
         const floor2 = floor2Result.ok ? floor2Result.blockedDates : prev.floor2;
-        const whole = wholeHouseResult.ok
-          ? (wholeHouseResult.blockedDates.size
-              ? wholeHouseResult.blockedDates
-              : mergeDateSets(floor1, floor2))
-          : prev.whole;
+        // A booked floor always makes the whole house unavailable, whatever the
+        // whole-house listing says: Booking and VRBO bookings may not be in it.
+        const wholeListing = wholeHouseResult.ok ? wholeHouseResult.blockedDates : prev.whole;
+        const whole = mergeDateSets(floor1, floor2, wholeListing);
 
         return { floor1, floor2, whole };
       });

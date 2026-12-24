@@ -20,7 +20,11 @@ const allowedHosts = new Set(["www.airbnb.com", "ical.booking.com", "www.vrbo.co
  * (ADR-0005), not something a forgotten variable can do silently.
  */
 const feedKeysByUnit = {
-  floor1: ["Channels__Airbnb__Floor1__ImportUrl", "Channels__Booking__Floor1__ImportUrl"],
+  floor1: [
+    "Channels__Airbnb__Floor1__ImportUrl",
+    "Channels__Booking__Floor1__ImportUrl",
+    "Channels__Vrbo__Floor1__ImportUrl",
+  ],
   floor2: ["Channels__Airbnb__Floor2__ImportUrl", "Channels__Booking__Floor2__ImportUrl"],
   whole: ["Channels__Airbnb__Whole__ImportUrl"],
 };

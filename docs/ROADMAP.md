@@ -27,6 +27,7 @@ Channels__Airbnb__Floor2__ImportUrl
 Channels__Airbnb__Whole__ImportUrl
 Channels__Booking__Floor1__ImportUrl
 Channels__Booking__Floor2__ImportUrl
+Channels__Vrbo__Floor1__ImportUrl
 ```
 
 Lokal: repo kökündə `.env` (git-ignored, nümunə: `.env.example`).
@@ -43,7 +44,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **3 ardıcıl uğursuz dövrədən sonra xəbərdarlıq yalnız log-dadır** — admin panel Mərhələ 7-dədir. Sayğac yaddaşdadır, proqram yenidən başlayanda sıfırlanır.
 - **Worker üçün host seçilməyib** — hələ yalnız lokalda işləyir.
 - **Booking elan nömrələri məlum deyil** — bazada `booking-floor1`, `booking-floor2` yer tutucularıdır. Sinxronizasiyaya təsir etmir.
-- **Sayt VRBO təqvimini oxumur** — proxy (`api/_feeds.js`) 1-ci mərtəbə üçün yalnız Airbnb və Booking-i oxuyur.
+- **Booking heç bir təqvim idxal etmir** (2026-12-24-də paneldə yoxlanıldı) — Airbnb rezervasiyası Booking-i bağlamır. Mərhələ 6-ya qədər günlər əl ilə bağlanır. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004).
 - `ChannelListingRepository.FindByExportTokenAsync` `NotSupportedException` atır — token hash-ləməsi Mərhələ 5-dədir.
 
 ### O-4 — nə silindi

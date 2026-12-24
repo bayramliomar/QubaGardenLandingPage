@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const airbnb = "https://www.airbnb.com/calendar/ical/1.ics?t=secret-token";
 const booking = "https://ical.booking.com/v1/export?t=secret-token";
+const vrbo = "https://www.vrbo.com/icalendar/secret-token.ics";
 
 /** Each test imports a fresh copy so the module-level cache starts empty. */
 async function freshModule() {
@@ -14,6 +15,7 @@ function envFor(unit) {
   return {
     [`Channels__Airbnb__${unit === "floor1" ? "Floor1" : "Floor2"}__ImportUrl`]: airbnb,
     [`Channels__Booking__${unit === "floor1" ? "Floor1" : "Floor2"}__ImportUrl`]: booking,
+    ...(unit === "floor1" ? { Channels__Vrbo__Floor1__ImportUrl: vrbo } : {}),
   };
 }
 
@@ -37,14 +39,15 @@ afterEach(() => { globalThis.fetch = realFetch; });
 
 test("merges every feed of a unit into one calendar", async () => {
   const { getUnitCalendar } = await freshModule();
-  stubFetch(url => ok(ics(url.includes("booking") ? "from-booking" : "from-airbnb")));
+  stubFetch(url => ok(ics(`from-${new URL(url).hostname.split(".")[1]}`)));
 
   const result = await getUnitCalendar("floor1", envFor("floor1"));
 
   assert.equal(result.ok, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.match(result.calendar, /from-airbnb/);
   assert.match(result.calendar, /from-booking/);
+  assert.match(result.calendar, /from-vrbo/);
 });
 
 test("serves the cache on the next call instead of hitting the OTA again", async () => {

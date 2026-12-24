@@ -4,10 +4,12 @@ import { isKnownUnit, knownUnits, resolveUnitFeeds } from "./_feeds.js";
 
 const airbnb = "https://www.airbnb.com/calendar/ical/1.ics?t=token";
 const booking = "https://ical.booking.com/v1/export?t=token";
+const vrbo = "https://www.vrbo.com/icalendar/token.ics";
 
 const fullEnv = {
   Channels__Airbnb__Floor1__ImportUrl: airbnb,
   Channels__Booking__Floor1__ImportUrl: booking,
+  Channels__Vrbo__Floor1__ImportUrl: vrbo,
   Channels__Airbnb__Floor2__ImportUrl: airbnb,
   Channels__Booking__Floor2__ImportUrl: booking,
   Channels__Airbnb__Whole__ImportUrl: airbnb,
@@ -30,7 +32,11 @@ test("accepts the known units", () => {
 test("resolves every configured feed", () => {
   const floor1 = resolveUnitFeeds("floor1", fullEnv);
   assert.deepEqual(floor1.missing, []);
-  assert.equal(floor1.feeds.length, 2);
+  assert.equal(floor1.feeds.length, 3);
+
+  const floor2 = resolveUnitFeeds("floor2", fullEnv);
+  assert.deepEqual(floor2.missing, []);
+  assert.equal(floor2.feeds.length, 2, "VRBO lists the first floor only");
 
   const whole = resolveUnitFeeds("whole", fullEnv);
   assert.deepEqual(whole.missing, []);
@@ -43,7 +49,7 @@ test("reports an absent feed instead of serving a partial calendar", () => {
 
   const { feeds, missing } = resolveUnitFeeds("floor1", env);
   assert.deepEqual(missing, ["Channels__Booking__Floor1__ImportUrl"]);
-  assert.equal(feeds.length, 1);
+  assert.equal(feeds.length, 2);
 });
 
 test("treats a blank value as absent", () => {

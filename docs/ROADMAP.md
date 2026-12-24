@@ -51,12 +51,12 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 ### Mərhələ 7 — admin panelin qalan borcları
 
-Panel lokalda işləyir, serverdə **yoxdur** ([ADR-0009](adr/0009-admin-panel.md)). Serverə qoymazdan əvvəl:
+Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 
 - **Airbnb və VRBO mərkəzə keçməlidir.** Yoxsa paneldə bağlanan gün yalnız Booking-də bağlanar, panel isə "Airbnb və VRBO da bağlanacaq" yazır.
 - **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). `vercel.json`-dakı yönləndirmə server yenilənəndən və push-dan sonra işləyəcək. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
 - **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
-- **Serverə quraşdırma hazırdır, icra olunmayıb** (`deploy/server`). Sıra: `admin` DNS qeydi → `deploy.sh` → `enable-web.sh calendar` və `enable-web.sh admin` → `admin.sh setup-link` → `main`-ə push (Vercel).
+- **Panel serverdədir** (2026-12-24, `admin.qubagarden.com`, gizli linklə). Sayt onu hələ oxumur: `main`-ə push (Vercel) qalıb. Əvvəlki baza nüsxəsi: serverdə `/root/qubagarden-before-admin-*.sql`.
 - Yüklənmiş faylların (`/opt/qubagarden/media`) ehtiyat nüsxəsi yoxdur.
 - Girişdə və dəyişiklikdə Telegram xəbəri.
 
@@ -86,7 +86,7 @@ Panel lokalda işləyir, serverdə **yoxdur** ([ADR-0009](adr/0009-admin-panel.m
 | ~~**4**~~ | ~~**iCal import**~~ | ✅ **Tamamlandı** — worker 6 elanı 2 dəqiqədən bir oxuyub bazaya yazır, serverdə işləyir |
 | ~~**5**~~ | ~~**iCal export**~~ | ✅ **Kod hazırdır** — hədəfə görə link, hash-lənmiş token, `calendar.qubagarden.com` |
 | **6** | **Platformaları qoş** | Növbə ilə: Booking → Airbnb → VRBO. Hər keçiddən sonra köhnə birbaşa bağlantı silinir (ADR-0008) |
-| **7** | **Admin panel** | 🟠 **Lokalda hazırdır** — giriş, 2FA, karusellər, təqvim, tarixçə. Serverə qoyulmayıb |
+| **7** | **Admin panel** | 🟠 **Serverdədir** — giriş, 2FA, karusellər, təqvim, tarixçə. Sayta qoşulmayıb |
 | **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır. `localStorage` konfiqi və şifrəsiz köhnə admin pəncərəsi silindi ✅ |
 | **9** | **Chat** | Sorğu axını, admin təsdiqi ilə |
 | **10** | **Mobil tətbiqlər** | İki ayrı tətbiq: qonaq (`QubaGarden.Api`) və admin (`QubaGarden.Admin`) |

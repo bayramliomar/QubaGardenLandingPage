@@ -7,8 +7,9 @@ namespace QubaGarden.Domain.Channels;
 /// Bir platformadakı bir elan — məsələn Airbnb-dəki "1-ci mərtəbə".
 /// </summary>
 /// <remarks>
-/// <b>Sirr daşıyır.</b> <see cref="ImportUrl"/> və <see cref="ExportTokenHash"/> heç vaxt
-/// API cavabında, log-da və ya client koduna düşməməlidir. Bax SECURITY.md §1.
+/// <b>Sirr daşıyır.</b> <see cref="ExportTokenHash"/> heç vaxt API cavabında, log-da və ya
+/// client kodunda görünməməlidir (SECURITY.md §1). Platformanın feed ünvanı burada
+/// <b>saxlanılmır</b> — o, konfiqurasiyadadır, ona görə DB nüsxəsi ilə sızmır.
 /// </remarks>
 public sealed class ChannelListing
 {
@@ -41,9 +42,6 @@ public sealed class ChannelListing
 
     /// <summary>Platformadakı elan ID-si, məsələn Airbnb <c>1721700918778425393</c>.</summary>
     public string ExternalId { get; private set; }
-
-    /// <summary>Platformanın iCal feed-i — <b>SIRR</b>. Şifrələnmiş saxlanılır.</summary>
-    public string? ImportUrlEncrypted { get; private set; }
 
     /// <summary>Bizim feed-imizə giriş tokeninin hash-i — <b>açıq mətn saxlanılmır</b>.</summary>
     public string? ExportTokenHash { get; private set; }

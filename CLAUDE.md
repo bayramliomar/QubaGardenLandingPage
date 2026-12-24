@@ -46,6 +46,25 @@ Sinxronlaşdığı platformalar: **Airbnb · Booking.com · VRBO**
 
 ---
 
+## Taska başlamazdan əvvəl izah
+
+Hər taskın **ilk addımı** izahdır. Kod bundan sonra yazılır. Ardıcıllıq dəyişmir:
+
+**A. Mənzərə** (sadə dildə, kod adları olmadan)
+1. **Məqsəd:** layihədə son nəticə nədir
+2. **Cari vəziyyət:** nə hazırdır, nə hazır deyil
+3. **Növbəti addım:** indi nə edirik
+4. **Mahiyyəti:** bu addım niyə lazımdır, onsuz nə baş verir
+
+**B. Kod planı** (texniki dildə)
+5. **Addımlar:** hansı fayl/sinif, nə dəyişir, nəticə nədir. Ən çoxu 7 maddə
+6. **Bitmə şərti:** iş nə vaxt hazır sayılır
+7. **Suallar:** məlum olmayan məsələlər
+
+Qeyri-müəyyən ifadə yazılmır: "bəzi", "lazım olsa", "təxminən", "və s.", "yaxşılaşdırmaq". Əvəzinə dəqiq ad, rəqəm və şərt yazılır.
+
+---
+
 ## Təsdiq tələb edən əməliyyatlar
 
 Heç vaxt avtomatik icra edilmir:
@@ -119,9 +138,14 @@ pnpm test         # proxy testləri (api/)
 cd apps/api
 docker compose up -d                       # lokal Postgres
 dotnet build                               # backend
-dotnet test                                # bütün testlər
+dotnet test                                # bütün testlər (Postgres işləməlidir)
 dotnet ef database update \
-  --project src/QubaGarden.Infrastructure  # migration tətbiq et (lokal)
+  --project src/QubaGarden.Infrastructure  # migration tətbiq et (lokal; ConnectionStrings__Postgres tələb edir)
+
+# sinxronizasiya worker-i — .env-dəki feed-lərlə, yalnız oxuyur
+cd src/QubaGarden.Worker
+DOTNET_ENVIRONMENT=Development node --env-file=../../../../.env \
+  -e 'require("child_process").spawn("dotnet",["run"],{stdio:"inherit"})'
 ```
 
 > İşə başlamazdan əvvəl [ROADMAP.md](docs/ROADMAP.md)-dəki açıq borclara bax — K-1 və K-2 kritikdir.

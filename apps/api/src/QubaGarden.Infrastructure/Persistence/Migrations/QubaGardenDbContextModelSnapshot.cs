@@ -166,10 +166,6 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("external_id");
 
-                    b.Property<string>("ImportUrlEncrypted")
-                        .HasColumnType("text")
-                        .HasColumnName("import_url_encrypted");
-
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -199,6 +195,68 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ux_channel_listings_channel_unit");
 
                     b.ToTable("channel_listings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000001"),
+                            Channel = 1,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "1721700918778425393",
+                            IsActive = true,
+                            Unit = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000002"),
+                            Channel = 1,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "1720411060516391898",
+                            IsActive = true,
+                            Unit = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000003"),
+                            Channel = 1,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "1726596390666088734",
+                            IsActive = true,
+                            Unit = 3
+                        },
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000004"),
+                            Channel = 2,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "booking-floor1",
+                            IsActive = true,
+                            Unit = 1
+                        },
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000005"),
+                            Channel = 2,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "booking-floor2",
+                            IsActive = true,
+                            Unit = 2
+                        },
+                        new
+                        {
+                            Id = new Guid("019b0000-0000-7000-8000-000000000006"),
+                            Channel = 3,
+                            ConsecutiveFailures = 0,
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            ExternalId = "5612363",
+                            IsActive = true,
+                            Unit = 1
+                        });
                 });
 #pragma warning restore 612, 618
         }

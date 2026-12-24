@@ -59,7 +59,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 
 | Qayda |
 |---|
-| Dev-də `dotnet user-secrets`; prod-da environment variable |
+| Dev-də repo kökündəki `.env` (git-ignored); prod-da environment variable |
 | `.env`, sirr daşıyan `appsettings.*.json` **commit edilmir**; `.env.example` yalnız boş açarlar |
 | Sirr sızarsa — **dərhal rotate**, "sonra" yoxdur |
 | `gitleaks` pre-commit hook + CI-də |

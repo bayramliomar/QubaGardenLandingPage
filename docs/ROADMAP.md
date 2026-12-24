@@ -2,7 +2,7 @@
 
 > Bu fayl tez-tez dəyişir. Sabit qaydalar: [SECURITY.md](SECURITY.md) · Quruluş: [ARCHITECTURE.md](ARCHITECTURE.md)
 >
-> Son yenilənmə: 2026-12-23
+> Son yenilənmə: 2026-12-24
 
 ---
 
@@ -36,18 +36,15 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 
 **Qalıb: rotasiya.** Köhnə tokenlər repo tarixində və sızmış bundle-larda qalır — onları etibarsız saymaq lazımdır. Airbnb, Booking və VRBO panellərində təqvim linki yenilənməli, sonra Vercel-dəki dəyərlər dəyişdirilməlidir. **Sahibkar təsdiqi tələb olunur.**
 
-### Mərhələ 4 — nə qalıb və niyə
+### Mərhələ 4 — qərarlar və qalan borclar
 
-`ChannelListing.ImportUrlEncrypted` sahəsi var, amma:
-
-1. **Dəyər yazmaq üçün metod yoxdur** — elan yaradılanda feed ünvanı təyin edilmir
-2. **Şifrələmə açarının harada yaşayacağı qərarlaşdırılmayıb** — DB-də, mühit dəyişənində, yoxsa ayrıca key vault-da
-
-İkincisi təhlükəsizlik qərarıdır və sahibkar təsdiqi tələb edir (CLAUDE.md — "yeni xarici servis", "təhlükəsizlik ayarı"). Açar səhv yerdə saxlanılsa, şifrələmənin mənası qalmır: beş gizli feed ünvanı DB dump-ı ilə birlikdə sızar.
-
-Ona görə HTTP client yazılmayıb. Yarımçıq tətbiq — məsələn ünvanı açıq mətn saxlamaq — mövcud problemi (K-1) təkrarlayardı.
-
-`ChannelListingRepository.FindByExportTokenAsync` də eyni səbəbdən `NotSupportedException` atır: token hash-ləməsi olmadan "tapdı" cavabı vermək gizli feed-i hər kəsə açardı.
+- **Feed ünvanları DB-də deyil, konfiqurasiyadadır** (`Channels__{Kanal}__{Bölmə}__ImportUrl`). `ImportUrlEncrypted` sahəsi silindi: DB nüsxəsi ilə sızacaq sirr yoxdur və şifrələmə açarı saxlamaq lazım deyil. Vault seçimi Mərhələ 7-yə saxlanılıb — keçiddə yalnız `FeedUrlProvider` dəyişir.
+- **Circuit breaker yoxdur** (SECURITY.md §8 tələb edir). Hazırda yükü 2 dəqiqəlik interval və 3 təkrar məhdudlaşdırır.
+- **3 ardıcıl uğursuz dövrədən sonra xəbərdarlıq yalnız log-dadır** — admin panel Mərhələ 7-dədir. Sayğac yaddaşdadır, proqram yenidən başlayanda sıfırlanır.
+- **Worker üçün host seçilməyib** — hələ yalnız lokalda işləyir.
+- **Booking elan nömrələri məlum deyil** — bazada `booking-floor1`, `booking-floor2` yer tutucularıdır. Sinxronizasiyaya təsir etmir.
+- **Sayt VRBO təqvimini oxumur** — proxy (`api/_feeds.js`) 1-ci mərtəbə üçün yalnız Airbnb və Booking-i oxuyur.
+- `ChannelListingRepository.FindByExportTokenAsync` `NotSupportedException` atır — token hash-ləməsi Mərhələ 5-dədir.
 
 ### O-4 — nə silindi
 
@@ -72,7 +69,7 @@ Ona görə HTTP client yazılmayıb. Yarımçıq tətbiq — məsələn ünvanı
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
-| **4** | **iCal import (shadow)** | 🟠 **Qismən** — parser ✅, fərq hesablayıcısı ✅, `ImportChannelFeed` use case ✅, oxuma repozitoriyaları ✅. **Qalıb: feed çəkən HTTP client + worker qoşulması** — `ImportUrl` şifrələnmiş saxlanılır, açar idarəsi qərarı lazımdır (aşağıda) |
+| **4** | **iCal import (shadow)** | 🟠 **Kod hazırdır** — worker 6 elanı 2 dəqiqədən bir oxuyur, bazaya yazmır. **Qalıb:** serverdə daimi işləmə və nəticənin real təqvimlərlə müşahidəsi |
 | **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
 | **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
 | **7** | **Admin panel** | Auth + 2FA + təqvim + əl ilə blok + audit |
@@ -87,6 +84,7 @@ Ona görə HTTP client yazılmayıb. Yarımçıq tətbiq — məsələn ünvanı
 
 | Tarix | İş |
 |---|---|
+| 2026-12-24 | **Mərhələ 4 kodu** — `CalendarFeedClient`, `FeedUrlProvider`, `ImportAllFeeds`, `SyncWorker`, 6 elan bazada. Lokalda real təqvimlərlə 3 dövrə xətasız. Repozitoriyalar ilk dəfə real Postgres-də yoxlanıldı. 166 → 194 test |
 | 2026-12-23 | **Mərhələ 4 qismən** — `IcsParser` (Ical.Net), `BlockReconciler`, `ImportChannelFeed` (shadow — yazıcı asılılığı ümumiyyətlə yoxdur), `BlockRepository`, `ChannelListingRepository`. Ical.Net-in uydurduğu UID problemi aşkarlandı və həll edildi. 125 → 166 test |
 | 2026-12-23 | **Mərhələ 3** — domain qatı: `OccupancyCalculator` (tərkib qaydası), `ExportFeedBuilder` (kabus blok süzgəci), `DateRanges` (normal forma). Application: `IBlockReader`/`IChannelListingReader` portları, `GetAvailability`, `BuildChannelFeed`, `PreviewBlockImpact`. 55 → 125 test, 0 warning |
 | 2026-12-23 | **K-2 bağlandı, K-1 qismən** — proxy ADR-0005 modelinə keçdi: `/api/availability/{floor1\|floor2\|whole}`. Tokenlər bundle-dan çıxdı, 1 dəqiqəlik server keşi əlavə olundu, proxy məntiqi tək nüsxəyə yığıldı (O-1). 16 yeni test |

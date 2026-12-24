@@ -184,9 +184,10 @@ AIRBNB · BOOKING · VRBO · DIRECT
 |---|---|
 | `Channel`, `Unit` | hansı platforma, hansı bölmə |
 | `ExternalId` | platformadakı elan ID-si |
-| `ImportUrl` | o platformanın iCal feed-i — **SIRR** |
 | `ExportToken` | bizim feed-imizə giriş tokeni — **SIRR**, ≥32 bayt |
 | `IsActive`, `LastSyncedAt`, `LastError` | sinxronizasiya statusu |
+
+O platformanın iCal ünvanı (**SIRR**) cədvəldə saxlanılmır — mühit dəyişənindədir: `Channels__{Kanal}__{Bölmə}__ImportUrl`.
 
 Hazırkı xəritə:
 
@@ -194,7 +195,7 @@ Hazırkı xəritə:
 |---|---|---|---|
 | Airbnb | ✅ `1721700918778425393` | ✅ `1720411060516391898` | ✅ `1726596390666088734` |
 | Booking | ✅ | ✅ | ❌ |
-| VRBO | ✅ `5812363` | ❌ | ❌ |
+| VRBO | ✅ `5612363` | ❌ | ❌ |
 
 ### Block
 
@@ -257,7 +258,7 @@ Token hansı platformaya aid olduğunu bildirir — ayrıca parametr lazım deyi
 
 ### 7.3 Polling
 
-`QubaGarden.Worker` hər **10 dəqiqədən** bir, hər aktiv `ChannelListing` üçün:
+`QubaGarden.Worker` hər **2 dəqiqədən** bir (`Sync:Interval`), hər aktiv `ChannelListing` üçün:
 
 1. Feed-i çək — timeout 10 san, Polly retry (3 cəhd, exponential backoff + jitter)
 2. `Ical.Net` ilə parse et → `(Uid, DateRange)` siyahısı
@@ -265,6 +266,8 @@ Token hansı platformaya aid olduğunu bildirir — ayrıca parametr lazım deyi
 4. Fərqi tətbiq et: yeni → əlavə, itmiş → sil
 5. `Manual` bloklara **toxunma**
 6. Audit log-a yaz, `LastSyncedAt` yenilə
+
+**Hazırda shadow rejimdir:** 4–6-cı addımlar icra olunmur, fərq yalnız log-a yazılır.
 
 > ⚠️ **Uğursuz çəkilişdə heç nə silinmir.** Şəbəkə xətası rezervasiyanın ləğvi demək deyil. Yalnız HTTP 200 + uğurlu parse blok silməyə əsas verir. Ardıcıl 3 xətadan sonra admin panelə xəbərdarlıq.
 
@@ -365,6 +368,6 @@ PublicBaseUrl=
 
 | Mühit | DB | OTA bağlantıları | Kim dəyişə bilər |
 |---|---|---|---|
-| `local` | Docker Postgres | **mock feed** | hamı |
+| `local` | Docker Postgres | real feed, yalnız oxuma (`.env`) | hamı |
 | `staging` | ayrıca managed DB | test feed | hamı |
 | `production` | managed Postgres | real feed | yalnız sahibkar təsdiqi ilə |

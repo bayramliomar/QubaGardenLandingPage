@@ -45,8 +45,9 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **Worker müvəqqəti olaraq sahibkarın şəxsi serverindədir** (2026-12-24-dən), başqa layihələrlə bir yerdə. Hər şey `/opt/qubagarden`-dədir, `uninstall.sh` hamısını silir. Quraşdırma: [deploy/server](../deploy/server/README.md). Server dəyişəndə platformalardakı linklər qalır: ünvan `calendar.qubagarden.com`-dur.
 - **Server dayananda xəbərdarlıq yoxdur** — Airbnb və VRBO keçidindən əvvəl qurulmalıdır ([ADR-0008](adr/0008-hub-only-own-reservations.md)).
 - **Əl ilə bağlanan gün ötürülmür** — Airbnb və VRBO panelində bağlanan gün digərlərində də əl ilə bağlanmalıdır (ADR-0008).
-- **Airbnb → Booking bağlantısı yoxdur** (qəsdən) — Airbnb rezervasiyası Booking-də əl ilə bağlanır, Mərhələ 6-ya qədər. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004). Qalan istiqamətlər 2026-12-24-də panellərdə qoşuldu: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
+- **Booking mərkəzə qoşuldu** (2026-12-24) — hər iki mərtəbə `calendar.qubagarden.com`-dan oxuyur, status "Okay". Airbnb → Booking artıq avtomatikdir. Köhnə birbaşa bağlantılar hələ qalır: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
 - **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
+- **Booking-də hər bağlantının öz ixrac linki var.** `vrbo.com` bağlantısı silinsə, onun linkini oxuyanlar (Airbnb, VRBO, sayt, worker) Booking-i görməyə bilər. Əvvəl hamısı yeni bağlantının linkinə keçməli, sonra `vrbo.com` silinməlidir. Yeni link lokal `.env`-də `Pending__Booking__Floor1__ImportUrl` adı ilədir.
 
 ### O-4 — nə silindi
 
@@ -78,7 +79,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır, `localStorage` konfiqi silinir |
 | **9** | **Chat** | Sorğu axını, admin təsdiqi ilə |
 
-> **6-cı mərhələdə hər platforma ayrıca keçir.** Bizim link qoşulub yoxlanılmadan köhnə bağlantı silinmir. İstisna: Booking 1-ci mərtəbədə VRBO linki dərhal silinir — o qaldıqca Booking öz rezervasiyalarının bir hissəsini ixrac etmir.
+> **6-cı mərhələdə hər platforma ayrıca keçir.** Bizim link qoşulub yoxlanılmadan köhnə bağlantı silinmir.
 
 ---
 

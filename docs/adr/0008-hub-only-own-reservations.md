@@ -28,5 +28,5 @@ Booking rezervasiyası Airbnb-yə keçib oradan `Airbnb (Not available)` kimi qa
 
 - Airbnb və ya VRBO panelində **əl ilə** bağlanan gün digərlərinə ötürülmür: feed-də idxal olunmuş gündən fərqlənmir. Admin panelə (Mərhələ 7) qədər belə gün hər paneldə ayrıca bağlanır.
 - Hər şey bir serverdən asılıdır. Airbnb və VRBO birbaşa bağlantıları **server dayananda sahibkara xəbər gələnə qədər** silinmir.
-- Booking bizim linkdən aldığı günləri öz feed-ində göstərsə, onlar Booking bloku kimi oxunar. VRBO bağlantısında göstərmirdi; bizim linkdə bu, Airbnb keçidindən əvvəl yoxlanmalıdır.
+- Booking bizim linkdən aldığı günləri öz feed-indən çıxarır (2026-12-24-də hər iki mərtəbədə yoxlanıldı), ona görə onlar Booking bloku kimi geri qayıtmır.
 - Booking-in uzunmüddətli bağlı aralığı (2028-02-01 – 06-24) bazada Booking bloku kimidir. Airbnb və VRBO keçidində ora da ötürüləcək — əvvəl sahibkar təsdiqi lazımdır.

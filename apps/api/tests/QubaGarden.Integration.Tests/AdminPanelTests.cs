@@ -15,6 +15,7 @@ using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Units;
+using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Persistence;
 using Shouldly;
 
@@ -29,6 +30,8 @@ public sealed class AdminDatabase : IAsyncLifetime
 
     /// <summary>Panel serverdəki kimi məhdud istifadəçi ilə işləyir.</summary>
     internal const string ConnectionString = OwnerConnectionString + ";Options=-c role=qubagarden-admin";
+
+    internal const string BotConnectionString = OwnerConnectionString + ";Options=-c role=qubagarden-bot";
 
     internal static QubaGardenDbContext CreateContext(string connectionString = OwnerConnectionString) =>
         new(new DbContextOptionsBuilder<QubaGardenDbContext>()
@@ -46,10 +49,15 @@ public sealed class AdminDatabase : IAsyncLifetime
               if not exists (select 1 from pg_roles where rolname = 'qubagarden-admin') then
                 create role "qubagarden-admin";
               end if;
+              if not exists (select 1 from pg_roles where rolname = 'qubagarden-bot') then
+                create role "qubagarden-bot";
+              end if;
             end $$
             """);
-        await context.Database.ExecuteSqlRawAsync(
-            await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "admin-access.sql")));
+        foreach (var file in new[] { "admin-access.sql", "bot-access.sql" })
+        {
+            await context.Database.ExecuteSqlRawAsync(await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, file)));
+        }
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -343,6 +351,32 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
 
         (await Should.ThrowAsync<PostgresException>(() => panel.AuditLog.ExecuteDeleteAsync()))
             .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Fact]
+    public async Task Bot_yalniz_lazim_olani_oxuyur_hec_ne_yaza_bilmir()
+    {
+        await using var services = new ServiceCollection()
+            .AddInfrastructure(AdminDatabase.BotConnectionString)
+            .AddAlerts()
+            .BuildServiceProvider();
+        await using var scope = services.CreateAsyncScope();
+        var source = scope.ServiceProvider.GetRequiredService<IAlertSource>();
+
+        (await source.GetFeedsAsync(CancellationToken.None)).Count.ShouldBe(6);
+        await source.GetEventsAsync(["admin.signed_in"], DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow, CancellationToken.None);
+
+        await using var bot = AdminDatabase.CreateContext(AdminDatabase.BotConnectionString);
+        foreach (var forbidden in new Func<Task>[]
+        {
+            () => bot.Listings.Select(listing => listing.ExportTokenHash).ToListAsync(),
+            () => bot.AdminAccounts.ToListAsync(),
+            () => bot.Blocks.ToListAsync(),
+            () => bot.AuditLog.ExecuteDeleteAsync(),
+        })
+        {
+            (await Should.ThrowAsync<PostgresException>(forbidden)).SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        }
     }
 
     [Fact]

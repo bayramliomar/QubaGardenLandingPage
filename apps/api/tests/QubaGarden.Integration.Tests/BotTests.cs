@@ -1,0 +1,215 @@
+using System.Net;
+using System.Text;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Bot;
+using QubaGarden.Infrastructure;
+using Shouldly;
+
+namespace QubaGarden.Integration.Tests;
+
+/// <summary>Telegram botu — real şəbəkəsiz.</summary>
+public sealed class BotTests
+{
+    private const long Owner = 42;
+
+    private const string Token = "123456:yalniz-test-ucun-bot-acari";
+
+    private static readonly Uri PanelLink = new("https://panel.misal.az/e/gizli/");
+
+    private sealed class Messenger : IBotMessenger
+    {
+        private readonly Queue<IncomingMessage> _incoming = new();
+        private long _next;
+
+        public List<(long To, string Text)> Sent { get; } = [];
+
+        public List<long> Deleted { get; } = [];
+
+        /// <summary>Bütün mesajlar işlənib və bot yenidən gözləyir.</summary>
+        public TaskCompletionSource Idle { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Receive(long sender, string text, bool isPrivate = true, DateTimeOffset? at = null) =>
+            _incoming.Enqueue(new IncomingMessage(++_next, sender, isPrivate, text, at ?? DateTimeOffset.UtcNow));
+
+        public Task<string> GetUsernameAsync(CancellationToken cancellationToken) => Task.FromResult("misal_bot");
+
+        public async Task<IReadOnlyList<IncomingMessage>> ReceiveAsync(long offset, TimeSpan wait, CancellationToken cancellationToken)
+        {
+            if (_incoming.TryDequeue(out var message))
+            {
+                return [message];
+            }
+
+            if (wait > TimeSpan.Zero)
+            {
+                Idle.TrySetResult();
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return [];
+        }
+
+        public Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken)
+        {
+            Sent.Add((recipientId, text));
+            return Task.FromResult((long)Sent.Count);
+        }
+
+        public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken)
+        {
+            Deleted.Add(messageId);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Stub(HttpStatusCode status, string body) : HttpMessageHandler
+    {
+        public Uri? Address { get; private set; }
+
+        public string Request { get; private set; } = string.Empty;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Address = request.RequestUri;
+            Request = await request.Content!.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    private static IConfiguration Configure(params (string Key, string Value)[] settings) =>
+        new ConfigurationBuilder().AddInMemoryCollection(settings.ToDictionary(s => s.Key, s => (string?)s.Value)).Build();
+
+    private static ServiceProvider CreateTelegram(Stub stub) => new ServiceCollection()
+        .AddSingleton(Configure(("Telegram:Token", Token)))
+        .AddTelegram()
+        .AddHttpClient(nameof(IBotMessenger)).ConfigurePrimaryHttpMessageHandler(() => stub).Services
+        .BuildServiceProvider();
+
+    private static async Task RunAsync(Messenger messenger, TimeSpan linkLifetime)
+    {
+        await using var services = new ServiceCollection().BuildServiceProvider();
+        using var worker = new CommandWorker(
+            messenger, services.GetRequiredService<IServiceScopeFactory>(),
+            new BotOptions(Owner, PanelLink, "yoxdur", linkLifetime), TimeProvider.System, NullLogger<CommandWorker>.Instance);
+
+        await worker.StartAsync(CancellationToken.None);
+        await messenger.Idle.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await worker.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Link_yalniz_sahibkara_gedir_ve_bot_dayananda_da_silinir()
+    {
+        var messenger = new Messenger();
+        messenger.Receive(7, "/link");
+        messenger.Receive(Owner, "/link", isPrivate: false);
+        messenger.Receive(Owner, "/link", at: DateTimeOffset.UtcNow.AddHours(-1));
+        messenger.Receive(Owner, "/link");
+
+        await RunAsync(messenger, TimeSpan.FromHours(1));
+
+        var (to, text) = messenger.Sent.ShouldHaveSingleItem();
+        to.ShouldBe(Owner);
+        text.ShouldStartWith(PanelLink.ToString());
+        messenger.Deleted.ShouldBe([1]);
+    }
+
+    [Fact]
+    public async Task Basqa_soze_linksiz_komek_gelir()
+    {
+        var messenger = new Messenger();
+        messenger.Receive(Owner, "salam");
+
+        await RunAsync(messenger, TimeSpan.FromHours(1));
+
+        var text = messenger.Sent.ShouldHaveSingleItem().Text;
+        text.ShouldContain("/status");
+        text.ShouldNotContain("gizli/");
+    }
+
+    [Fact]
+    public async Task Hesab_yalniz_serverin_kodu_ile_baglanir()
+    {
+        var messenger = new Messenger();
+        messenger.Receive(7, "/start");
+        messenger.Receive(7, "/start 00000000000000000000000000000000");
+        using var screen = new CodeReader(code => messenger.Receive(Owner, $"/start {code}"));
+        using var result = new StringWriter();
+
+        (await new Pairing(messenger, TimeProvider.System).RunAsync(screen, result)).ShouldBe(0);
+
+        result.ToString().Trim().ShouldBe($"{Owner}");
+        messenger.Sent.ShouldHaveSingleItem().To.ShouldBe(Owner);
+    }
+
+    /// <summary>Ekrandakı linkdən kodu götürür — insanın linkə basması kimi.</summary>
+    private sealed class CodeReader(Action<string> onCode) : StringWriter
+    {
+        public override Task WriteLineAsync(string? value)
+        {
+            onCode(value!.Split("start=")[1].Trim());
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Mesaj_onizlemesiz_gedir()
+    {
+        using var stub = new Stub(HttpStatusCode.OK, """{"ok":true,"result":{"message_id":9}}""");
+        await using var services = CreateTelegram(stub);
+
+        (await services.GetRequiredService<IBotMessenger>().SendAsync(Owner, "salam", CancellationToken.None)).ShouldBe(9);
+
+        stub.Address!.Host.ShouldBe("api.telegram.org");
+        stub.Request.ShouldContain("\"link_preview_options\":{\"is_disabled\":true}");
+    }
+
+    [Fact]
+    public async Task Bot_acari_xetada_gorunmur()
+    {
+        using var stub = new Stub(HttpStatusCode.Unauthorized, "{}");
+        await using var services = CreateTelegram(stub);
+
+        var error = await Should.ThrowAsync<BotMessengerException>(
+            () => services.GetRequiredService<IBotMessenger>().GetUsernameAsync(CancellationToken.None));
+
+        error.ToString().ShouldNotContain(Token);
+        error.Message.ShouldContain("401");
+    }
+
+    [Fact]
+    public async Task Xeta_bota_unvansiz_ve_tokensiz_catir()
+    {
+        var path = Directory.CreateTempSubdirectory("qg-errors-").FullName;
+        try
+        {
+            var configuration = Configure(("Errors:Path", path));
+            await using var services = new ServiceCollection()
+                .AddSingleton(configuration)
+                .AddLogging(logging => logging.AddErrorReports(configuration, "worker"))
+                .AddAlerts()
+                .BuildServiceProvider();
+            var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("test");
+
+            var error = new InvalidOperationException("https://www.airbnb.com/ical/1.ics?s=abc açar 0a1b2c3d4e5f60718293a4b5c6");
+            logger.Log(LogLevel.Warning, default, "bu getmir", error, (text, _) => text);
+            logger.Log(LogLevel.Error, default, "Oxunmadı", error, (text, _) => text);
+
+            var errors = services.GetRequiredService<IErrorReports>();
+            var report = (await errors.GetPendingAsync(CancellationToken.None)).ShouldHaveSingleItem();
+            report.Service.ShouldBe("worker");
+            report.Text.ShouldBe("Oxunmadı\nInvalidOperationException: [ünvan] açar [gizli]");
+
+            errors.Remove([report]);
+            (await errors.GetPendingAsync(CancellationToken.None)).ShouldBeEmpty();
+        }
+        finally
+        {
+            Directory.Delete(path, recursive: true);
+        }
+    }
+}

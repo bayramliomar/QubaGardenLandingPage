@@ -1,13 +1,17 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Logging;
 using Polly;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Infrastructure.Calendar;
 using QubaGarden.Infrastructure.Content;
+using QubaGarden.Infrastructure.Diagnostics;
 using QubaGarden.Infrastructure.Persistence;
 using QubaGarden.Infrastructure.Persistence.Repositories;
 using QubaGarden.Infrastructure.Security;
+using QubaGarden.Infrastructure.Telegram;
 
 namespace QubaGarden.Infrastructure;
 
@@ -70,6 +74,51 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ISecretTokens, SecretTokens>();
         services.AddSingleton<ITotp, Totp>();
+
+        return services;
+    }
+
+    /// <summary>Xəbərdarlıq üçün oxunanlar — yalnız Bot istifadə edir.</summary>
+    public static IServiceCollection AddAlerts(this IServiceCollection services)
+    {
+        services.AddScoped<IAlertSource, AlertSource>();
+        services.AddSingleton<IErrorReports>(provider => new ErrorReportDirectory(provider.GetRequiredService<IConfiguration>()));
+        services.AddHttpClient<IServiceProbe, LocalServiceProbe>(client => client.Timeout = TimeSpan.FromSeconds(5))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
+            .RemoveAllLoggers();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Xətaları botun oxuduğu qovluğa da yazır. <c>Errors:Path</c> yoxdursa (lokal) heç nə etmir.
+    /// </summary>
+    public static ILoggingBuilder AddErrorReports(this ILoggingBuilder logging, IConfiguration configuration, string service)
+    {
+        ArgumentNullException.ThrowIfNull(logging);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        return configuration[ErrorReportDirectory.PathSetting] is { Length: > 0 } path
+            ? logging.AddProvider(new ErrorReportLogger(service, new ErrorReportDirectory(path), TimeProvider.System))
+            : logging;
+    }
+
+    /// <summary>Telegram-a mesaj göndərmək — yalnız Bot istifadə edir.</summary>
+    public static IServiceCollection AddTelegram(this IServiceCollection services)
+    {
+        services.AddHttpClient<IBotMessenger, TelegramMessenger>(client =>
+            {
+                // Uzun gözləmə 25 saniyədir; hədd ondan böyük olmalıdır.
+                client.Timeout = TimeSpan.FromSeconds(40);
+                client.MaxResponseContentBufferSize = 5 * 1024 * 1024;
+            })
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            })
+            // Bot açarı ünvanın içindədir.
+            .RemoveAllLoggers();
 
         return services;
     }

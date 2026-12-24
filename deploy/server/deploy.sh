@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the worker, the API and the admin panel and installs them on the server. Run from anywhere in the repo:
+# Builds the worker, the API, the admin panel and the Telegram bot and installs them on the server. Run from anywhere in the repo:
 #   deploy/server/deploy.sh <ssh-host> [ssh options...]
 # Does not touch config/worker.env - secret links are managed separately.
 set -euo pipefail
@@ -12,13 +12,13 @@ release=$(date +%Y%m%d)-$(git rev-parse --short HEAD)
 
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 native=$(cygpath -m "$out" 2>/dev/null || echo "$out")
-cp deploy/server/{install,uninstall,enable-web,new-link,admin}.sh deploy/server/{README.md,*.service,*.conf,*.sql} "$out/"
+cp deploy/server/{install,uninstall,enable-web,new-link,admin,bot}.sh deploy/server/{README.md,*.service,*.conf,*.sql} "$out/"
 
 pnpm build:admin >/dev/null
 
 cd apps/api
 # Self-contained: the server needs no .NET 10 of its own.
-for part in Worker Api Admin; do
+for part in Worker Api Admin Bot; do
   dotnet publish "src/QubaGarden.$part" -c Release -r linux-x64 --self-contained -o "$native/app/${part,,}" --nologo -v q
 done
 cp -r ../admin/dist "$out/app/admin/wwwroot"

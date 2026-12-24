@@ -9,6 +9,7 @@ Group=qubagarden
 WorkingDirectory=/opt/qubagarden/current/worker
 ExecStart=/opt/qubagarden/current/worker/QubaGarden.Worker
 EnvironmentFile=/opt/qubagarden/config/worker.env
+Environment=Errors__Path=/opt/qubagarden/errors
 Restart=on-failure
 RestartSec=30
 MemoryMax=300M
@@ -16,6 +17,7 @@ MemoryMax=300M
 # The worker needs outbound HTTPS and the local Postgres socket, nothing else.
 NoNewPrivileges=yes
 ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/errors
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

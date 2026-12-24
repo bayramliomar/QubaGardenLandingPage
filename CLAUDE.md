@@ -25,7 +25,7 @@ Sinxronlaşdığı platformalar: **Airbnb · Booking.com · VRBO**
 | Sirri client koduna / Vite bundle-a qoymaq | Brauzerə gedən hər şey publikdir |
 | `.env`, `appsettings.Production.json`, token, credential **oxumaq, log-lamaq, çap etmək** | Sızma riski |
 | Production DB-də əl ilə SQL icra etmək və ya sxem dəyişmək | Bərpası olmayan zərər |
-| Allowlist-dən kənar hosta sorğu göndərmək | Yalnız `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com` |
+| Allowlist-dən kənar hosta sorğu göndərmək | Yalnız `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com`; bot üçün `api.telegram.org` |
 | OTA hesablarında ayar dəyişmək | Sahibkarın icazəsi şərtdir |
 | Rezervasiya ləğv etmək, qiymət dəyişmək, elan deaktiv etmək | Birbaşa maliyyə zərəri |
 | Mövcud blokları "təmizləmək" adı ilə silmək | Dolu günlər açıla bilər |

@@ -10,6 +10,7 @@ WorkingDirectory=/opt/qubagarden/current/admin
 ExecStart=/opt/qubagarden/current/admin/QubaGarden.Admin
 EnvironmentFile=/opt/qubagarden/config/admin.env
 EnvironmentFile=/opt/qubagarden/config/admin-key.env
+Environment=Errors__Path=/opt/qubagarden/errors
 Restart=on-failure
 RestartSec=30
 MemoryMax=600M
@@ -17,7 +18,7 @@ MemoryMax=600M
 # Listens on localhost only; nginx is the public side. It may write only the uploaded files and its own keys.
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=/opt/qubagarden/media /opt/qubagarden/admin-keys
+ReadWritePaths=/opt/qubagarden/media /opt/qubagarden/admin-keys /opt/qubagarden/errors
 UMask=0022
 ProtectHome=yes
 PrivateTmp=yes

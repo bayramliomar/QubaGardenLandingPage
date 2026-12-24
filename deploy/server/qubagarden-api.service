@@ -9,6 +9,7 @@ Group=qubagarden
 WorkingDirectory=/opt/qubagarden/current/api
 ExecStart=/opt/qubagarden/current/api/QubaGarden.Api
 EnvironmentFile=/opt/qubagarden/config/api.env
+Environment=Errors__Path=/opt/qubagarden/errors
 Restart=on-failure
 RestartSec=30
 MemoryMax=300M
@@ -16,6 +17,7 @@ MemoryMax=300M
 # Listens on localhost only; nginx is the public side. It never gets the platform links.
 NoNewPrivileges=yes
 ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/errors
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

@@ -46,7 +46,8 @@ public sealed class AdminAccess(
         if (!passwords.Verify(password, hash) || !AcceptCode(account, secret, code, now))
         {
             account.RegisterFailure(now);
-            await store.SaveAsync(Audit("admin.sign_in_failed", client, now), cancellationToken).ConfigureAwait(false);
+            var failure = account.IsLocked(now) ? "admin.sign_in_locked" : "admin.sign_in_failed";
+            await store.SaveAsync(Audit(failure, client, now), cancellationToken).ConfigureAwait(false);
             return new SignInResult(account.IsLocked(now) ? SignInStatus.Locked : SignInStatus.Invalid);
         }
 

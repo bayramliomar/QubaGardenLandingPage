@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Installs or updates the Quba Garden worker, API and admin panel. Run as root, from the unpacked package:
+# Installs or updates the Quba Garden worker, API, admin panel and Telegram bot. Run as root, from the unpacked package:
 #   ./install.sh <release-id>
-# Expects next to it: app/{worker,api,admin} (published), schema.sql, admin-access.sql, unit files, scripts, README.md.
+# Expects next to it: app/{worker,api,admin,bot} (published), schema.sql, {admin,bot}-access.sql, unit files, scripts, README.md.
 # config/worker.env must already exist - it holds the secret calendar links.
 set -euo pipefail
 
@@ -14,22 +14,32 @@ release=${1:?release id is required}
 [[ -s $root/config/worker.env ]] || { echo "$root/config/worker.env is missing" >&2; exit 1; }
 
 id "$name" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$name"
-id "$name-admin" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$name-admin"
+for user in "$name-admin" "$name-bot"; do
+  id "$user" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$user"
+done
+# Members may leave error reports for the bot.
+getent group "$name-errors" >/dev/null || groupadd --system "$name-errors"
+usermod -aG "$name-errors" "$name"
+usermod -aG "$name-errors" "$name-admin"
 
 # Postgres recognises the system user over the local socket, so there is no password to store.
 pg() { (cd / && runuser -u postgres -- psql -v ON_ERROR_STOP=1 -XAtq "$@"); }
 [[ $(pg -c "select 1 from pg_roles where rolname='$name'") == 1 ]] || pg -c "create role $name login"
-[[ $(pg -c "select 1 from pg_roles where rolname='$name-admin'") == 1 ]] || pg -c "create role \"$name-admin\" login"
+for role in "$name-admin" "$name-bot"; do
+  [[ $(pg -c "select 1 from pg_roles where rolname='$role'") == 1 ]] || pg -c "create role \"$role\" login"
+done
 if [[ $(pg -c "select 1 from pg_database where datname='$name'") != 1 ]]; then
   pg -c "create database $name owner $name template template0 encoding 'UTF8' locale_provider icu icu_locale 'und-x-icu'"
   pg -c "revoke all on database $name from public"
 fi
-pg -c "grant connect on database $name to \"$name-admin\""
+pg -c "grant connect on database $name to \"$name-admin\", \"$name-bot\""
 
 install -d -m 755 "$root" "$root/releases"
 # Uploaded pictures and videos are public; the keys protect the Authenticator secret.
 install -d -m 755 -o "$name-admin" -g "$name-admin" "$root/media"
 install -d -m 700 -o "$name-admin" -g "$name-admin" "$root/admin-keys"
+install -d -m 700 -o "$name-bot" -g "$name-bot" "$root/bot-state"
+install -d -m 770 -o "$name-bot" -g "$name-errors" "$root/errors"
 # No secrets here: the database is reached over the local socket.
 cat > "$root/config/api.env" <<'ENV'
 ConnectionStrings__Postgres="Host=/var/run/postgresql;Database=qubagarden;Username=qubagarden"
@@ -49,32 +59,43 @@ Media__LocalPath=/opt/qubagarden/media
 Media__PublicBaseUrl=/media/
 DataProtection__KeysPath=/opt/qubagarden/admin-keys
 ENV
+cat > "$root/config/bot.env" <<'ENV'
+ConnectionStrings__Postgres="Host=/var/run/postgresql;Database=qubagarden;Username=qubagarden-bot"
+DOTNET_ENVIRONMENT=Production
+Admin__PublicBaseUrl=https://admin.qubagarden.com
+Bot__StatePath=/opt/qubagarden/bot-state/alerts.json
+Bot__Services__api=http://127.0.0.1:5150/health/live
+Bot__Services__admin=http://127.0.0.1:5151/
+ENV
 # The secret part of the panel's address. Created once; admin.sh new-key replaces it.
 [[ -s $root/config/admin-key.env ]] ||
   (umask 077; echo "Admin__EntryKey=$(openssl rand -hex 20)" > "$root/config/admin-key.env")
 chown root:"$name" "$root/config" "$root"/config/*.env
 chmod 750 "$root/config"
 chmod 640 "$root"/config/*.env
-# Read by systemd and admin.sh, both root.
-chown root:root "$root/config/admin-key.env"
-chmod 600 "$root/config/admin-key.env"
+# Read by systemd, admin.sh and bot.sh, all root.
+for secret in "$root"/config/{admin-key,bot-secret}.env; do
+  if [[ -e $secret ]]; then chown root:root "$secret"; chmod 600 "$secret"; fi
+done
 
 rm -rf "${root:?}/releases/$release"
 cp -r "$here/app" "$root/releases/$release"
 chown -R root:root "$root/releases/$release"
 chmod -R u=rwX,go=rX "$root/releases/$release"
 chmod 755 "$root/releases/$release/worker/QubaGarden.Worker" "$root/releases/$release/api/QubaGarden.Api" \
-  "$root/releases/$release/admin/QubaGarden.Admin"
+  "$root/releases/$release/admin/QubaGarden.Admin" "$root/releases/$release/bot/QubaGarden.Bot"
 install -m 644 "$here/README.md" "$root/README.md"
 install -m 644 "$here"/nginx-{calendar,admin}.qubagarden.com.conf "$root/"
-install -m 700 "$here"/{uninstall,enable-web,new-link,admin}.sh "$root/"
+install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot}.sh "$root/"
 
 (cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq -d "$name") < "$here/schema.sql"
-(cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq --single-transaction -d "$name") < "$here/admin-access.sql"
+for part in admin bot; do
+  (cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq --single-transaction -d "$name") < "$here/$part-access.sql"
+done
 
 ln -sfn "$root/releases/$release" "$root/current"
-install -m 644 "$here/$name-worker.service" "$here/$name-api.service" "$here/$name-admin.service" /etc/systemd/system/
+install -m 644 "$here/$name"-{worker,api,admin,bot}.service /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet "$name-worker" "$name-api" "$name-admin"
-systemctl restart "$name-worker" "$name-api" "$name-admin"
+systemctl enable --quiet "$name"-{worker,api,admin,bot}
+systemctl restart "$name"-{worker,api,admin,bot}
 echo "installed $release"

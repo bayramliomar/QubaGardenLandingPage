@@ -10,6 +10,7 @@ var connectionString = builder.Configuration.GetConnectionString("Postgres")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCalendarFeeds();
+builder.Logging.AddErrorReports(builder.Configuration, "worker");
 
 // Singleton: ləğv sayğacı dövrələr arasında yaşamalıdır.
 builder.Services.AddSingleton<RemovalGuard>();

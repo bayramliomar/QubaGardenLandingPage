@@ -1,0 +1,111 @@
+using System.Globalization;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Domain.Audit;
+using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Units;
+
+namespace QubaGarden.Application.Alerts;
+
+/// <summary>Nə bildirilib. Yenidən başlayanda itməsin deyə saxlanılır.</summary>
+/// <param name="CheckedUntil">Bu ana qədər olan hadisələr artıq bildirilib.</param>
+/// <param name="StaleFeeds">Oxunmadığı artıq bildirilmiş təqvimlər.</param>
+public sealed record AlertState(DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds);
+
+/// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
+public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
+{
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
+
+    /// <summary>Hadisənin vaxtı bazaya yazılmadan əvvəl qoyulur — son saniyələr növbəti yoxlamaya qalır.</summary>
+    private static readonly TimeSpan CommitDelay = TimeSpan.FromSeconds(5);
+
+    private static readonly Dictionary<string, string> Events = new(StringComparer.Ordinal)
+    {
+        ["admin.signed_in"] = "🔑 Panelə giriş oldu.",
+        ["admin.sign_in_locked"] = "⚠️ Panelin şifrəsi və ya kodu 5 dəfə səhv yazıldı. Giriş 15 dəqiqəlik bağlandı.",
+        ["admin.setup_link_created"] = "⚠️ Panel üçün yeni şifrə qurmaq linki yaradıldı.",
+        ["admin.setup_completed"] = "⚠️ Panelin şifrəsi və Google Authenticator kodu yenidən quruldu.",
+        ["admin.locked"] = "🔒 Panelə bütün girişlər bağlandı.",
+    };
+
+    /// <summary>İlk işə düşmə: köhnə hadisələr bildirilmir.</summary>
+    public AlertState Start() => new(timeProvider.GetUtcNow() - CommitDelay, []);
+
+    public async Task<(IReadOnlyList<string> Messages, AlertState State)> ExecuteAsync(
+        AlertState state, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        var now = timeProvider.GetUtcNow();
+        var until = now - CommitDelay;
+
+        var events = await source.GetEventsAsync(Events.Keys, state.CheckedUntil, until, cancellationToken).ConfigureAwait(false);
+        var feeds = await source.GetFeedsAsync(cancellationToken).ConfigureAwait(false);
+
+        var names = feeds.ToDictionary(Key, Name);
+        var stale = feeds.Where(feed => IsStale(feed, now)).Select(Key).ToList();
+        var newlyStale = stale.Except(state.StaleFeeds).ToList();
+        var recovered = state.StaleFeeds.Except(stale).Where(names.ContainsKey).ToList();
+
+        var messages = events.Select(Describe).ToList();
+
+        if (newlyStale.Count > 0)
+        {
+            messages.Add(
+                $"⚠️ {StaleAfter.TotalMinutes:0} dəqiqədir bu təqvimlər oxunmur:\n{List(newlyStale)}\n"
+                + "Oradan gələn yeni rezervasiyalar görünmür.");
+        }
+
+        if (recovered.Count > 0)
+        {
+            messages.Add($"✅ Bu təqvimlər yenidən oxunur:\n{List(recovered)}");
+        }
+
+        return (messages, new AlertState(until > state.CheckedUntil ? until : state.CheckedUntil, stale));
+
+        string List(IEnumerable<string> keys) => string.Join('\n', keys.Select(key => $"• {names[key]}"));
+    }
+
+    /// <summary><c>/status</c> üçün: hər təqvimin son oxunması.</summary>
+    public async Task<string> DescribeFeedsAsync(CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+        var feeds = await source.GetFeedsAsync(cancellationToken).ConfigureAwait(false);
+
+        return string.Join('\n', feeds.Select(feed =>
+            $"{(IsStale(feed, now) ? "⚠️" : "✅")} {Name(feed)}: {(feed.LastSyncedAt is { } at ? BakuTime.Format(at) : "heç vaxt")}"));
+    }
+
+    /// <summary>Heç oxunmamış təqvim də köhnə sayılır.</summary>
+    private static bool IsStale(FeedStatus feed, DateTimeOffset now) => !(now - feed.LastSyncedAt <= StaleAfter);
+
+    private static string Describe(AuditEntry entry) =>
+        $"{Events[entry.Action]}\n{BakuTime.Format(entry.OccurredAt)}{(entry.Details.Length > 0 ? $"\n{entry.Details}" : string.Empty)}";
+
+    private static string Key(FeedStatus feed) => $"{feed.Channel}/{feed.Unit}";
+
+    private static string Name(FeedStatus feed)
+    {
+        var channel = feed.Channel switch
+        {
+            Channel.Booking => "Booking.com",
+            Channel.Vrbo => "VRBO",
+            _ => feed.Channel.ToString(),
+        };
+        var unit = feed.Unit switch
+        {
+            UnitId.Floor1 => "1-ci mərtəbə",
+            UnitId.Floor2 => "2-ci mərtəbə",
+            _ => "Bütün ev",
+        };
+
+        return $"{channel}, {unit}";
+    }
+}
+
+/// <summary>Bakı vaxtı: yay saatı yoxdur, fərq sabitdir.</summary>
+internal static class BakuTime
+{
+    public static string Format(DateTimeOffset time) =>
+        time.ToOffset(TimeSpan.FromHours(4)).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+}

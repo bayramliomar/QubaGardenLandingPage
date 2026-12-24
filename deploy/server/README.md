@@ -1,32 +1,36 @@
 # Quba Garden — server
 
-Üç proqram işləyir:
+Dörd proqram işləyir:
 
 - **worker** — Airbnb, Booking və VRBO təqvimlərini 2 dəqiqədən bir oxuyub öz bazamıza yazır.
 - **api** — platformaların oxuduğu təqvim linklərini verir: `https://calendar.qubagarden.com/ical/…`, sayta isə məzmunu və bağlı günləri: `/v1/…`
 - **admin** — idarə paneli: `https://admin.qubagarden.com`
+- **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, girişlər, dayanan xidmətlər, xətalar
 
 | Nə | Harada |
 |---|---|
-| Proqramlar | `/opt/qubagarden/current` → `releases/<versiya>/{worker,api,admin}` |
+| Proqramlar | `/opt/qubagarden/current` → `releases/<versiya>/{worker,api,admin,bot}` |
 | Platformaların gizli linkləri | `/opt/qubagarden/config/worker.env` |
 | API ayarları (sirr yoxdur) | `/opt/qubagarden/config/api.env` |
 | Panelin ayarları (sirr yoxdur) | `/opt/qubagarden/config/admin.env` |
 | Panelin gizli ünvan açarı | `/opt/qubagarden/config/admin-key.env` |
+| Bot açarı və sahibkarın Telegram nömrəsi | `/opt/qubagarden/config/bot-secret.env` |
+| Botun hələ göndərmədiyi xətalar | `/opt/qubagarden/errors` |
 | Yüklənən şəkil və videolar | `/opt/qubagarden/media` |
 | Panelin açarları — itsə, Authenticator yenidən qurulmalıdır | `/opt/qubagarden/admin-keys` |
-| Xidmətlər | `/etc/systemd/system/qubagarden-{worker,api,admin}.service` |
-| Baza | yerli PostgreSQL, baza və istifadəçi: `qubagarden` (parolsuz, yalnız yerli soket). Panelin məhdud istifadəçisi: `qubagarden-admin` (`admin-access.sql`) |
+| Xidmətlər | `/etc/systemd/system/qubagarden-{worker,api,admin,bot}.service` |
+| Baza | yerli PostgreSQL, baza və istifadəçi: `qubagarden` (parolsuz, yalnız yerli soket). Panelin məhdud istifadəçisi: `qubagarden-admin` (`admin-access.sql`), botun yalnız oxuyan istifadəçisi: `qubagarden-bot` (`bot-access.sql`) |
 | Sayt faylları | `/etc/nginx/sites-available/{calendar,admin}.qubagarden.com` (+ `sites-enabled` keçidi) |
 | Sertifikat | certbot, `calendar.qubagarden.com` və `admin.qubagarden.com` |
 
 Bundan başqa heç yerdə faylımız yoxdur. Yeni port açılmır: API `127.0.0.1:5150`-də, panel `127.0.0.1:5151`-dədir, kənardan nginx-in 443 portu ilə görünür.
 
 ```bash
-systemctl status qubagarden-worker qubagarden-api qubagarden-admin   # işləyir?
+systemctl status qubagarden-worker qubagarden-api qubagarden-admin qubagarden-bot   # işləyir?
 journalctl -u qubagarden-worker -n 50               # son yazılar
 systemctl stop qubagarden-worker                    # oxumanı dayandır (linklər son vəziyyəti verir)
 /opt/qubagarden/enable-web.sh calendar              # ünvanı aç (və ya: admin) — DNS qeydindən sonra, nginx faylı dəyişəndə təkrar
+/opt/qubagarden/bot.sh                              # Telegram botunu qoş (ssh -t ilə)
 /opt/qubagarden/admin.sh setup-link                 # panelin giriş linki — SİRRDİR, 30 dəqiqə işləyir
 /opt/qubagarden/admin.sh entry-link                 # panelin gizli ünvanı — SİRRDİR, onsuz panel "tapılmadı" deyir
 /opt/qubagarden/admin.sh new-key                    # gizli ünvanı dəyiş, köhnəsi işləməz olur

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using QubaGarden.Application.Admin;
 
 namespace QubaGarden.Admin.Security;
 
@@ -12,26 +13,18 @@ namespace QubaGarden.Admin.Security;
 /// </remarks>
 internal static class EntryKey
 {
-    public const string Setting = "Admin:EntryKey";
-
     public const string CookieName = "__Host-qubagarden-entry";
 
     private const int MinLength = 32;
-
-    private const string Prefix = "/e/";
 
     /// <summary>nginx-in öz səhifəsi ilə eynidir: burada panel olduğu bilinmir.</summary>
     private const string NotFoundPage =
         "<html>\r\n<head><title>404 Not Found</title></head>\r\n<body>\r\n<center><h1>404 Not Found</h1></center>\r\n"
         + "<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n";
 
-    /// <summary>Panelin səhifəsinə gizli açarla aparan ünvan. Açar yoxdursa (lokal) adi ünvandır.</summary>
-    public static string PathTo(string? key, string page) =>
-        string.IsNullOrEmpty(key) ? $"/{page}" : $"{Prefix}{key}/{page}";
-
     public static void UseEntryKey(this WebApplication app)
     {
-        var key = app.Configuration[Setting];
+        var key = app.Configuration[EntryLink.Setting];
 
         if (string.IsNullOrEmpty(key) && app.Environment.IsDevelopment())
         {
@@ -40,7 +33,7 @@ internal static class EntryKey
 
         if (key is not { Length: >= MinLength })
         {
-            throw new InvalidOperationException($"{Setting} təyin edilməyib və ya {MinLength} simvoldan qısadır.");
+            throw new InvalidOperationException($"{EntryLink.Setting} təyin edilməyib və ya {MinLength} simvoldan qısadır.");
         }
 
         var expected = Hash(key);
@@ -49,9 +42,9 @@ internal static class EntryKey
         {
             var path = context.Request.Path.Value ?? string.Empty;
 
-            if (path.StartsWith(Prefix, StringComparison.Ordinal))
+            if (path.StartsWith(EntryLink.Prefix, StringComparison.Ordinal))
             {
-                var parts = path[Prefix.Length..].Split('/', 2);
+                var parts = path[EntryLink.Prefix.Length..].Split('/', 2);
                 if (Matches(parts[0], expected))
                 {
                     context.Response.Cookies.Append(CookieName, key, new CookieOptions

@@ -13,10 +13,12 @@ using Serilog;
 var builder = WebApplication.CreateBuilder(args);
 
 // Serilog — struktur log. Sirr log-lanmır (SECURITY.md §10).
+// Konsola Serilog yazır; ikinci yol yalnız botun xəta qovluğudur.
+builder.Logging.ClearProviders().AddErrorReports(builder.Configuration, "api");
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
     .ReadFrom.Services(services)
-    .Enrich.FromLogContext());
+    .Enrich.FromLogContext(), writeToProviders: true);
 
 // Məcburi konfiqurasiya — yoxdursa tez və aydın şəkildə dayanırıq.
 var connectionString = builder.Configuration.GetConnectionString("Postgres")

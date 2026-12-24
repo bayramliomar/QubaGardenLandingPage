@@ -1,0 +1,37 @@
+[Unit]
+Description=Quba Garden - Telegram bot of the owner
+After=network-online.target postgresql.service
+Wants=network-online.target
+# Written by bot.sh connect; until then there is nothing to run.
+ConditionPathExists=/opt/qubagarden/config/bot-secret.env
+
+[Service]
+User=qubagarden-bot
+Group=qubagarden-bot
+WorkingDirectory=/opt/qubagarden/current/bot
+ExecStart=/opt/qubagarden/current/bot/QubaGarden.Bot
+EnvironmentFile=/opt/qubagarden/config/bot.env
+EnvironmentFile=/opt/qubagarden/config/admin-key.env
+EnvironmentFile=/opt/qubagarden/config/bot-secret.env
+Environment=Errors__Path=/opt/qubagarden/errors
+Restart=on-failure
+RestartSec=30
+MemoryMax=300M
+
+# Opens no port: it asks api.telegram.org for new messages. It can only read the database.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/bot-state /opt/qubagarden/errors
+UMask=0022
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

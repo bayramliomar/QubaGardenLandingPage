@@ -1,0 +1,87 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Extensions.Configuration;
+using QubaGarden.Application.Abstractions;
+
+namespace QubaGarden.Infrastructure.Telegram;
+
+/// <summary>Telegram Bot API. Yalnız <c>api.telegram.org</c>-a qoşulur; kənardan heç nə qəbul etmir (webhook yoxdur).</summary>
+/// <remarks><b>Bot açarı ünvanın içindədir</b>, ona görə ünvan heç bir log-a və istisnaya düşmür.</remarks>
+internal sealed class TelegramMessenger(HttpClient http, IConfiguration configuration) : IBotMessenger
+{
+    public const string TokenSetting = "Telegram:Token";
+
+    private static readonly string[] OnlyMessages = ["message"];
+
+    private readonly string _baseUrl = configuration[TokenSetting] is { Length: > 0 } token
+        ? $"https://api.telegram.org/bot{token}/"
+        : throw new InvalidOperationException($"{TokenSetting} təyin edilməyib.");
+
+    public async Task<string> GetUsernameAsync(CancellationToken cancellationToken) =>
+        (await CallAsync("getMe", new { }, cancellationToken).ConfigureAwait(false)).GetProperty("username").GetString()!;
+
+    public async Task<IReadOnlyList<IncomingMessage>> ReceiveAsync(long offset, TimeSpan wait, CancellationToken cancellationToken)
+    {
+        var updates = await CallAsync(
+            "getUpdates",
+            new { offset, timeout = (int)wait.TotalSeconds, allowed_updates = OnlyMessages },
+            cancellationToken).ConfigureAwait(false);
+
+        return [.. updates.EnumerateArray().Select(Parse)];
+    }
+
+    public async Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken)
+    {
+        var message = await CallAsync(
+            "sendMessage",
+            // Önizləmə söndürülüb: əks halda Telegram-ın serveri linki özü açardı.
+            new { chat_id = recipientId, text, link_preview_options = new { is_disabled = true } },
+            cancellationToken).ConfigureAwait(false);
+
+        return message.GetProperty("message_id").GetInt64();
+    }
+
+    public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken) =>
+        CallAsync("deleteMessage", new { chat_id = recipientId, message_id = messageId }, cancellationToken);
+
+    /// <summary>Mətn olmayan yeniləmə də qaytarılır — nömrəsi təsdiqlənməsə, təkrar gələrdi.</summary>
+    private static IncomingMessage Parse(JsonElement update)
+    {
+        var id = update.GetProperty("update_id").GetInt64();
+
+        if (!update.TryGetProperty("message", out var message) || !message.TryGetProperty("from", out var sender))
+        {
+            return new IncomingMessage(id, 0, IsPrivate: false, string.Empty, DateTimeOffset.UnixEpoch);
+        }
+
+        return new IncomingMessage(
+            id,
+            sender.GetProperty("id").GetInt64(),
+            message.GetProperty("chat").GetProperty("type").GetString() == "private",
+            message.TryGetProperty("text", out var text) ? text.GetString()! : string.Empty,
+            DateTimeOffset.FromUnixTimeSeconds(message.GetProperty("date").GetInt64()));
+    }
+
+    private async Task<JsonElement> CallAsync(string method, object body, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await http.PostAsJsonAsync(new Uri(_baseUrl + method), body, cancellationToken).ConfigureAwait(false);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new BotMessengerException($"Telegram {method}: HTTP {(int)response.StatusCode}");
+            }
+
+            return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken).ConfigureAwait(false)).GetProperty("result");
+        }
+        catch (HttpRequestException error)
+        {
+            throw new BotMessengerException($"Telegram {method}: {error.HttpRequestError}");
+        }
+        catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new BotMessengerException($"Telegram {method}: vaxt bitdi");
+        }
+    }
+}

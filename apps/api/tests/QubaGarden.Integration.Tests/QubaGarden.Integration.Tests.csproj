@@ -19,6 +19,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\QubaGarden.Api\QubaGarden.Api.csproj" />
     <ProjectReference Include="..\..\src\QubaGarden.Admin\QubaGarden.Admin.csproj" />
+    <ProjectReference Include="..\..\src\QubaGarden.Bot\QubaGarden.Bot.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +29,7 @@
 
   <ItemGroup>
     <None Include="..\..\..\..\deploy\server\admin-access.sql" Link="admin-access.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\..\deploy\server\bot-access.sql" Link="bot-access.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

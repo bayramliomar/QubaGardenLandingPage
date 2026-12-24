@@ -84,6 +84,7 @@ Api → Infrastructure → Application → Domain
 | `QubaGarden.Infrastructure` | `Application` + `Domain` |
 | `QubaGarden.Api` | hamısı — yalnız composition root kimi |
 | `QubaGarden.Worker` | `Application` + `Infrastructure` |
+| `QubaGarden.Bot` | `Application` + `Infrastructure` |
 
 Bu qayda sənəddə qalmır — `QubaGarden.Architecture.Tests`-də **NetArchTest ilə məcburi edilir**. Testi dəyişərək keçirmək qadağandır; kod düzəldilir.
 

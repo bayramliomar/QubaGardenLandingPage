@@ -14,6 +14,7 @@ command=${1:-}
 if [[ $command == new-key ]]; then
   (umask 077; echo "Admin__EntryKey=$(openssl rand -hex 20)" > "$root/config/admin-key.env")
   systemctl restart qubagarden-admin
+  systemctl try-restart qubagarden-bot
   command=entry-link
 fi
 

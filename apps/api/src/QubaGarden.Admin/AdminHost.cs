@@ -35,10 +35,12 @@ public sealed class AdminHost
             kestrel.Limits.MaxRequestBodySize = 64 * 1024;
         });
 
+        // Konsola Serilog yazır; ikinci yol yalnız botun xəta qovluğudur.
+        builder.Logging.ClearProviders().AddErrorReports(builder.Configuration, "admin");
         builder.Host.UseSerilog((context, services, configuration) => configuration
             .ReadFrom.Configuration(context.Configuration)
             .ReadFrom.Services(services)
-            .Enrich.FromLogContext());
+            .Enrich.FromLogContext(), writeToProviders: true);
 
         ConfigureServices(builder);
 

@@ -341,10 +341,10 @@ Qonaqlar chat vasitəsilə sorğu göndərsin və rezervasiya etsin.
 |---|---|---|
 | `web` | statik React build | Vercel |
 | `api` | ASP.NET Core (Kestrel, container) | **açıq sual** |
-| `worker` | BackgroundService — ayrıca proses | **açıq sual** |
+| `worker` | BackgroundService — ayrıca proses | müvəqqəti: sahibkarın serveri, systemd ([deploy/server](../deploy/server/README.md)) |
 | `postgres` | managed PostgreSQL | **açıq sual** |
 
-**Backend host-u hələ seçilməyib.** Vercel uzunömürlü .NET prosesi üçün uyğun deyil — worker daimi işləməlidir, Postgres isə persistent storage tələb edir. Namizədlər: Railway, Fly.io, Hetzner + Coolify, Azure App Service. Qərar [ADR-0006] olaraq yazılacaq.
+**Daimi backend host-u hələ seçilməyib.** Vercel uzunömürlü .NET prosesi üçün uyğun deyil — worker daimi işləməlidir, Postgres isə persistent storage tələb edir. Namizədlər: Railway, Fly.io, Hetzner + Coolify, Azure App Service. Qərar [ADR-0006] olaraq yazılacaq.
 
 **Free tier kifayət etmir.**
 

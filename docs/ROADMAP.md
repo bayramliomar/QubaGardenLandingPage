@@ -42,7 +42,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **Feed ünvanları DB-də deyil, konfiqurasiyadadır** (`Channels__{Kanal}__{Bölmə}__ImportUrl`). `ImportUrlEncrypted` sahəsi silindi: DB nüsxəsi ilə sızacaq sirr yoxdur və şifrələmə açarı saxlamaq lazım deyil. Vault seçimi Mərhələ 7-yə saxlanılıb — keçiddə yalnız `FeedUrlProvider` dəyişir.
 - **Circuit breaker yoxdur** (SECURITY.md §8 tələb edir). Hazırda yükü 2 dəqiqəlik interval və 3 təkrar məhdudlaşdırır.
 - **3 ardıcıl uğursuz dövrədən sonra xəbərdarlıq yalnız log-dadır** — admin panel Mərhələ 7-dədir. Sayğac yaddaşdadır, proqram yenidən başlayanda sıfırlanır.
-- **Worker üçün host seçilməyib** — hələ yalnız lokalda işləyir.
+- **Worker müvəqqəti olaraq sahibkarın şəxsi serverindədir** (2026-12-24-dən), başqa layihələrlə bir yerdə. Hər şey `/opt/qubagarden`-dədir, `uninstall.sh` hamısını silir. Quraşdırma: [deploy/server](../deploy/server/README.md). Daimi host Mərhələ 5-dən əvvəl seçilməlidir.
 - **Booking elan nömrələri məlum deyil** — bazada `booking-floor1`, `booking-floor2` yer tutucularıdır. Sinxronizasiyaya təsir etmir.
 - **Airbnb → Booking bağlantısı yoxdur** (qəsdən) — Airbnb rezervasiyası Booking-də əl ilə bağlanır, Mərhələ 6-ya qədər. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004). Qalan istiqamətlər 2026-12-24-də panellərdə qoşuldu: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
 - **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
@@ -71,7 +71,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
-| **4** | **iCal import (shadow)** | 🟠 **Kod hazırdır** — worker 6 elanı 2 dəqiqədən bir oxuyur, bazaya yazmır. **Qalıb:** serverdə daimi işləmə və nəticənin real təqvimlərlə müşahidəsi |
+| **4** | **iCal import (shadow)** | 🟠 **Kod hazırdır** — worker 6 elanı 2 dəqiqədən bir oxuyur, bazaya yazmır. Serverdə daimi işləyir (2026-12-24). **Qalıb:** nəticənin real təqvimlərlə müşahidəsi |
 | **5** | **iCal export** | Hədəfə görə feed endpoint-ləri + token idarəsi |
 | **6** | **Platformaları qoş** | Airbnb, Booking, VRBO saytın feed-lərini idxal edir |
 | **7** | **Admin panel** | Auth + 2FA + təqvim + əl ilə blok + audit |

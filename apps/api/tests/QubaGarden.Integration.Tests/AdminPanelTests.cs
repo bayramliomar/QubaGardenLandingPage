@@ -384,7 +384,9 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         {
             using var hidden = await Get(path);
             hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
-            (await hidden.Content.ReadAsStringAsync()).ShouldBeEmpty();
+            var page = await hidden.Content.ReadAsStringAsync();
+            page.ShouldContain("<h1>404 Not Found</h1>");
+            page.ShouldNotContain("Quba");
         }
 
         using var entry = await Get($"/e/{key}/setup");

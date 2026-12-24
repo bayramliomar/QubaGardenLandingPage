@@ -4,7 +4,7 @@ using System.Text;
 namespace QubaGarden.Admin.Security;
 
 /// <summary>
-/// Panelin gizli linki. Linki bilməyən üçün burada heç nə yoxdur: hər ünvan boş 404 qaytarır, giriş səhifəsi də.
+/// Panelin gizli linki. Linki bilməyən üçün burada heç nə yoxdur: hər ünvan nginx-in adi 404 səhifəsini qaytarır, giriş səhifəsi də.
 /// </summary>
 /// <remarks>
 /// Şifrə və Authenticator-un <b>əvəzi deyil</b>, onlardan əvvəlki qatdır. <c>/e/{açar}</c> bir dəfə açılır,
@@ -19,6 +19,11 @@ internal static class EntryKey
     private const int MinLength = 32;
 
     private const string Prefix = "/e/";
+
+    /// <summary>nginx-in öz səhifəsi ilə eynidir: burada panel olduğu bilinmir.</summary>
+    private const string NotFoundPage =
+        "<html>\r\n<head><title>404 Not Found</title></head>\r\n<body>\r\n<center><h1>404 Not Found</h1></center>\r\n"
+        + "<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n";
 
     /// <summary>Panelin səhifəsinə gizli açarla aparan ünvan. Açar yoxdursa (lokal) adi ünvandır.</summary>
     public static string PathTo(string? key, string page) =>
@@ -73,6 +78,8 @@ internal static class EntryKey
             }
 
             context.Response.StatusCode = StatusCodes.Status404NotFound;
+            context.Response.ContentType = "text/html";
+            await context.Response.WriteAsync(NotFoundPage, context.RequestAborted).ConfigureAwait(false);
         });
     }
 

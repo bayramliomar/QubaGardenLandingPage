@@ -13,6 +13,9 @@ public sealed class MediaOptions
     /// <summary>Brauzerin gördüyü ünvan, <c>/</c> ilə bitir.</summary>
     public string PublicBaseUrl { get; set; } = string.Empty;
 
+    /// <summary>Bütün faylların ümumi həddi: panel serverin diskini doldura bilməz.</summary>
+    public long MaxTotalBytes { get; set; } = 20L * 1024 * 1024 * 1024;
+
     public string UrlOf(MediaAsset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);

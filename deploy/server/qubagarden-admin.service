@@ -1,0 +1,33 @@
+[Unit]
+Description=Quba Garden - admin panel
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=qubagarden-admin
+Group=qubagarden-admin
+WorkingDirectory=/opt/qubagarden/current/admin
+ExecStart=/opt/qubagarden/current/admin/QubaGarden.Admin
+EnvironmentFile=/opt/qubagarden/config/admin.env
+EnvironmentFile=/opt/qubagarden/config/admin-key.env
+Restart=on-failure
+RestartSec=30
+MemoryMax=600M
+
+# Listens on localhost only; nginx is the public side. It may write only the uploaded files and its own keys.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/media /opt/qubagarden/admin-keys
+UMask=0022
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

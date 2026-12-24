@@ -6,8 +6,10 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using OtpNet;
 using QubaGarden.Admin;
+using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Admin;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
@@ -22,16 +24,32 @@ namespace QubaGarden.Integration.Tests;
 public sealed class AdminDatabase : IAsyncLifetime
 {
     // Ünvan qəsdən sabitdir: baza silinir, konfiqurasiyadan oxunsaydı real baza silinə bilərdi.
-    internal const string ConnectionString =
+    private const string OwnerConnectionString =
         "Host=localhost;Port=5432;Database=qubagarden_admin_test;Username=qubagarden;Password=localdev";
+
+    /// <summary>Panel serverdəki kimi məhdud istifadəçi ilə işləyir.</summary>
+    internal const string ConnectionString = OwnerConnectionString + ";Options=-c role=qubagarden-admin";
+
+    internal static QubaGardenDbContext CreateContext(string connectionString = OwnerConnectionString) =>
+        new(new DbContextOptionsBuilder<QubaGardenDbContext>()
+            .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__migrations"))
+            .Options);
 
     public async Task InitializeAsync()
     {
-        await using var context = new QubaGardenDbContext(new DbContextOptionsBuilder<QubaGardenDbContext>()
-            .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__migrations"))
-            .Options);
+        await using var context = CreateContext();
         await context.Database.EnsureDeletedAsync();
         await context.Database.MigrateAsync();
+        await context.Database.ExecuteSqlRawAsync(
+            """
+            do $$ begin
+              if not exists (select 1 from pg_roles where rolname = 'qubagarden-admin') then
+                create role "qubagarden-admin";
+              end if;
+            end $$
+            """);
+        await context.Database.ExecuteSqlRawAsync(
+            await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "admin-access.sql")));
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -276,9 +294,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     {
         await SignInAsync();
 
-        await using (var scope = _factory.Services.CreateAsyncScope())
+        await using (var context = AdminDatabase.CreateContext())
         {
-            var context = scope.ServiceProvider.GetRequiredService<QubaGardenDbContext>();
             context.Blocks.Add(CalendarBlock.CreateImported(
                 UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), Channel.Airbnb, "uid", DateTimeOffset.UtcNow));
             await context.SaveChangesAsync();
@@ -304,6 +321,43 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     }
 
     [Fact]
+    public async Task Baza_ozu_rezervasiyani_ve_tarixceni_qoruyur()
+    {
+        var imported = CalendarBlock.CreateImported(
+            UnitId.Floor2, new DateRange(Start, Start.AddDays(2)), Channel.Vrbo, "qorunan", DateTimeOffset.UtcNow);
+        await using (var owner = AdminDatabase.CreateContext())
+        {
+            owner.Blocks.Add(imported);
+            await owner.SaveChangesAsync();
+        }
+
+        await using var panel = AdminDatabase.CreateContext(AdminDatabase.ConnectionString);
+
+        (await panel.Blocks.CountAsync(block => block.Id == imported.Id)).ShouldBe(1);
+        (await panel.Blocks.Where(block => block.Id == imported.Id).ExecuteDeleteAsync()).ShouldBe(0);
+
+        panel.Blocks.Add(CalendarBlock.CreateImported(
+            UnitId.Floor2, new DateRange(Start, Start.AddDays(2)), Channel.Vrbo, "saxta", DateTimeOffset.UtcNow));
+        (await Should.ThrowAsync<DbUpdateException>(() => panel.SaveChangesAsync()))
+            .InnerException.ShouldBeOfType<PostgresException>().SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+
+        (await Should.ThrowAsync<PostgresException>(() => panel.AuditLog.ExecuteDeleteAsync()))
+            .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Fact]
+    public async Task Ayrilmis_yer_dolanda_yukleme_dayanir()
+    {
+        await using var full = _factory.WithWebHostBuilder(host => host.UseSetting("Media:MaxTotalBytes", "64"));
+        var storage = full.Services.GetRequiredService<IMediaStorage>();
+
+        await storage.SaveAsync("a.jpg", new MemoryStream(Jpeg), 1000, CancellationToken.None);
+
+        await Should.ThrowAsync<DomainException>(
+            () => storage.SaveAsync("b.jpg", new MemoryStream(Jpeg), 1000, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Sehv_sorgu_400_alir_500_yox()
     {
         await SignInAsync();
@@ -311,6 +365,36 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         (await PostAsync("calendar/close", new { unit = "yoxdur" })).ShouldBe(HttpStatusCode.BadRequest);
         using var response = await _client.GetAsync(Api("content/yoxdur/previous"));
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Gizli_linki_acmayana_panel_gorunmur()
+    {
+        const string key = "yalniz-test-ucun-gizli-unvan-acari-01";
+        await using var guarded = _factory.WithWebHostBuilder(host => host.UseSetting("Admin:EntryKey", key));
+        using var client = guarded.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+        });
+
+        async Task<HttpResponseMessage> Get(string path) => await client.GetAsync(new Uri(path, UriKind.Relative));
+
+        foreach (var path in new[] { "/", "/setup", "/api/v1/session", "/e/", "/e/sehv", $"/e/{key}1" })
+        {
+            using var hidden = await Get(path);
+            hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
+            (await hidden.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        }
+
+        using var entry = await Get($"/e/{key}/setup");
+        entry.Headers.Location!.OriginalString.ShouldBe("/setup");
+        using var elsewhere = await Get($"/e/{key}//basqa.az");
+        elsewhere.Headers.Location!.OriginalString.ShouldBe("/");
+
+        // Link giriş deyil: şifrə və kod yenə tələb olunur.
+        using var session = await Get("/api/v1/session");
+        session.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

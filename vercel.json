@@ -3,5 +3,9 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
-  "outputDirectory": "apps/web/dist/public"
+  "outputDirectory": "apps/web/dist/public",
+  "rewrites": [
+    { "source": "/api/site", "destination": "https://calendar.qubagarden.com/v1/site" },
+    { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" }
+  ]
 }

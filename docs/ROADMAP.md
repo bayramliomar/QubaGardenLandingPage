@@ -54,12 +54,10 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 Panel lokalda işləyir, serverdə **yoxdur** ([ADR-0009](adr/0009-admin-panel.md)). Serverə qoymazdan əvvəl:
 
 - **Airbnb və VRBO mərkəzə keçməlidir.** Yoxsa paneldə bağlanan gün yalnız Booking-də bağlanar, panel isə "Airbnb və VRBO da bağlanacaq" yazır.
-- **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). Vercel-də `/api/closed-days` → `https://calendar.qubagarden.com/v1/availability` yönləndirməsi qurulmalıdır. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
+- **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). `vercel.json`-dakı yönləndirmə server yenilənəndən və push-dan sonra işləyəcək. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
 - **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
-- Fayl yeri: Cloudflare R2 və ya server diski. Server üçün `Media__LocalPath`, `Media__PublicBaseUrl` (API və Admin), `DataProtection__KeysPath`, `Admin__PublicBaseUrl`.
-- `admin.qubagarden.com`: DNS, sertifikat, nginx (yükləmə limiti 300 MB), systemd xidməti, `deploy.sh`-a Admin hissəsi.
-- Admin üçün ayrıca, məhdud baza istifadəçisi.
-- Vercel-də `/api/site` → `https://calendar.qubagarden.com/v1/site`, nginx-də `/v1/` və `/media/`.
+- **Serverə quraşdırma hazırdır, icra olunmayıb** (`deploy/server`). Sıra: `admin` DNS qeydi → `deploy.sh` → `enable-web.sh calendar` və `enable-web.sh admin` → `admin.sh setup-link` → `main`-ə push (Vercel).
+- Yüklənmiş faylların (`/opt/qubagarden/media`) ehtiyat nüsxəsi yoxdur.
 - Girişdə və dəyişiklikdə Telegram xəbəri.
 
 ### O-4 — nə silindi

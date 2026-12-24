@@ -1,3 +1,4 @@
+using QubaGarden.Admin.Security;
 using QubaGarden.Application.Admin;
 
 namespace QubaGarden.Admin;
@@ -6,9 +7,10 @@ namespace QubaGarden.Admin;
 internal static class AdminCommands
 {
     private const string SetupLink = "setup-link";
+    private const string EntryLink = "entry-link";
     private const string Lock = "lock";
 
-    public static bool IsKnown(string command) => command is SetupLink or Lock;
+    public static bool IsKnown(string command) => command is SetupLink or EntryLink or Lock;
 
     public static async Task<int> RunAsync(string command, IServiceProvider services, IConfiguration configuration)
     {
@@ -16,6 +18,14 @@ internal static class AdminCommands
         {
             await Console.Error.WriteLineAsync("Admin:PublicBaseUrl təyin edilməyib.").ConfigureAwait(false);
             return 2;
+        }
+
+        var key = configuration[EntryKey.Setting];
+
+        if (command == EntryLink)
+        {
+            await Console.Out.WriteLineAsync(new Uri(baseUrl, EntryKey.PathTo(key, string.Empty)).ToString()).ConfigureAwait(false);
+            return 0;
         }
 
         var scope = services.CreateAsyncScope();
@@ -32,7 +42,7 @@ internal static class AdminCommands
 
             // Token # işarəsindən sonradır: brauzer onu serverə göndərmir, log-a düşmür.
             var token = await setup.CreateLinkTokenAsync().ConfigureAwait(false);
-            await Console.Out.WriteLineAsync($"{new Uri(baseUrl, "/setup")}#{token}").ConfigureAwait(false);
+            await Console.Out.WriteLineAsync($"{new Uri(baseUrl, EntryKey.PathTo(key, "setup"))}#{token}").ConfigureAwait(false);
             return 0;
         }
     }

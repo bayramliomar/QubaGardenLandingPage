@@ -16,9 +16,11 @@ Sahibkar saytın şəkil və videolarını, karusellərin sırasını və təqvi
 5. **Giriş serverdə saxlanılır**, cookie-də yalnız təsadüfi token var. Admin tətbiqi eyni girişi başlıqla işlədə bilər; bu yol hələ açılmayıb.
 6. **Panelin edə bilmədikləri:** rezervasiya açmaq və ya ləğv etmək, qiymət, platforma linkləri, server ayarları.
 7. **Fayl heç vaxt silinmir**, yalnız karuseldən çıxarılır. Hər dəyişikliyin əvvəlki halı `site_section_revisions`-dadır.
+8. **Gizli link.** Panel yalnız `/e/{açar}` ünvanını bir dəfə açmış brauzerə görünür, qalanlarına boş 404 verir. Addakı `admin` sözünü dəyişmək qoruma deyil: sertifikat alınan adlar açıq siyahıdadır (Certificate Transparency). Açar şifrə və Authenticator-un əvəzi deyil, onlardan əvvəlki qatdır. Sızsa — `admin.sh new-key`.
+9. **Panel bazaya məhdud istifadəçi ilə girir** (`admin-access.sql`): platforma bloklarını silə, tarixçəni dəyişə bilmir. Bunu PostgreSQL məcbur edir, kod yox.
 
 ## Nəticələr
 
 - `/v1/site` cavabı müqavilədir: telefonda köhnə tətbiq qala bilər, ona görə sahə silinmir və adı dəyişmir.
 - Data Protection açarları itsə, Authenticator işləmir — yeni `setup-link` lazımdır.
-- Yüklənən fayllar hələ diskdədir (`LocalMediaStorage`). Mövcud şəkillər Cloudflare R2-dədir; R2-yə yazmaq üçün `IMediaStorage`-ın ikinci tətbiqi və açar lazımdır.
+- Yüklənən fayllar serverin diskindədir (`LocalMediaStorage`), cəmi 20 GB-a qədər. Mövcud şəkillər Cloudflare R2-də qalır.

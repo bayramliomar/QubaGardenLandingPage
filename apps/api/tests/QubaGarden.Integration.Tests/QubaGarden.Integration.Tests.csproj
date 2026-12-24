@@ -26,4 +26,8 @@
     <PackageReference Include="Shouldly" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\..\..\deploy\server\admin-access.sql" Link="admin-access.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

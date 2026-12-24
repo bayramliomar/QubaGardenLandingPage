@@ -15,6 +15,11 @@ internal sealed class LocalMediaStorage(IOptions<MediaOptions> options) : IMedia
         ArgumentNullException.ThrowIfNull(content);
 
         var directory = Directory.CreateDirectory(options.Value.LocalPath);
+        if (directory.EnumerateFiles().Sum(file => file.Length) >= options.Value.MaxTotalBytes)
+        {
+            throw new DomainException("Fayllar üçün ayrılmış yer dolub.");
+        }
+
         var path = Path.Combine(directory.FullName, name);
         var partial = path + ".part";
         long total = 0;

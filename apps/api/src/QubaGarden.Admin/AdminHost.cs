@@ -105,6 +105,7 @@ public sealed class AdminHost
         var media = app.Services.GetRequiredService<IOptions<MediaOptions>>().Value;
 
         app.UseForwardedHeaders();
+        app.UseEntryKey();
         app.UseExceptionHandler();
         app.UseSecurityHeaders();
         app.UseSerilogRequestLogging();

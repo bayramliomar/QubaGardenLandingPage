@@ -1,0 +1,19 @@
+-- What the admin panel may do in the database. Applied by install.sh after every schema update.
+-- Someone who takes over the panel still cannot touch platform reservations or erase the history.
+revoke all on all tables in schema public from "qubagarden-admin";
+
+grant select on calendar_blocks, channel_listings, audit_log, media_assets,
+  site_sections, site_section_revisions, admin_accounts, admin_sessions to "qubagarden-admin";
+grant insert on calendar_blocks, audit_log, media_assets,
+  site_section_revisions, admin_accounts, admin_sessions to "qubagarden-admin";
+grant update on site_sections, admin_accounts, admin_sessions to "qubagarden-admin";
+grant delete on calendar_blocks, admin_sessions to "qubagarden-admin";
+
+-- The worker and the API own the table, so these rules do not limit them. source = 1 is Manual.
+alter table calendar_blocks enable row level security;
+drop policy if exists admin_reads_all on calendar_blocks;
+create policy admin_reads_all on calendar_blocks for select to "qubagarden-admin" using (true);
+drop policy if exists admin_adds_manual on calendar_blocks;
+create policy admin_adds_manual on calendar_blocks for insert to "qubagarden-admin" with check (source = 1);
+drop policy if exists admin_removes_manual on calendar_blocks;
+create policy admin_removes_manual on calendar_blocks for delete to "qubagarden-admin" using (source = 1);

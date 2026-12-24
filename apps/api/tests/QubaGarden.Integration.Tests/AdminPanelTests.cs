@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
@@ -106,6 +107,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
         client.DefaultRequestHeaders.Add("X-Admin-Request", "1");
+        // Hər client ayrı ünvandandır: blok bazada qalır və başqa testlərə keçməməlidir.
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", new IPAddress([10, .. RandomNumberGenerator.GetBytes(3)]).ToString());
         return client;
     }
 
@@ -214,22 +217,69 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     }
 
     [Fact]
-    public async Task Bes_sehvden_sonra_duzgun_sifre_de_qebul_edilmir()
+    public async Task Muxtelif_unvanlardan_bes_sehv_hesabi_baglayir()
     {
         var (_, recovery) = await SetUpAsync();
 
         for (var i = 0; i < 5; i++)
         {
-            await PostAsync("session", new { password = "sehv", code = "000000" });
+            using var other = CreateClient();
+            await PostAsync("session", new { password = "sehv", code = "000000" }, other);
         }
 
-        // IP limiti.
         (await PostAsync("session", new { password = Password, code = recovery[0] })).ShouldBe(HttpStatusCode.TooManyRequests);
+    }
 
-        // Başqa ünvandan gələn də keçmir: hesabın özü bağlıdır.
+    [Fact]
+    public async Task Uc_sehvden_sonra_unvana_panel_baglanir_basqasina_yox()
+    {
+        var (_, recovery) = await SetUpAsync();
+        var wrong = new { password = "sehv", code = "000000" };
+
+        async Task<string> FailAsync(HttpStatusCode expected)
+        {
+            using var response = await _client.PostAsJsonAsync(Api("session"), wrong);
+            response.StatusCode.ShouldBe(expected);
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString()!;
+        }
+
+        (await FailAsync(HttpStatusCode.Unauthorized)).ShouldContain("2 cəhd qaldı");
+        (await FailAsync(HttpStatusCode.Unauthorized)).ShouldContain("1 cəhd qaldı");
+        (await FailAsync(HttpStatusCode.Forbidden)).ShouldContain("bağlandı");
+
+        // Düzgün şifrə ilə də, səhifənin özü də.
+        (await PostAsync("session", new { password = Password, code = recovery[0] })).ShouldBe(HttpStatusCode.NotFound);
+        foreach (var path in new[] { "/", "/setup", "/api/v1/session" })
+        {
+            using var hidden = await _client.GetAsync(new Uri(path, UriKind.Relative));
+            hidden.StatusCode.ShouldBe(HttpStatusCode.NotFound, path);
+            (await hidden.Content.ReadAsStringAsync()).ShouldContain("<h1>404 Not Found</h1>");
+        }
+
+        using var other = CreateClient();
+        (await PostAsync("session", new { password = Password, code = recovery[0] }, other)).ShouldBe(HttpStatusCode.NoContent);
+
         await using var scope = _factory.Services.CreateAsyncScope();
-        var result = await scope.ServiceProvider.GetRequiredService<AdminAccess>().SignInAsync(Password, recovery[0], "test");
-        result.Status.ShouldBe(SignInStatus.Locked);
+        var guard = scope.ServiceProvider.GetRequiredService<AddressGuard>();
+        var address = IPAddress.Parse(_client.DefaultRequestHeaders.GetValues("X-Forwarded-For").Single());
+        (await guard.UnblockAsync(address, "server")).ShouldBeTrue();
+        (await guard.UnblockAsync(address, "server")).ShouldBeFalse();
+
+        // Açıldıqdan sonra sayğac sıfırdan başlayır.
+        (await FailAsync(HttpStatusCode.Unauthorized)).ShouldContain("2 cəhd qaldı");
+    }
+
+    [Fact]
+    public async Task Ugurlu_giris_sehvlerin_sayini_sifirlayir()
+    {
+        var (_, recovery) = await SetUpAsync();
+        var wrong = new { password = "sehv", code = "000000" };
+
+        await PostAsync("session", wrong);
+        await PostAsync("session", wrong);
+        (await PostAsync("session", new { password = Password, code = recovery[0] })).ShouldBe(HttpStatusCode.NoContent);
+
+        (await PostAsync("session", wrong)).ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -375,10 +425,46 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
             () => bot.AdminAccounts.ToListAsync(),
             () => bot.Blocks.ToListAsync(),
             () => bot.AuditLog.ExecuteDeleteAsync(),
+            () => bot.Database.ExecuteSqlRawAsync(
+                "insert into audit_log (id, action, actor, details, occurred_at) values (gen_random_uuid(), 'admin.signed_in', 'telegram', 'IP 10.0.0.1', now())"),
         })
         {
             (await Should.ThrowAsync<PostgresException>(forbidden)).SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
         }
+    }
+
+    [Fact]
+    public async Task Sahibkar_bloku_botdan_gorur_ve_acir()
+    {
+        await SetUpAsync();
+        for (var i = 0; i < 3; i++)
+        {
+            await PostAsync("session", new { password = "sehv", code = "000000" });
+        }
+
+        (await PostAsync("session", new { password = "sehv", code = "000000" })).ShouldBe(HttpStatusCode.NotFound);
+        var address = _client.DefaultRequestHeaders.GetValues("X-Forwarded-For").Single();
+        var command = $"/unblock_{address.Replace('.', '_')}";
+
+        var messenger = new BotTests.Messenger();
+        messenger.Receive(7, command);
+        messenger.Receive(BotTests.Owner, "/blocked");
+        messenger.Receive(BotTests.Owner, "/unblock_1_2");
+        messenger.Receive(BotTests.Owner, command);
+        messenger.Receive(BotTests.Owner, command);
+        await BotTests.RunAsync(messenger, TimeSpan.FromHours(1), services => services
+            .AddInfrastructure(AdminDatabase.BotConnectionString)
+            .AddAlerts()
+            .AddSingleton(TimeProvider.System)
+            .AddScoped<AddressGuard>());
+
+        messenger.Sent.Count.ShouldBe(4);
+        messenger.Sent[0].Text.ShouldContain($"{address} — ");
+        messenger.Sent[0].Text.ShouldContain(command);
+        messenger.Sent[1].Text.ShouldContain("oxunmadı");
+        messenger.Sent[2].Text.ShouldContain("blokdan çıxdı");
+        messenger.Sent[3].Text.ShouldContain("bloklu deyil");
+        (await PostAsync("session", new { password = "sehv", code = "000000" })).ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

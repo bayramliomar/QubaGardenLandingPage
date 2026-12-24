@@ -48,7 +48,7 @@ public sealed class AdminHost
 
         if (args is [var command, ..] && AdminCommands.IsKnown(command))
         {
-            return await AdminCommands.RunAsync(command, app.Services, app.Configuration).ConfigureAwait(false);
+            return await AdminCommands.RunAsync(command, args.ElementAtOrDefault(1), app.Services, app.Configuration).ConfigureAwait(false);
         }
 
         ConfigurePipeline(app);
@@ -65,6 +65,7 @@ public sealed class AdminHost
         var services = builder.Services;
         services.AddInfrastructure(connectionString);
         services.AddAdmin();
+        services.AddScoped<AddressGuard>();
         services.AddScoped<AdminAccess>();
         services.AddScoped<AdminSetup>();
         services.AddScoped<UpdateSection>();
@@ -110,6 +111,7 @@ public sealed class AdminHost
         app.UseForwardedHeaders();
         app.UseEntryKey();
         app.UseExceptionHandler();
+        app.UseBlockedAddresses();
         app.UseSecurityHeaders();
         app.UseSerilogRequestLogging();
 

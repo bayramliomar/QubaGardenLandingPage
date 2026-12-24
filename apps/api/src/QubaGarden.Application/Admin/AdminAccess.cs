@@ -9,9 +9,13 @@ public enum SignInStatus
     Success,
     Invalid,
     Locked,
+
+    /// <summary>Bu ünvan artıq paneli aça bilmir.</summary>
+    Blocked,
 }
 
-public sealed record SignInResult(SignInStatus Status, string? Token = null);
+/// <param name="AttemptsLeft">Ünvan bloklanana qədər qalan cəhdlər; səhv sayılmayıbsa <c>null</c>.</param>
+public sealed record SignInResult(SignInStatus Status, string? Token = null, int? AttemptsLeft = null);
 
 /// <summary>Girişlər: açmaq, yoxlamaq, bağlamaq.</summary>
 public sealed class AdminAccess(
@@ -19,6 +23,7 @@ public sealed class AdminAccess(
     IPasswordHasher passwords,
     ITotp totp,
     ISecretTokens tokens,
+    AddressGuard addresses,
     TimeProvider timeProvider)
 {
     public const string Actor = "admin";
@@ -46,15 +51,24 @@ public sealed class AdminAccess(
         if (!passwords.Verify(password, hash) || !AcceptCode(account, secret, code, now))
         {
             account.RegisterFailure(now);
-            var failure = account.IsLocked(now) ? "admin.sign_in_locked" : "admin.sign_in_failed";
-            await store.SaveAsync(Audit(failure, client, now), cancellationToken).ConfigureAwait(false);
-            return new SignInResult(account.IsLocked(now) ? SignInStatus.Locked : SignInStatus.Invalid);
+            var locked = account.IsLocked(now);
+            var failure = Audit(locked ? AddressGuard.SignInLocked : AddressGuard.SignInFailed, client, now);
+
+            if (!await store.SaveAsync(failure, cancellationToken).ConfigureAwait(false))
+            {
+                return new SignInResult(SignInStatus.Invalid);
+            }
+
+            var left = await addresses.CountFailureAsync(client, cancellationToken).ConfigureAwait(false);
+            return left == 0
+                ? new SignInResult(SignInStatus.Blocked)
+                : new SignInResult(locked ? SignInStatus.Locked : SignInStatus.Invalid, AttemptsLeft: left);
         }
 
         var token = tokens.CreateToken();
         store.Add(AdminSession.Create(tokens.Hash(token), now));
 
-        return await store.SaveAsync(Audit("admin.signed_in", client, now), cancellationToken).ConfigureAwait(false)
+        return await store.SaveAsync(Audit(AddressGuard.SignedIn, client, now), cancellationToken).ConfigureAwait(false)
             ? new SignInResult(SignInStatus.Success, token)
             : new SignInResult(SignInStatus.Invalid);
     }

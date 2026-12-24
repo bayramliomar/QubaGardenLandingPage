@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
 
 namespace QubaGarden.Bot;
@@ -8,7 +9,7 @@ namespace QubaGarden.Bot;
 public sealed partial class CommandWorker(
     IBotMessenger messenger, IServiceScopeFactory scopeFactory, BotOptions options, TimeProvider timeProvider, ILogger<CommandWorker> logger) : BackgroundService
 {
-    private const string Help = "Əmrlər:\n/link — panelin gizli linki (60 saniyə sonra silinir)\n/status — nə işləyir, təqvimlər nə vaxt oxunub";
+    private const string Help = "Əmrlər:\n/link — panelin gizli linki (60 saniyə sonra silinir)\n/status — nə işləyir, təqvimlər nə vaxt oxunub\n/blocked — panelin bağlandığı internet ünvanları";
 
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
@@ -16,6 +17,8 @@ public sealed partial class CommandWorker(
 
     /// <summary>Bot sönülü ikən yazılan köhnə əmr linki gözlənilməz anda göndərməməlidir.</summary>
     private static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(2);
+
+    private const int MaxListed = 30;
 
     private readonly ConcurrentDictionary<long, Task> _linkMessages = new();
 
@@ -54,7 +57,9 @@ public sealed partial class CommandWorker(
             return;
         }
 
-        switch (message.Text.Trim())
+        var text = message.Text.Trim();
+
+        switch (text)
         {
             case "/link":
                 await SendLinkAsync(stoppingToken).ConfigureAwait(false);
@@ -63,10 +68,65 @@ public sealed partial class CommandWorker(
                 await messenger.SendAsync(options.OwnerId, await DescribeStatusAsync(stoppingToken).ConfigureAwait(false), stoppingToken)
                     .ConfigureAwait(false);
                 break;
+            case "/blocked":
+                await ReplyAsync(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
+                break;
+            case var _ when AddressGuard.IsUnblockCommand(text):
+                await ReplyAsync((guard, token) => UnblockAsync(guard, text, token), stoppingToken).ConfigureAwait(false);
+                break;
             default:
                 await messenger.SendAsync(options.OwnerId, Help, stoppingToken).ConfigureAwait(false);
                 break;
         }
+    }
+
+    /// <summary>Baza cavab verməyəndə bot dayanmamalı və sahibkar cavabsız qalmamalıdır.</summary>
+    private async Task ReplyAsync(Func<AddressGuard, CancellationToken, Task<string>> action, CancellationToken stoppingToken)
+    {
+        string reply;
+        var scope = scopeFactory.CreateAsyncScope();
+        await using (scope.ConfigureAwait(false))
+        {
+            try
+            {
+                reply = await action(scope.ServiceProvider.GetRequiredService<AddressGuard>(), stoppingToken).ConfigureAwait(false);
+            }
+            catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
+            {
+                LogNoStatus(logger, error);
+                reply = "🛑 Alınmadı: baza cavab vermir.";
+            }
+        }
+
+        await messenger.SendAsync(options.OwnerId, reply, stoppingToken).ConfigureAwait(false);
+    }
+
+    private static async Task<string> DescribeBlockedAsync(AddressGuard guard, CancellationToken stoppingToken)
+    {
+        var blocked = await guard.GetBlockedAsync(stoppingToken).ConfigureAwait(false);
+
+        if (blocked.Count == 0)
+        {
+            return "✅ Bloklu internet ünvanı yoxdur.";
+        }
+
+        // Telegram uzun mesajı qəbul etmir.
+        var list = string.Join("\n\n", blocked.Take(MaxListed).Select(item =>
+            $"{item.Address} — {BakuTime.Format(item.Since)}\n{AddressGuard.CommandFor(item.Address)}"));
+        return $"⛔ Bloklu ünvanlar: {blocked.Count}. Açmaq üçün altındakı əmrə toxunun.\n\n{list}"
+            + (blocked.Count > MaxListed ? $"\n\nYalnız son {MaxListed} ünvan göstərilir." : string.Empty);
+    }
+
+    private static async Task<string> UnblockAsync(AddressGuard guard, string text, CancellationToken stoppingToken)
+    {
+        if (AddressGuard.ParseCommand(text) is not { } address)
+        {
+            return "Ünvan oxunmadı. Siyahı üçün /blocked yazın.";
+        }
+
+        return await guard.UnblockAsync(address, "telegram", stoppingToken).ConfigureAwait(false)
+            ? $"✅ {address} blokdan çıxdı."
+            : $"{address} bloklu deyil.";
     }
 
     private async Task<string> DescribeStatusAsync(CancellationToken stoppingToken)

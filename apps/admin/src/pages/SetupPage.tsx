@@ -37,6 +37,7 @@ export function SetupPage() {
   const [linkError, setLinkError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -46,6 +47,9 @@ export function SetupPage() {
     );
     return () => { current = false; };
   }, [token]);
+
+  const copySecret = () =>
+    navigator.clipboard.writeText(secret).then(() => setCopied(true), () => setError("Kopyalanmadı. Açarı əl ilə seçin."));
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -99,7 +103,8 @@ export function SetupPage() {
             <h2 className="font-semibold">2. Google Authenticator-a əlavə edin</h2>
             <p className="text-sm text-soft">Telefonda Google Authenticator-u açın, + işarəsinə basıb bu kodu skan edin.</p>
             <QrCode text={`otpauth://totp/Quba%20Garden:admin?secret=${secret}&issuer=Quba%20Garden`} />
-            <p className="break-all text-center text-sm text-soft">Skan alınmasa, açarı əl ilə yazın:<br /><span className="font-mono text-ink">{secret}</span></p>
+            <p className="break-all text-center text-sm text-soft">Bu səhifəni telefonda açmısınızsa, açarı (setup key) kopyalayın və Google Authenticator-da + → “Enter a setup key” seçin:<br /><span className="font-mono text-ink">{secret}</span></p>
+            <Button type="button" className="w-full" onClick={copySecret}>{copied ? "Kopyalandı" : "Açarı kopyala"}</Button>
           </section>
           <section className="space-y-4">
             <h2 className="font-semibold">3. Tətbiqin göstərdiyi kodu yazın</h2>

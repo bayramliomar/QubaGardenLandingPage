@@ -35,6 +35,7 @@ systemctl stop qubagarden-worker                    # oxumanı dayandır (linkl�
 /opt/qubagarden/admin.sh entry-link                 # panelin gizli ünvanı — SİRRDİR, onsuz panel "tapılmadı" deyir
 /opt/qubagarden/admin.sh new-key                    # gizli ünvanı dəyiş, köhnəsi işləməz olur
 /opt/qubagarden/admin.sh lock                       # təcili: panelə bütün girişləri bağla
+/opt/qubagarden/admin.sh unblock 203.0.113.5        # 3 səhv cəhddən sonra bloklanmış ünvanı aç (botda: /blocked)
 /opt/qubagarden/new-link.sh booking floor1          # link yarat — SİRRDİR, yalnız bir dəfə göstərilir
 /opt/qubagarden/uninstall.sh --yes                  # hamısını sil (baza və yüklənmiş fayllar əvvəlcə /root-a saxlanılır)
 ```

@@ -1,5 +1,6 @@
 using System.Globalization;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Admin;
 using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Units;
@@ -23,6 +24,8 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
     {
         ["admin.signed_in"] = "🔑 Panelə giriş oldu.",
         ["admin.sign_in_locked"] = "⚠️ Panelin şifrəsi və ya kodu 5 dəfə səhv yazıldı. Giriş 15 dəqiqəlik bağlandı.",
+        [AddressGuard.Blocked] = "⛔ 3 səhv cəhd oldu. Panel bu internet ünvanına həmişəlik bağlandı.",
+        [AddressGuard.Unblocked] = "⚠️ İnternet ünvanı blokdan çıxarıldı.",
         ["admin.setup_link_created"] = "⚠️ Panel üçün yeni şifrə qurmaq linki yaradıldı.",
         ["admin.setup_completed"] = "⚠️ Panelin şifrəsi və Google Authenticator kodu yenidən quruldu.",
         ["admin.locked"] = "🔒 Panelə bütün girişlər bağlandı.",
@@ -80,7 +83,10 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
     private static bool IsStale(FeedStatus feed, DateTimeOffset now) => !(now - feed.LastSyncedAt <= StaleAfter);
 
     private static string Describe(AuditEntry entry) =>
-        $"{Events[entry.Action]}\n{BakuTime.Format(entry.OccurredAt)}{(entry.Details.Length > 0 ? $"\n{entry.Details}" : string.Empty)}";
+        $"{Events[entry.Action]}\n{BakuTime.Format(entry.OccurredAt)}{(entry.Details.Length > 0 ? $"\n{entry.Details}" : string.Empty)}"
+        + (entry.Action == AddressGuard.Blocked
+            ? $"\n\nBu siz idinizsə, bloku açın:\n{AddressGuard.CommandFor(AddressGuard.AddressOf(entry.Details))}"
+            : string.Empty);
 
     private static string Key(FeedStatus feed) => $"{feed.Channel}/{feed.Unit}";
 
@@ -104,7 +110,7 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
 }
 
 /// <summary>Bakı vaxtı: yay saatı yoxdur, fərq sabitdir.</summary>
-internal static class BakuTime
+public static class BakuTime
 {
     public static string Format(DateTimeOffset time) =>
         time.ToOffset(TimeSpan.FromHours(4)).ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);

@@ -76,7 +76,8 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 | **TOTP 2FA məcburidir** — admin üçün istisna yoxdur |
 | Cookie: `HttpOnly` + `Secure` + `SameSite=Lax`, 8 saat sliding session |
 | Session ID girişdən sonra **rotate edilir** (session fixation) |
-| Lockout: 5 uğursuz cəhd → 15 dəq blok |
+| Bir IP-dən 3 uğursuz cəhd (24 saatda) → panel bu IP-yə həmişəlik 404; yalnız `/unblock` (bot) və ya `admin.sh unblock` açır |
+| Lockout: müxtəlif IP-lərdən 5 uğursuz cəhd → 15 dəq blok |
 | Rate limit: login IP başına 5 / 15 dəq |
 | Authorization **policy-based**; `[Authorize]` default, açıq endpoint `[AllowAnonymous]` ilə **açıq şəkildə** işarələnir |
 | Uğurlu və uğursuz bütün girişlər audit log-a |

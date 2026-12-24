@@ -1,3 +1,4 @@
+using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
 using QubaGarden.Infrastructure;
 
@@ -6,7 +7,7 @@ namespace QubaGarden.Bot;
 /// <summary>
 /// Sahibkarın yeganə Telegram botu: panelin linki, xidmətlərin vəziyyəti, girişlər və xətalar.
 /// Yeni xəbər və əmrlər bura əlavə olunur, ayrıca bot yaradılmır.
-/// Bazadan yalnız oxuyur — panelə girə, təqvimi və saytı dəyişə bilmir.
+/// Bazaya yalnız ünvanın blokdan çıxdığını yazır — panelə girə, təqvimi və saytı dəyişə bilmir.
 /// </summary>
 public static class BotHost
 {
@@ -28,6 +29,7 @@ public static class BotHost
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres təyin edilməyib."));
         builder.Services.AddAlerts();
         builder.Services.AddScoped<FindAlerts>();
+        builder.Services.AddScoped<AddressGuard>();
         builder.Services.AddSingleton<ServiceAlerts>();
         builder.Logging.AddErrorReports(builder.Configuration, "bot");
         builder.Services.AddSingleton(BotOptions.Read(builder.Configuration));

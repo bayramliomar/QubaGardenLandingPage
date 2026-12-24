@@ -34,7 +34,7 @@ internal static class AccessEndpoints
     private static async Task<IResult> SignInAsync(
         SignInRequest request, AdminAccess access, IHostEnvironment environment, HttpContext http, CancellationToken cancellationToken)
     {
-        var client = $"IP {http.Connection.RemoteIpAddress}";
+        var client = BlockedAddresses.ClientOf(http);
         var result = await access.SignInAsync(request.Password, request.Code, client, cancellationToken).ConfigureAwait(false);
 
         switch (result)
@@ -45,6 +45,14 @@ internal static class AccessEndpoints
             case { Status: SignInStatus.Locked }:
                 return Results.Problem(
                     "5 səhv cəhd oldu. 15 dəqiqə sonra yenidən yoxlayın.", statusCode: StatusCodes.Status429TooManyRequests);
+            case { Status: SignInStatus.Blocked }:
+                return Results.Problem(
+                    $"{AddressGuard.MaxFailures} səhv cəhd oldu. Panel bu internet ünvanına bağlandı.",
+                    statusCode: StatusCodes.Status403Forbidden);
+            case { AttemptsLeft: { } left }:
+                return Results.Problem(
+                    $"Şifrə və ya kod səhvdir. {left} cəhd qaldı, sonra panel bu internet ünvanına həmişəlik bağlanacaq.",
+                    statusCode: StatusCodes.Status401Unauthorized);
             default:
                 return Results.Problem("Şifrə və ya kod səhvdir.", statusCode: StatusCodes.Status401Unauthorized);
         }

@@ -70,10 +70,15 @@ internal static class EntryKey
                 return;
             }
 
-            context.Response.StatusCode = StatusCodes.Status404NotFound;
-            context.Response.ContentType = "text/html";
-            await context.Response.WriteAsync(NotFoundPage, context.RequestAborted).ConfigureAwait(false);
+            await WriteNotFoundAsync(context).ConfigureAwait(false);
         });
+    }
+
+    public static Task WriteNotFoundAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        context.Response.ContentType = "text/html";
+        return context.Response.WriteAsync(NotFoundPage, context.RequestAborted);
     }
 
     private static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));

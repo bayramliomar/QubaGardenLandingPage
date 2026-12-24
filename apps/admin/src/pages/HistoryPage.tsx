@@ -13,6 +13,8 @@ const ACTIONS: Record<string, string> = {
   "block.undone": "Bağlama geri alındı",
   "admin.sign_in_failed": "Uğursuz giriş cəhdi",
   "admin.sign_in_locked": "5 uğursuz cəhd, giriş 15 dəqiqəlik bağlandı",
+  "admin.address_blocked": "3 uğursuz cəhd, internet ünvanı bloklandı",
+  "admin.address_unblocked": "İnternet ünvanı blokdan çıxarıldı",
   "admin.signed_out": "Paneldən çıxış",
   "admin.signed_out_everywhere": "Bütün cihazlardan çıxış",
   "admin.setup_link_created": "Quraşdırma linki yaradıldı",
@@ -40,7 +42,7 @@ export function HistoryPage({ children }: { children: ReactNode }) {
         {entries?.map((entry, index) => (
           <li key={`${entry.occurredAt}-${index}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 text-sm">
             <time className="w-36 text-soft tabular-nums">{formatMoment(entry.occurredAt)}</time>
-            <span className={`font-medium ${entry.action.startsWith("admin.sign_in_") ? "text-danger" : ""}`}>{ACTIONS[entry.action] ?? entry.action}</span>
+            <span className={`font-medium ${(entry.action.startsWith("admin.sign_in_") || entry.action === "admin.address_blocked") ? "text-danger" : ""}`}>{ACTIONS[entry.action] ?? entry.action}</span>
             <span className="min-w-0 break-words text-soft">
               {[entry.unit && UNIT_NAMES[entry.unit], entry.details, entry.actor].filter(Boolean).join(" · ")}
             </span>

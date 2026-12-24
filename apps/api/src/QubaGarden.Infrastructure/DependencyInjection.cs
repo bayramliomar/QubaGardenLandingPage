@@ -71,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<IManualBlockWriter, ManualBlockWriter>();
         services.AddScoped<IAdminStore, AdminStore>();
         services.AddScoped<IAuditReader, AdminStore>();
+        services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ISecretTokens, SecretTokens>();
         services.AddSingleton<ITotp, Totp>();
@@ -82,6 +83,7 @@ public static class DependencyInjection
     public static IServiceCollection AddAlerts(this IServiceCollection services)
     {
         services.AddScoped<IAlertSource, AlertSource>();
+        services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IErrorReports>(provider => new ErrorReportDirectory(provider.GetRequiredService<IConfiguration>()));
         services.AddHttpClient<IServiceProbe, LocalServiceProbe>(client => client.Timeout = TimeSpan.FromSeconds(5))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })

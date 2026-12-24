@@ -9,6 +9,13 @@ grant insert on calendar_blocks, audit_log, media_assets,
 grant update on site_sections, admin_accounts, admin_sessions to "qubagarden-admin";
 grant delete on calendar_blocks, admin_sessions to "qubagarden-admin";
 
+-- The bot may add one kind of row here (bot-access.sql); the panel adds any, nobody changes or deletes.
+alter table audit_log enable row level security;
+drop policy if exists admin_reads_history on audit_log;
+create policy admin_reads_history on audit_log for select to "qubagarden-admin" using (true);
+drop policy if exists admin_adds_history on audit_log;
+create policy admin_adds_history on audit_log for insert to "qubagarden-admin" with check (true);
+
 -- The worker and the API own the table, so these rules do not limit them. source = 1 is Manual.
 alter table calendar_blocks enable row level security;
 drop policy if exists admin_reads_all on calendar_blocks;

@@ -14,13 +14,13 @@ namespace QubaGarden.Integration.Tests;
 /// <summary>Telegram botu — real şəbəkəsiz.</summary>
 public sealed class BotTests
 {
-    private const long Owner = 42;
+    internal const long Owner = 42;
 
     private const string Token = "123456:yalniz-test-ucun-bot-acari";
 
     private static readonly Uri PanelLink = new("https://panel.misal.az/e/gizli/");
 
-    private sealed class Messenger : IBotMessenger
+    internal sealed class Messenger : IBotMessenger
     {
         private readonly Queue<IncomingMessage> _incoming = new();
         private long _next;
@@ -89,9 +89,11 @@ public sealed class BotTests
         .AddHttpClient(nameof(IBotMessenger)).ConfigurePrimaryHttpMessageHandler(() => stub).Services
         .BuildServiceProvider();
 
-    private static async Task RunAsync(Messenger messenger, TimeSpan linkLifetime)
+    internal static async Task RunAsync(Messenger messenger, TimeSpan linkLifetime, Action<IServiceCollection>? configure = null)
     {
-        await using var services = new ServiceCollection().BuildServiceProvider();
+        var collection = new ServiceCollection();
+        configure?.Invoke(collection);
+        await using var services = collection.BuildServiceProvider();
         using var worker = new CommandWorker(
             messenger, services.GetRequiredService<IServiceScopeFactory>(),
             new BotOptions(Owner, PanelLink, "yoxdur", linkLifetime), TimeProvider.System, NullLogger<CommandWorker>.Instance);

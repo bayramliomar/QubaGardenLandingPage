@@ -1,0 +1,105 @@
+export type Unit = "floor1" | "floor2" | "wholeHouse";
+export type Channel = "airbnb" | "booking" | "vrbo" | "direct";
+export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video";
+
+export interface Media { id: string; kind: "image" | "video"; url: string }
+export interface Section { key: SectionKey; version: number; media: Media[] }
+export interface PreviousSection { replacedAt: string; media: Media[] }
+export interface Block { start: string; end: string; manual: boolean; channel: Channel | null; from: Unit; note: string | null }
+export interface UnitCalendar { unit: Unit; blocks: Block[] }
+export interface Dates { unit: Unit; start: string; end: string; confirmed?: boolean; note?: string }
+export interface Impact {
+  nights: number;
+  closedUnits: Unit[];
+  alreadyOccupied: boolean;
+  needsExplicitApproval: boolean;
+  closedListings: { channel: Channel; unit: Unit }[];
+}
+export interface HistoryEntry { occurredAt: string; action: string; unit: Unit | null; actor: string; details: string }
+
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+const UNKNOWN_ERROR = "Alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
+const HEADERS = { "X-Admin-Request": "1" };
+
+/** Called when the server no longer accepts the session. */
+let onSignedOut: () => void = () => {};
+export function setSignedOutHandler(handler: () => void) {
+  onSignedOut = handler;
+}
+
+function toError(status: number, body: string): ApiError {
+  let message = UNKNOWN_ERROR;
+  try {
+    message = (JSON.parse(body) as { detail?: string }).detail ?? message;
+  } catch {
+    // Not a ProblemDetails answer.
+  }
+  return new ApiError(status, message);
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/${path}`, {
+      method,
+      headers: body === undefined ? HEADERS : { ...HEADERS, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, UNKNOWN_ERROR);
+  }
+
+  const text = await response.text();
+  if (!response.ok) {
+    if (response.status === 401 && path !== "session") onSignedOut();
+    throw toError(response.status, text);
+  }
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+/** Raw upload; XHR because fetch does not report upload progress. */
+function upload(file: Blob, onProgress: (percent: number) => void): Promise<Media> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", "/api/v1/media");
+    request.setRequestHeader("X-Admin-Request", "1");
+    request.upload.onprogress = event => onProgress(Math.round((event.loaded / event.total) * 100));
+    request.onerror = () => reject(new ApiError(0, UNKNOWN_ERROR));
+    request.onload = () => {
+      if (request.status === 200) {
+        resolve(JSON.parse(request.responseText) as Media);
+        return;
+      }
+      if (request.status === 401) onSignedOut();
+      reject(toError(request.status, request.responseText));
+    };
+    request.send(file);
+  });
+}
+
+export const api = {
+  isSignedIn: () => send<void>("GET", "session"),
+  signIn: (password: string, code: string) => send<void>("POST", "session", { password, code }),
+  signOut: () => send<void>("DELETE", "session"),
+  signOutEverywhere: () => send<void>("DELETE", "sessions"),
+  beginSetup: (token: string) => send<{ secret: string }>("POST", "setup", { token }),
+  completeSetup: (token: string, password: string, code: string) =>
+    send<{ recoveryCodes: string[] }>("POST", "setup/complete", { token, password, code }),
+  content: () => send<Section[]>("GET", "content"),
+  previousContent: (key: SectionKey) => send<PreviousSection[]>("GET", `content/${key}/previous`),
+  saveSection: (key: SectionKey, version: number, mediaIds: string[]) =>
+    send<void>("PUT", `content/${key}`, { version, mediaIds }),
+  upload,
+  calendar: (from: string, to: string) => send<UnitCalendar[]>("GET", `calendar?from=${from}&to=${to}`),
+  preview: (dates: Dates) => send<Impact>("POST", "calendar/preview", dates),
+  close: (dates: Dates) => send<void>("POST", "calendar/close", dates),
+  open: (dates: Dates) => send<void>("POST", "calendar/open", dates),
+  history: () => send<HistoryEntry[]>("GET", "history"),
+};
+
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : UNKNOWN_ERROR);

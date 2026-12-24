@@ -90,4 +90,16 @@ public sealed class DateRangesTests
         DateRanges.OverlapsAny(ranges, R(20, 25)).ShouldBeFalse("toxunan aralıqlar üst-üstə düşmür");
         DateRanges.OverlapsAny(ranges, R(5, 10)).ShouldBeFalse();
     }
+
+    [Fact]
+    public void Subtract_yalniz_ortulmeyen_hisseleri_qaytarir()
+    {
+        static DateOnly Day(int day) => new(2027, 3, day);
+        var range = new DateRange(Day(5), Day(15));
+
+        DateRanges.Subtract(range, []).ShouldBe([range]);
+        DateRanges.Subtract(range, [new DateRange(Day(1), Day(20))]).ShouldBeEmpty();
+        DateRanges.Subtract(range, [new DateRange(Day(1), Day(6)), new DateRange(Day(9), Day(11)), new DateRange(Day(15), Day(18))])
+            .ShouldBe([new DateRange(Day(6), Day(9)), new DateRange(Day(11), Day(15))]);
+    }
 }

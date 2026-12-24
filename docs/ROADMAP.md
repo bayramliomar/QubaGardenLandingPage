@@ -49,6 +49,19 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
 - **Booking-də hər bağlantının öz ixrac linki var.** `vrbo.com` bağlantısı silinsə, onun linkini oxuyanlar (Airbnb, VRBO, sayt, worker) Booking-i görməyə bilər. Əvvəl hamısı yeni bağlantının linkinə keçməli, sonra `vrbo.com` silinməlidir. Yeni link lokal `.env`-də `Pending__Booking__Floor1__ImportUrl` adı ilədir.
 
+### Mərhələ 7 — admin panelin qalan borcları
+
+Panel lokalda işləyir, serverdə **yoxdur** ([ADR-0009](adr/0009-admin-panel.md)). Serverə qoymazdan əvvəl:
+
+- **Airbnb və VRBO mərkəzə keçməlidir.** Yoxsa paneldə bağlanan gün yalnız Booking-də bağlanar, panel isə "Airbnb və VRBO da bağlanacaq" yazır.
+- **Saytın təqvimi hələ birbaşa platformaları oxuyur** — paneldə bağlanan gün `qubagarden.com`-da açıq görünər.
+- **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
+- Fayl yeri: Cloudflare R2 və ya server diski. Server üçün `Media__LocalPath`, `Media__PublicBaseUrl` (API və Admin), `DataProtection__KeysPath`, `Admin__PublicBaseUrl`.
+- `admin.qubagarden.com`: DNS, sertifikat, nginx (yükləmə limiti 300 MB), systemd xidməti, `deploy.sh`-a Admin hissəsi.
+- Admin üçün ayrıca, məhdud baza istifadəçisi.
+- Vercel-də `/api/site` → `https://calendar.qubagarden.com/v1/site`, nginx-də `/v1/` və `/media/`.
+- Girişdə və dəyişiklikdə Telegram xəbəri.
+
 ### O-4 — nə silindi
 
 | Qalıq | Əməliyyat |
@@ -75,9 +88,10 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 | ~~**4**~~ | ~~**iCal import**~~ | ✅ **Tamamlandı** — worker 6 elanı 2 dəqiqədən bir oxuyub bazaya yazır, serverdə işləyir |
 | ~~**5**~~ | ~~**iCal export**~~ | ✅ **Kod hazırdır** — hədəfə görə link, hash-lənmiş token, `calendar.qubagarden.com` |
 | **6** | **Platformaları qoş** | Növbə ilə: Booking → Airbnb → VRBO. Hər keçiddən sonra köhnə birbaşa bağlantı silinir (ADR-0008) |
-| **7** | **Admin panel** | Auth + 2FA + təqvim + əl ilə blok + audit |
-| **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır, `localStorage` konfiqi silinir |
+| **7** | **Admin panel** | 🟠 **Lokalda hazırdır** — giriş, 2FA, karusellər, təqvim, tarixçə. Serverə qoyulmayıb |
+| **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır. `localStorage` konfiqi və şifrəsiz köhnə admin pəncərəsi silindi ✅ |
 | **9** | **Chat** | Sorğu axını, admin təsdiqi ilə |
+| **10** | **Mobil tətbiqlər** | İki ayrı tətbiq: qonaq (`QubaGarden.Api`) və admin (`QubaGarden.Admin`) |
 
 > **6-cı mərhələdə hər platforma ayrıca keçir.** Bizim link qoşulub yoxlanılmadan köhnə bağlantı silinmir.
 

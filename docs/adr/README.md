@@ -24,3 +24,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0006](0006-units-as-domain-enum.md) | Bölmələr cədvəl deyil, domain enum-udur | Accepted |
 | [0007](0007-two-date-columns.md) | Bloklar `daterange` deyil, iki sütunda saxlanılır | Accepted |
 | [0008](0008-hub-only-own-reservations.md) | Hamısı mərkəzə qoşulur, yalnız öz rezervasiyası idxal olunur | Accepted |
+| [0009](0009-admin-panel.md) | Admin panel ayrı prosesdir, API iki yerə bölünür | Accepted |

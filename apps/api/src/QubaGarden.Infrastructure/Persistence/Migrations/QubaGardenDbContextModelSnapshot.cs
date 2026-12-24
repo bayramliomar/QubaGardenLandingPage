@@ -23,6 +23,93 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("QubaGarden.Domain.Admin.AdminAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("FailedAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("failed_attempts");
+
+                    b.Property<long>("LastTotpStep")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_totp_step");
+
+                    b.Property<DateTimeOffset?>("LockedUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_until");
+
+                    b.Property<string>("PasswordHash")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("password_hash");
+
+                    b.Property<string>("PendingTotpSecret")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("pending_totp_secret");
+
+                    b.Property<string>("ProtectedTotpSecret")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("protected_totp_secret");
+
+                    b.PrimitiveCollection<List<string>>("RecoveryCodeHashes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("recovery_code_hashes");
+
+                    b.Property<DateTimeOffset?>("SetupExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("setup_expires_at");
+
+                    b.Property<string>("SetupTokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("setup_token_hash");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("admin_accounts", (string)null);
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Admin.AdminSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("token_hash");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_admin_sessions_token_hash");
+
+                    b.ToTable("admin_sessions", (string)null);
+                });
+
             modelBuilder.Entity("QubaGarden.Domain.Audit.AuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -256,6 +343,467 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                             ExternalId = "5612363",
                             IsActive = true,
                             Unit = 1
+                        });
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Content.MediaAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("location");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("media_assets", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("00000001-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 2,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/videos/cover.mp4",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000002-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 2,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/videos/Winter_1.mp4",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000003-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 2,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/videos/Winter_2.mp4",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000004-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 2,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/videos/waterfall.mp4",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000064-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-0-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000065-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-1-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000066-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-2-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000067-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-3-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000068-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-4-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000069-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-5-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006a-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-6-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006b-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-7-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006c-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-8-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006d-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-9-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006e-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-10-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("0000006f-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-11-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000070-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-12-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000071-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-13-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000073-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-15-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000074-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-16-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000075-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-17-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("00000076-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor1/floor1-18-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000c9-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-1-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000ca-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-2-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000cb-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-3-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000cc-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-4-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000cd-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-5-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000ce-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-6-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000cf-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-7-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d0-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-8-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d1-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-9-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d2-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-10-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d3-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-11-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d4-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-12-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d5-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-13-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d6-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-14-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d7-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-15-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d8-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-16-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000d9-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-17-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000da-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-18-optimized.jpg",
+                            SizeBytes = 0L
+                        },
+                        new
+                        {
+                            Id = new Guid("000000db-0000-7000-8000-000000000000"),
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Kind = 1,
+                            Location = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev/images/floor2/floor2-19-optimized.jpg",
+                            SizeBytes = 0L
+                        });
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Content.SectionRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.PrimitiveCollection<List<Guid>>("MediaIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("media_ids");
+
+                    b.Property<DateTimeOffset>("ReplacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("replaced_at");
+
+                    b.Property<string>("ReplacedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("replaced_by");
+
+                    b.Property<int>("Section")
+                        .HasColumnType("integer")
+                        .HasColumnName("section_key");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Section", "ReplacedAt")
+                        .HasDatabaseName("ix_site_section_revisions_section_at");
+
+                    b.ToTable("site_section_revisions", (string)null);
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Content.SiteSection", b =>
+                {
+                    b.Property<int>("Key")
+                        .HasColumnType("integer")
+                        .HasColumnName("key");
+
+                    b.PrimitiveCollection<List<Guid>>("MediaIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("media_ids");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("site_sections", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Key = 1,
+                            MediaIds = new List<Guid> { new Guid("00000003-0000-7000-8000-000000000000"), new Guid("00000002-0000-7000-8000-000000000000"), new Guid("00000001-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
+                        },
+                        new
+                        {
+                            Key = 2,
+                            MediaIds = new List<Guid> { new Guid("00000004-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
+                        },
+                        new
+                        {
+                            Key = 3,
+                            MediaIds = new List<Guid> { new Guid("00000064-0000-7000-8000-000000000000"), new Guid("00000065-0000-7000-8000-000000000000"), new Guid("00000066-0000-7000-8000-000000000000"), new Guid("00000067-0000-7000-8000-000000000000"), new Guid("00000068-0000-7000-8000-000000000000"), new Guid("00000069-0000-7000-8000-000000000000"), new Guid("0000006a-0000-7000-8000-000000000000"), new Guid("0000006b-0000-7000-8000-000000000000"), new Guid("0000006c-0000-7000-8000-000000000000"), new Guid("0000006d-0000-7000-8000-000000000000"), new Guid("0000006e-0000-7000-8000-000000000000"), new Guid("0000006f-0000-7000-8000-000000000000"), new Guid("00000070-0000-7000-8000-000000000000"), new Guid("00000071-0000-7000-8000-000000000000"), new Guid("00000073-0000-7000-8000-000000000000"), new Guid("00000074-0000-7000-8000-000000000000"), new Guid("00000075-0000-7000-8000-000000000000"), new Guid("00000076-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
+                        },
+                        new
+                        {
+                            Key = 4,
+                            MediaIds = new List<Guid> { new Guid("000000c9-0000-7000-8000-000000000000"), new Guid("000000ca-0000-7000-8000-000000000000"), new Guid("000000cb-0000-7000-8000-000000000000"), new Guid("000000cc-0000-7000-8000-000000000000"), new Guid("000000cd-0000-7000-8000-000000000000"), new Guid("000000ce-0000-7000-8000-000000000000"), new Guid("000000cf-0000-7000-8000-000000000000"), new Guid("000000d0-0000-7000-8000-000000000000"), new Guid("000000d1-0000-7000-8000-000000000000"), new Guid("000000d2-0000-7000-8000-000000000000"), new Guid("000000d3-0000-7000-8000-000000000000"), new Guid("000000d4-0000-7000-8000-000000000000"), new Guid("000000d5-0000-7000-8000-000000000000"), new Guid("000000d6-0000-7000-8000-000000000000"), new Guid("000000d7-0000-7000-8000-000000000000"), new Guid("000000d8-0000-7000-8000-000000000000"), new Guid("000000d9-0000-7000-8000-000000000000"), new Guid("000000da-0000-7000-8000-000000000000"), new Guid("000000db-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
+                        },
+                        new
+                        {
+                            Key = 5,
+                            MediaIds = new List<Guid> { new Guid("00000001-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
+                        },
+                        new
+                        {
+                            Key = 6,
+                            MediaIds = new List<Guid> { new Guid("00000001-0000-7000-8000-000000000000") },
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Version = 1
                         });
                 });
 #pragma warning restore 612, 618

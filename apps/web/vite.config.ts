@@ -80,6 +80,11 @@ function availabilityProxyPlugin(mode: string): Plugin {
   };
 }
 
+/** Local copy of the site content API (apps/api, QubaGarden.Api). Without it the site shows its defaults. */
+const contentProxy = {
+  "/api/site": { target: "http://localhost:5127", rewrite: () => "/v1/site" },
+};
+
 export default defineConfig(({ mode }) => ({
   base: basePath,
   plugins: [
@@ -101,15 +106,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     port,
     strictPort: true,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    proxy: contentProxy,
     fs: {
       strict: true,
     },
   },
   preview: {
     port,
-    host: "0.0.0.0",
-    allowedHosts: true,
+    proxy: contentProxy,
   },
 }));

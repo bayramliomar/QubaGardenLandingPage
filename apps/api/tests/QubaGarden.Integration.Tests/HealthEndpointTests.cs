@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -39,6 +40,20 @@ public sealed class HealthEndpointTests : IClassFixture<ApiFactory>
             .ConfigureAwait(true);
 
         response.StatusCode.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Fact]
+    public async Task Sayt_mezmunu_qurulmayibsa_teqvim_yene_isleyir()
+    {
+        // Canlı serverdə Media ayarı hələ yoxdur; API ona görə dayansa, Booking təqvimsiz qalar.
+        await using var production = _factory.WithWebHostBuilder(host => host.UseEnvironment("Production"));
+        using var client = production.CreateClient();
+
+        using var live = await client.GetAsync(new Uri("/health/live", UriKind.Relative));
+        using var site = await client.GetAsync(new Uri("/v1/site", UriKind.Relative));
+
+        live.StatusCode.ShouldBe(HttpStatusCode.OK);
+        site.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     [Fact]

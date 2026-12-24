@@ -1,0 +1,325 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using OtpNet;
+using QubaGarden.Admin;
+using QubaGarden.Application.Admin;
+using QubaGarden.Domain.Calendar;
+using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Units;
+using QubaGarden.Infrastructure.Persistence;
+using Shouldly;
+
+namespace QubaGarden.Integration.Tests;
+
+/// <summary>Panelin ayrıca test bazası — bir dəfə sıfırdan qurulur.</summary>
+public sealed class AdminDatabase : IAsyncLifetime
+{
+    // Ünvan qəsdən sabitdir: baza silinir, konfiqurasiyadan oxunsaydı real baza silinə bilərdi.
+    internal const string ConnectionString =
+        "Host=localhost;Port=5432;Database=qubagarden_admin_test;Username=qubagarden;Password=localdev";
+
+    public async Task InitializeAsync()
+    {
+        await using var context = new QubaGardenDbContext(new DbContextOptionsBuilder<QubaGardenDbContext>()
+            .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__migrations"))
+            .Options);
+        await context.Database.EnsureDeletedAsync();
+        await context.Database.MigrateAsync();
+    }
+
+    public Task DisposeAsync() => Task.CompletedTask;
+}
+
+/// <summary>Panel real HTTP və real Postgres ilə. <c>docker compose up -d</c> tələb edir.</summary>
+public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifetime
+{
+    private const string Password = "yalniz-test-ucun-sifre";
+
+    private static readonly DateOnly Start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(30);
+
+    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, .. new byte[60]];
+
+    private readonly string _mediaPath = Path.Combine(Path.GetTempPath(), $"qg-media-{Guid.NewGuid():N}");
+
+    private WebApplicationFactory<AdminHost> _factory = null!;
+
+    private HttpClient _client = null!;
+
+    public Task InitializeAsync()
+    {
+        _factory = new WebApplicationFactory<AdminHost>().WithWebHostBuilder(host =>
+        {
+            host.UseSetting("ConnectionStrings:Postgres", AdminDatabase.ConnectionString);
+            host.UseSetting("Media:LocalPath", _mediaPath);
+        });
+
+        _client = CreateClient();
+        return Task.CompletedTask;
+    }
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        if (Directory.Exists(_mediaPath))
+        {
+            Directory.Delete(_mediaPath, recursive: true);
+        }
+    }
+
+    /// <summary>https: cookie <c>Secure</c>-dur.</summary>
+    private HttpClient CreateClient()
+    {
+        var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        client.DefaultRequestHeaders.Add("X-Admin-Request", "1");
+        return client;
+    }
+
+    private static Uri Api(string path) => new($"/api/v1/{path}", UriKind.Relative);
+
+    private async Task<T> UseSetupAsync<T>(Func<AdminSetup, Task<T>> action)
+    {
+        await using var scope = _factory.Services.CreateAsyncScope();
+        return await action(scope.ServiceProvider.GetRequiredService<AdminSetup>());
+    }
+
+    private async Task<HttpStatusCode> PostAsync(string path, object body, HttpClient? client = null)
+    {
+        using var response = await (client ?? _client).PostAsJsonAsync(Api(path), body);
+        return response.StatusCode;
+    }
+
+    private static string CodeOf(string secret, int stepsAhead = 0) =>
+        new Totp(Base32Encoding.ToBytes(secret)).ComputeTotp(DateTime.UtcNow.AddSeconds(30 * stepsAhead));
+
+    /// <summary>Hesabı qurur; Authenticator açarını və ehtiyat kodları qaytarır.</summary>
+    private async Task<(string Secret, string[] Recovery)> SetUpAsync()
+    {
+        var token = await UseSetupAsync(setup => setup.CreateLinkTokenAsync());
+        var secret = (await UseSetupAsync(setup => setup.GetTotpSecretAsync(token)))!;
+        var recovery = await UseSetupAsync(setup => setup.CompleteAsync(token, Password, CodeOf(secret)));
+        return (secret, [.. recovery!]);
+    }
+
+    private async Task SignInAsync()
+    {
+        var (_, recovery) = await SetUpAsync();
+        (await PostAsync("session", new { password = Password, code = recovery[0] })).ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    private async Task<JsonElement> GetJsonAsync(string path) => await _client.GetFromJsonAsync<JsonElement>(Api(path));
+
+    private async Task<JsonElement> SectionAsync(string key) =>
+        (await GetJsonAsync("content")).EnumerateArray().Single(s => s.GetProperty("key").GetString() == key);
+
+    [Theory]
+    [InlineData("GET", "session")]
+    [InlineData("GET", "content")]
+    [InlineData("GET", "content/hero/previous")]
+    [InlineData("PUT", "content/hero")]
+    [InlineData("POST", "media")]
+    [InlineData("GET", "calendar?from=2027-01-01&to=2027-02-01")]
+    [InlineData("POST", "calendar/preview")]
+    [InlineData("POST", "calendar/close")]
+    [InlineData("POST", "calendar/open")]
+    [InlineData("GET", "history")]
+    [InlineData("DELETE", "sessions")]
+    public async Task Girissiz_hec_bir_unvan_acilmir(string method, string path)
+    {
+        using var request = new HttpRequestMessage(new HttpMethod(method), Api(path));
+        if (method is "PUT" or "POST")
+        {
+            request.Content = new StringContent("{}", Encoding.UTF8, "application/json");
+        }
+
+        using var response = await _client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Link_ile_qurulur_authenticator_kodu_ile_girilir()
+    {
+        var token = await UseSetupAsync(setup => setup.CreateLinkTokenAsync());
+
+        using var begin = await _client.PostAsJsonAsync(Api("setup"), new { token });
+        var secret = (await begin.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("secret").GetString()!;
+
+        (await PostAsync("setup/complete", new { token, password = "qisa", code = CodeOf(secret) }))
+            .ShouldBe(HttpStatusCode.BadRequest);
+        (await PostAsync("setup/complete", new { token, password = Password, code = CodeOf(secret) }))
+            .ShouldBe(HttpStatusCode.OK);
+
+        // Link birdəfəlikdir.
+        (await PostAsync("setup", new { token })).ShouldBe(HttpStatusCode.NotFound);
+
+        using var signIn = await _client.PostAsJsonAsync(Api("session"), new { password = Password, code = CodeOf(secret, 1) });
+        signIn.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        var cookie = signIn.Headers.GetValues("Set-Cookie").Single();
+        cookie.ShouldContain("httponly");
+        cookie.ShouldContain("secure");
+        cookie.ShouldContain("samesite=strict");
+
+        using var session = await _client.GetAsync(Api("session"));
+        session.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Sifre_tek_basina_kifayet_deyil_ve_islenmis_kod_ikinci_defe_kecmir()
+    {
+        var (secret, recovery) = await SetUpAsync();
+
+        (await PostAsync("session", new { password = Password, code = "000000" })).ShouldBe(HttpStatusCode.Unauthorized);
+        (await PostAsync("session", new { password = "basqa-bir-sifre", code = recovery[0] })).ShouldBe(HttpStatusCode.Unauthorized);
+
+        var code = CodeOf(secret, 1);
+        (await PostAsync("session", new { password = Password, code })).ShouldBe(HttpStatusCode.NoContent);
+        (await PostAsync("session", new { password = Password, code })).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Bes_sehvden_sonra_duzgun_sifre_de_qebul_edilmir()
+    {
+        var (_, recovery) = await SetUpAsync();
+
+        for (var i = 0; i < 5; i++)
+        {
+            await PostAsync("session", new { password = "sehv", code = "000000" });
+        }
+
+        // IP limiti.
+        (await PostAsync("session", new { password = Password, code = recovery[0] })).ShouldBe(HttpStatusCode.TooManyRequests);
+
+        // Başqa ünvandan gələn də keçmir: hesabın özü bağlıdır.
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var result = await scope.ServiceProvider.GetRequiredService<AdminAccess>().SignInAsync(Password, recovery[0], "test");
+        result.Status.ShouldBe(SignInStatus.Locked);
+    }
+
+    [Fact]
+    public async Task Basliqsiz_deyisiklik_sorgusu_redd_edilir()
+    {
+        await SignInAsync();
+        _client.DefaultRequestHeaders.Remove("X-Admin-Request");
+
+        (await PostAsync("calendar/close", new { unit = "floor1", start = Start, end = Start.AddDays(1) }))
+            .ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task Tecili_baglama_aciq_girisi_de_kesir()
+    {
+        await SignInAsync();
+
+        await UseSetupAsync(async setup =>
+        {
+            await setup.LockAsync();
+            return true;
+        });
+
+        using var response = await _client.GetAsync(Api("content"));
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Yuklenen_sekil_karusele_qoyulur_ve_evvelki_hal_saxlanilir()
+    {
+        await SignInAsync();
+        var before = await SectionAsync("floor1Gallery");
+        before.GetProperty("media").GetArrayLength().ShouldBe(18);
+
+        using var upload = await _client.PostAsync(Api("media"), new ByteArrayContent(Jpeg));
+        var media = await upload.Content.ReadFromJsonAsync<JsonElement>();
+        var id = media.GetProperty("id").GetGuid();
+
+        using var file = await _client.GetAsync(new Uri(media.GetProperty("url").GetString()!, UriKind.Relative));
+        (await file.Content.ReadAsByteArrayAsync()).ShouldBe(Jpeg);
+
+        var version = before.GetProperty("version").GetInt32();
+        using var saved = await _client.PutAsJsonAsync(Api("content/floor1Gallery"), new { version, mediaIds = new[] { id } });
+        saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await SectionAsync("floor1Gallery")).GetProperty("media")[0].GetProperty("id").GetGuid().ShouldBe(id);
+        (await GetJsonAsync("content/floor1Gallery/previous"))[0].GetProperty("media").GetArrayLength().ShouldBe(18);
+
+        // Köhnə pəncərə yeni dəyişikliyin üstünə yaza bilmir.
+        using var stale = await _client.PutAsJsonAsync(Api("content/floor1Gallery"), new { version, mediaIds = new[] { id } });
+        stale.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+    }
+
+    [Theory]
+    [InlineData("<!DOCTYPE html><script>alert(1)</script>")]
+    [InlineData("<svg xmlns='http://www.w3.org/2000/svg'></svg>")]
+    [InlineData("MZ\u0001\u0002\u0003 program program")]
+    [InlineData("qisa")]
+    public async Task Sekil_olmayan_fayl_qebul_edilmir(string content)
+    {
+        await SignInAsync();
+
+        using var body = new ByteArrayContent(Encoding.UTF8.GetBytes(content));
+        body.Headers.ContentType = new("image/jpeg");
+        using var response = await _client.PostAsync(Api("media"), body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        Directory.EnumerateFiles(_mediaPath).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Gun_baglanir_ve_acilir_amma_rezervasiyaya_toxunulmur()
+    {
+        await SignInAsync();
+
+        await using (var scope = _factory.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<QubaGardenDbContext>();
+            context.Blocks.Add(CalendarBlock.CreateImported(
+                UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), Channel.Airbnb, "uid", DateTimeOffset.UtcNow));
+            await context.SaveChangesAsync();
+        }
+
+        var reserved = new { unit = "floor1", start = Start, end = Start.AddDays(2) };
+        var free = new { unit = "floor1", start = Start.AddDays(5), end = Start.AddDays(7) };
+
+        (await PostAsync("calendar/open", reserved)).ShouldBe(HttpStatusCode.Conflict);
+        (await PostAsync("calendar/close", free)).ShouldBe(HttpStatusCode.NoContent);
+
+        var path = $"calendar?from={Start:yyyy-MM-dd}&to={Start.AddDays(20):yyyy-MM-dd}";
+        var calendar = await GetJsonAsync(path);
+        int Count(JsonElement json, string unit) => json.EnumerateArray()
+            .Single(u => u.GetProperty("unit").GetString() == unit).GetProperty("blocks").GetArrayLength();
+
+        Count(calendar, "floor1").ShouldBe(2);
+        Count(calendar, "wholeHouse").ShouldBe(2);
+        Count(calendar, "floor2").ShouldBe(0);
+
+        (await PostAsync("calendar/open", free)).ShouldBe(HttpStatusCode.NoContent);
+        Count(await GetJsonAsync(path), "floor1").ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Sehv_sorgu_400_alir_500_yox()
+    {
+        await SignInAsync();
+
+        (await PostAsync("calendar/close", new { unit = "yoxdur" })).ShouldBe(HttpStatusCode.BadRequest);
+        using var response = await _client.GetAsync(Api("content/yoxdur/previous"));
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Qoruyucu_basliqlar_var()
+    {
+        using var response = await _client.GetAsync(Api("session"));
+
+        response.Headers.GetValues("Content-Security-Policy").Single().ShouldContain("default-src 'self'");
+        response.Headers.GetValues("X-Frame-Options").ShouldBe(["DENY"]);
+        response.Headers.Contains("Server").ShouldBeFalse();
+    }
+}

@@ -1,0 +1,50 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { api, messageOf, type HistoryEntry } from "../api";
+import { formatMoment } from "../dates";
+import { UNIT_NAMES } from "../names";
+import { Notice } from "../ui";
+
+const ACTIONS: Record<string, string> = {
+  "block.created": "Gün bağlandı",
+  "block.removed": "Gün açıldı",
+  "content.updated": "Saytın məzmunu dəyişdi",
+  "media.uploaded": "Fayl yükləndi",
+  "admin.signed_in": "Panelə giriş",
+  "admin.sign_in_failed": "Uğursuz giriş cəhdi",
+  "admin.signed_out": "Paneldən çıxış",
+  "admin.signed_out_everywhere": "Bütün cihazlardan çıxış",
+  "admin.setup_link_created": "Quraşdırma linki yaradıldı",
+  "admin.setup_completed": "Şifrə quruldu",
+  "admin.locked": "Giriş təcili bağlandı",
+  "export_token.issued": "Platforma linki yaradıldı",
+};
+
+export function HistoryPage({ children }: { children: ReactNode }) {
+  const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api.history().then(setEntries, reason => setError(messageOf(reason)));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-2xl">Son 100 hadisə</h1>
+        {children}
+      </div>
+      {error && <Notice tone="error">{error}</Notice>}
+      <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+        {entries?.map((entry, index) => (
+          <li key={`${entry.occurredAt}-${index}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3 text-sm">
+            <time className="w-36 text-soft tabular-nums">{formatMoment(entry.occurredAt)}</time>
+            <span className={`font-medium ${entry.action === "admin.sign_in_failed" ? "text-danger" : ""}`}>{ACTIONS[entry.action] ?? entry.action}</span>
+            <span className="min-w-0 break-words text-soft">
+              {[entry.unit && UNIT_NAMES[entry.unit], entry.details, entry.actor].filter(Boolean).join(" · ")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

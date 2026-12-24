@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Options;
 using QubaGarden.Api;
 using QubaGarden.Application.Export;
 using QubaGarden.Infrastructure;
+using QubaGarden.Infrastructure.Content;
 using QubaGarden.Infrastructure.Persistence;
 using Serilog;
 
@@ -21,6 +24,14 @@ var connectionString = builder.Configuration.GetConnectionString("Postgres")
 
 builder.Services.AddInfrastructure(connectionString);
 builder.Services.AddCalendarExport();
+
+// Serverdə hələ qurulmayıb. Onun ayarı olmasa da platformaların təqvimi işləməlidir.
+var servesSiteContent = builder.Configuration.GetSection(MediaOptions.Section).Exists();
+if (servesSiteContent)
+{
+    builder.Services.AddSiteContent();
+}
+
 builder.Services.AddScoped<BuildChannelFeed>();
 builder.Services.AddScoped<GetExportFeed>();
 
@@ -41,6 +52,18 @@ if (args is [IssueLinkCommand.Name, ..])
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
+
+if (servesSiteContent)
+{
+    // Paneldən yüklənmiş şəkil və videolar.
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        RequestPath = "/media",
+        FileProvider = new PhysicalFileProvider(
+            Directory.CreateDirectory(app.Services.GetRequiredService<IOptions<MediaOptions>>().Value.LocalPath).FullName),
+    });
+    app.MapSiteContent();
+}
 
 // Liveness — proses ayaqdadır. Asılılıqları yoxlamır, yoxsa DB düşəndə
 // orkestrator konteyneri lazımsız yerə yenidən başladar.

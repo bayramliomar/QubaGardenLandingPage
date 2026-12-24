@@ -69,4 +69,30 @@ public static class DateRanges
 
         return ranges.Any(existing => existing.Overlaps(range));
     }
+
+    /// <summary><paramref name="range"/>-in <paramref name="holes"/> ilə örtülməyən hissələri.</summary>
+    public static IReadOnlyList<DateRange> Subtract(DateRange range, IEnumerable<DateRange> holes)
+    {
+        ArgumentNullException.ThrowIfNull(holes);
+
+        var rest = new List<DateRange>();
+        var cursor = range.Start;
+
+        foreach (var hole in Normalize(holes).Where(range.Overlaps))
+        {
+            if (hole.Start > cursor)
+            {
+                rest.Add(new DateRange(cursor, hole.Start));
+            }
+
+            cursor = hole.End;
+        }
+
+        if (cursor < range.End)
+        {
+            rest.Add(new DateRange(cursor, range.End));
+        }
+
+        return rest;
+    }
 }

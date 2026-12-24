@@ -142,6 +142,12 @@ dotnet test                                # bütün testlər (Postgres işləm�
 dotnet ef database update \
   --project src/QubaGarden.Infrastructure  # migration tətbiq et (lokal; ConnectionStrings__Postgres tələb edir)
 
+# admin panel — http://localhost:5200 (əvvəlcə kökdə: pnpm build:admin)
+dotnet run --project src/QubaGarden.Admin
+dotnet run --project src/QubaGarden.Api      # saytın məzmunu, http://localhost:5127
+# şifrə qurmaq üçün birdəfəlik link; "lock" bütün girişləri bağlayır
+dotnet run --project src/QubaGarden.Admin -- setup-link
+
 # sinxronizasiya worker-i — .env-dəki feed-lərlə, yalnız oxuyur
 cd src/QubaGarden.Worker
 DOTNET_ENVIRONMENT=Development node --env-file=../../../../.env \

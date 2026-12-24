@@ -4,8 +4,10 @@ using Microsoft.Extensions.Http.Resilience;
 using Polly;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Infrastructure.Calendar;
+using QubaGarden.Infrastructure.Content;
 using QubaGarden.Infrastructure.Persistence;
 using QubaGarden.Infrastructure.Persistence.Repositories;
+using QubaGarden.Infrastructure.Security;
 
 namespace QubaGarden.Infrastructure;
 
@@ -38,6 +40,36 @@ public static class DependencyInjection
     {
         services.AddSingleton<IIcsWriter, IcsWriter>();
         services.AddScoped<IExportTokenWriter, ExportTokenWriter>();
+
+        return services;
+    }
+
+    /// <summary>Saytın şəkil və videolarını <b>yalnız oxumaq</b> — açıq API üçün.</summary>
+    public static IServiceCollection AddSiteContent(this IServiceCollection services)
+    {
+        services.AddOptions<MediaOptions>()
+            .BindConfiguration(MediaOptions.Section)
+            .Validate(
+                media => media.LocalPath.Length > 0 && media.PublicBaseUrl.EndsWith('/'),
+                "Media:LocalPath və Media:PublicBaseUrl ('/' ilə bitən) təyin edilməlidir.")
+            .ValidateOnStart();
+        services.AddScoped<ISiteContentReader, SiteContentStore>();
+
+        return services;
+    }
+
+    /// <summary>Panelin yazma imkanları — yalnız Admin istifadə edir.</summary>
+    public static IServiceCollection AddAdmin(this IServiceCollection services)
+    {
+        services.AddSiteContent();
+        services.AddScoped<ISiteContentStore, SiteContentStore>();
+        services.AddSingleton<IMediaStorage, LocalMediaStorage>();
+        services.AddScoped<IManualBlockWriter, ManualBlockWriter>();
+        services.AddScoped<IAdminStore, AdminStore>();
+        services.AddScoped<IAuditReader, AdminStore>();
+        services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
+        services.AddSingleton<ISecretTokens, SecretTokens>();
+        services.AddSingleton<ITotp, Totp>();
 
         return services;
     }

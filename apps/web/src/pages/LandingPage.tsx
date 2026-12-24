@@ -2,19 +2,14 @@
 import { motion, useInView } from "framer-motion";
 import {
   MapPin, Phone, Users, BedDouble, Bath, Mountain, Play,
-  Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight, Settings,
+  Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight,
   Tv, Wind, Refrigerator, Microwave, Utensils, Instagram,
   Check, Volume2, VolumeX, Pause,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { type Language, LANG_KEY, translations, type AdminTranslation } from "@/i18n";
-import {
-  loadMedia, saveMedia, resetMedia, getYouTubeId, tryAlternateImageFormat,
-  FLOOR1_KEYS, FLOOR2_KEYS, OUTDOOR_KEYS,
-  WATERFALL_VIDEO_PATH, WINTER_2_VIDEO_PATH, WINTER_1_VIDEO_PATH,
-  type MediaStore, type MediaSlot, defaultMedia,
-} from "@/media";
+import { type Language, LANG_KEY, translations } from "@/i18n";
+import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { fetchBusyDates, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
@@ -34,11 +29,14 @@ function useLang() {
   return { lang, setLang, t: translations[lang] };
 }
 
-function useMedia() {
-  const [media, setMediaState] = useState<MediaStore>(loadMedia);
-  const update = useCallback((s: MediaStore) => { saveMedia(s); setMediaState({ ...s }); }, []);
-  const reset = useCallback(() => { resetMedia(); setMediaState({ ...defaultMedia }); }, []);
-  return { media, update, reset };
+function useSiteContent() {
+  const [content, setContent] = useState(loadCachedContent);
+  useEffect(() => {
+    let current = true;
+    void fetchContent().then(fresh => { if (current && fresh) setContent(fresh); });
+    return () => { current = false; };
+  }, []);
+  return content;
 }
 
 function useScrolled(threshold = 60) {
@@ -166,11 +164,6 @@ function VideoEmbed({ url, autoPlay = false, muted = true, controls = false, cla
   url: string; autoPlay?: boolean; muted?: boolean; controls?: boolean; className?: string;
 }) {
   if (!url) return null;
-  const ytId = getYouTubeId(url);
-  if (ytId) {
-    const p = new URLSearchParams({ autoplay: autoPlay ? '1' : '0', mute: muted ? '1' : '0', loop: controls ? '0' : '1', playlist: ytId, controls: controls ? '1' : '0', modestbranding: '1', rel: '0' });
-    return <iframe src={`https://www.youtube.com/embed/${ytId}?${p}`} className={className} allow="autoplay; encrypted-media" allowFullScreen title="video" />;
-  }
   return <video src={url} autoPlay={autoPlay} muted={muted} controls={controls} loop={!controls} playsInline preload="none" className={className} />;
 }
 
@@ -235,7 +228,6 @@ function VideoSlot({ url, label, poster }: { url: string; label: string; poster?
             <Play className="w-5 h-5 text-white ml-1" />
           </div>
           <span className="text-white text-sm font-medium">{label}</span>
-          {!url && <span className="text-white/50 text-xs text-center px-4">Admin panelindÉ™n video URL É™lavÉ™ edin</span>}
         </div>
       </div>
       {open && url && (
@@ -283,139 +275,11 @@ function FloorAmenityIcon({ text }: { text: string }) {
   return <Mountain className="w-4 h-4 text-secondary" />;
 }
 
-/* â”€â”€â”€ file upload helper â”€â”€â”€ */
-function FileUploadBtn({ onFile, uploadBtn, uploadWarning }: {
-  onFile: (dataUrl: string) => void; uploadBtn: string; uploadWarning: string;
-}) {
-  const ref = useRef<HTMLInputElement>(null);
-  const [warn, setWarn] = useState('');
-  const handle = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) { setWarn(uploadWarning); return; }
-    setWarn('');
-    const reader = new FileReader();
-    reader.onload = ev => { if (ev.target?.result) onFile(ev.target.result as string); };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-  return (
-    <div className="flex flex-col gap-1">
-      <input ref={ref} type="file" accept="image/*" onChange={handle} className="hidden" />
-      <button type="button" onClick={() => ref.current?.click()}
-        className="text-xs px-2 py-1 rounded border border-border text-muted-foreground hover:text-foreground hover:border-primary transition-colors whitespace-nowrap">
-        {uploadBtn}
-      </button>
-      {warn && <p className="text-xs text-amber-600">{warn}</p>}
-    </div>
-  );
-}
-
-/* â”€â”€â”€ admin panel â”€â”€â”€ */
-function AdminPanel({ media, onUpdate, onReset, onClose, adminT }: {
-  media: MediaStore; onUpdate: (s: MediaStore) => void;
-  onReset: () => void;
-  onClose: () => void; adminT: AdminTranslation;
-}) {
-  const [draft, setDraft] = useState<MediaStore>({ ...media });
-  const [tab, setTab] = useState<'images' | 'videos'>('images');
-  const setSlot = (key: MediaSlot, val: string) => setDraft(d => ({ ...d, [key]: val }));
-
-  function ImgRow({ label, slotKey }: { label: string; slotKey: MediaSlot }) {
-    return (
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-xl overflow-hidden bg-muted flex-shrink-0 border border-border">
-          {draft[slotKey] && <img src={draft[slotKey]} alt="" decoding="async" className="w-full h-full object-cover" onError={tryAlternateImageFormat} />}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-xs text-muted-foreground mb-1">{label}</div>
-          <div className="flex gap-2 items-start">
-            <input type="url" value={draft[slotKey]} onChange={e => setSlot(slotKey, e.target.value)}
-              placeholder={adminT.urlPlaceholder}
-              className="flex-1 min-w-0 text-sm border border-border rounded-lg px-3 py-1.5 bg-background focus:outline-none focus:ring-1 focus:ring-primary" />
-            <FileUploadBtn onFile={v => setSlot(slotKey, v)} uploadBtn={adminT.uploadBtn} uploadWarning={adminT.uploadWarning} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" data-testid="admin-panel">
-      <div className="bg-card border border-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl">
-        <div className="flex items-center justify-between p-5 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-primary" />
-            <h2 className="font-serif text-xl">{adminT.title}</h2>
-          </div>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors" data-testid="admin-close"><X className="w-5 h-5" /></button>
-        </div>
-        <div className="flex border-b border-border px-5">
-          {(['images','videos'] as const).map(t2 => (
-            <button key={t2} onClick={() => setTab(t2)}
-              className={`py-3 px-4 text-sm font-medium border-b-2 transition-colors ${tab === t2 ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
-              data-testid={`admin-tab-${t2}`}>
-              {t2 === 'images'
-                ? `${adminT.images} (${1 + FLOOR1_KEYS.length + FLOOR2_KEYS.length + OUTDOOR_KEYS.length})`
-                : `${adminT.videos} (2)`}
-            </button>
-          ))}
-        </div>
-        <div className="overflow-y-auto flex-1 p-5 space-y-6">
-          {tab === 'images' && (
-            <>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{adminT.heroImage}</p>
-                <ImgRow label="Hero" slotKey="hero" />
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{adminT.floor1Images}</p>
-                <div className="space-y-3">{FLOOR1_KEYS.map((k,i) => <ImgRow key={k} label={`${i+1}`} slotKey={k} />)}</div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{adminT.floor2Images}</p>
-                <div className="space-y-3">{FLOOR2_KEYS.map((k,i) => <ImgRow key={k} label={`${i+1}`} slotKey={k} />)}</div>
-              </div>
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{adminT.galleryImages}</p>
-                <div className="space-y-3">{OUTDOOR_KEYS.map((k,i) => <ImgRow key={k} label={`${i+1}`} slotKey={k} />)}</div>
-              </div>
-            </>
-          )}
-          {tab === 'videos' && (
-            <div className="space-y-6">
-              {(['video_hero','video_tour'] as MediaSlot[]).map((k, i) => (
-                <div key={k}>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1">{i === 0 ? adminT.heroVideo : adminT.floorVideo}</p>
-                  <p className="text-xs text-muted-foreground mb-3">{adminT.videoPlaceholder}</p>
-                  <input type="url" value={draft[k]} onChange={e => setSlot(k, e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full text-sm border border-border rounded-lg px-3 py-2 bg-background focus:outline-none focus:ring-1 focus:ring-primary"
-                    data-testid={`admin-input-${k}`} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="p-5 border-t border-border flex items-center justify-between gap-3">
-          <button onClick={() => { onReset(); setDraft({ ...defaultMedia }); }}
-            className="text-sm text-muted-foreground hover:text-destructive transition-colors" data-testid="admin-reset">{adminT.reset}</button>
-          <div className="flex gap-3">
-            <Button variant="outline" onClick={onClose} data-testid="admin-cancel">{adminT.close}</Button>
-            <Button onClick={() => { onUpdate(draft); onClose(); }} data-testid="admin-save">{adminT.save}</Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LANDING PAGE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 export default function LandingPage() {
   const { lang, setLang, t } = useLang();
-  const { media, update, reset } = useMedia();
+  const content = useSiteContent();
   const scrolled = useScrolled(80);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [blockedDatesByFloor, setBlockedDatesByFloor] = useState<Record<FloorId, Set<string>>>({
     floor1: new Set(),
     floor2: new Set(),
@@ -441,11 +305,7 @@ export default function LandingPage() {
   const [aboutSoundOn, setAboutSoundOn] = useState(false);
   const [aboutNear, setAboutNear] = useState(false);
 
-  const heroSlides = [
-    { id: 'winter-2', url: WINTER_2_VIDEO_PATH },
-    { id: 'winter-1', url: WINTER_1_VIDEO_PATH },
-    { id: 'cover', url: media.video_hero },
-  ].filter(slide => slide.url);
+  const heroSlides = content.hero;
   const activeHeroSlide = heroSlides[heroIndex % heroSlides.length];
   const heroShouldPlay = heroVisible && pageVisible && heroPlaying && (!reducedMotion || heroManualPlay);
   const sliderLabels = {
@@ -501,17 +361,6 @@ export default function LandingPage() {
   const [checkout, setCheckout] = useState('');
   const [guests, setGuests] = useState('2');
   const [bookingNote, setBookingNote] = useState('');
-
-  /* footer triple-click â†’ admin */
-  const footerClicks = useRef(0);
-  const footerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const handleFooterClick = () => {
-    footerClicks.current++;
-    if (footerTimer.current) clearTimeout(footerTimer.current);
-    if (footerClicks.current >= 3) { footerClicks.current = 0; setAdminOpen(true); return; }
-    footerTimer.current = setTimeout(() => { footerClicks.current = 0; }, 2000);
-  };
-  useEffect(() => () => { if (footerTimer.current) clearTimeout(footerTimer.current); }, []);
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -622,10 +471,10 @@ export default function LandingPage() {
     return `${WHATSAPP_BASE}?text=${encodeURIComponent(lines.join("\n"))}`;
   };
 
-  /* media helpers */
-  const floor1Imgs = FLOOR1_KEYS.map(k => media[k]);
-  const floor2Imgs = FLOOR2_KEYS.map(k => media[k]);
-  const outdoorImgs = OUTDOOR_KEYS.map(k => media[k]);
+  const floor1Imgs = content.floor1Gallery.map(image => image.url);
+  const floor2Imgs = content.floor2Gallery.map(image => image.url);
+  const floor1Video = content.floor1Video[0]?.url;
+  const floor2Video = content.floor2Video[0]?.url;
 
   const currentBlockedDates = blockedDatesByFloor[selectedFloor];
   const monthCells = buildMonthCells(visibleMonth);
@@ -720,14 +569,15 @@ export default function LandingPage() {
           if (distance !== undefined && Math.abs(distance) > 60) selectHeroSlide(heroIndex + (distance < 0 ? 1 : -1));
         }}>
         <div className="absolute inset-0 z-0">
-          <img src={media.hero} alt="" fetchPriority="high" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover" />
-          {heroShouldPlay && activeHeroSlide && (getYouTubeId(activeHeroSlide.url)
-            ? <iframe key={activeHeroSlide.id} title="Hero video" aria-hidden="true" tabIndex={-1}
-                src={`https://www.youtube.com/embed/${getYouTubeId(activeHeroSlide.url)}?autoplay=1&mute=${heroMuted ? '1' : '0'}&loop=1&playlist=${getYouTubeId(activeHeroSlide.url)}&controls=0&playsinline=1`}
-                allow="autoplay; encrypted-media" className="absolute inset-0 w-full h-full pointer-events-none" />
-            : <video key={activeHeroSlide.id} ref={heroVideoRef} src={activeHeroSlide.url} poster={media.hero}
-                autoPlay muted={heroMuted} loop playsInline preload="none" aria-hidden="true"
-                onError={() => setHeroPlaying(false)} className="absolute inset-0 w-full h-full object-cover" />)}
+          <img src={BACKDROP_URL} alt="" fetchPriority="high" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover" />
+          {activeHeroSlide.kind === 'image' && (
+            <img key={activeHeroSlide.url} src={activeHeroSlide.url} alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+          )}
+          {activeHeroSlide.kind === 'video' && heroShouldPlay && (
+            <video key={activeHeroSlide.url} ref={heroVideoRef} src={activeHeroSlide.url} poster={BACKDROP_URL}
+              autoPlay muted={heroMuted} loop playsInline preload="none" aria-hidden="true"
+              onError={() => setHeroPlaying(false)} className="absolute inset-0 w-full h-full object-cover" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/30 to-black/65" />
         </div>
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto">
@@ -761,7 +611,7 @@ export default function LandingPage() {
           <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous" className="p-1.5 hover:text-secondary"><ChevronLeft className="h-5 w-5" /></button>
           <div className="flex items-center gap-2">
             {heroSlides.map((slide, index) => (
-              <button key={slide.id} type="button" onClick={() => selectHeroSlide(index)}
+              <button key={slide.url} type="button" onClick={() => selectHeroSlide(index)}
                 aria-label={`${sliderLabels.slide} ${index + 1}`} aria-current={index === heroIndex ? 'true' : undefined}
                 data-testid={`hero-video-slide-${index}`} className={`h-2.5 w-2.5 rounded-full transition-colors ${index === heroIndex ? 'bg-white' : 'bg-white/40 hover:bg-white/70'}`} />
             ))}
@@ -986,8 +836,8 @@ export default function LandingPage() {
       <section id="about" ref={aboutSectionRef} className="scroll-mt-20 relative min-h-[100svh] py-16 sm:py-24 overflow-hidden">
         <video
           ref={aboutVideoRef}
-          src={aboutNear && (!reducedMotion || aboutSoundOn) ? WATERFALL_VIDEO_PATH : undefined}
-          poster={media[OUTDOOR_KEYS[0]]}
+          src={aboutNear && (!reducedMotion || aboutSoundOn) ? content.about[0]?.url : undefined}
+          poster={BACKDROP_URL}
           autoPlay={aboutNear && pageVisible && !reducedMotion}
           muted={!aboutSoundOn}
           loop
@@ -1064,9 +914,11 @@ export default function LandingPage() {
                     </div>
                   ))}
                 </div>
-                <div className="pt-4 border-t border-border">
-                  <VideoSlot url={media.video_hero} label={t.floors.floor1.videoLabel} poster={floor1Imgs[0]} />
-                </div>
+                {floor1Video && (
+                  <div className="pt-4 border-t border-border">
+                    <VideoSlot url={floor1Video} label={t.floors.floor1.videoLabel} poster={floor1Imgs[0]} />
+                  </div>
+                )}
               </Reveal>
               <Reveal className="order-1 md:order-2">
                 <FloorCarousel images={floor1Imgs} testId="carousel-floor-1" />
@@ -1092,9 +944,11 @@ export default function LandingPage() {
                     </div>
                   ))}
                 </div>
-                <div className="pt-4 border-t border-border">
-                  <VideoSlot url={media.video_tour} label={t.floors.floor2.videoLabel} poster={floor2Imgs[0]} />
-                </div>
+                {floor2Video && (
+                  <div className="pt-4 border-t border-border">
+                    <VideoSlot url={floor2Video} label={t.floors.floor2.videoLabel} poster={floor2Imgs[0]} />
+                  </div>
+                )}
               </Reveal>
             </div>
           </div>
@@ -1208,10 +1062,7 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="grid gap-8 sm:grid-cols-3 mb-10">
             <div>
-              <button onClick={handleFooterClick} data-testid="footer-sitename"
-                className="font-serif text-2xl text-white mb-3 block bg-transparent border-none cursor-pointer hover:text-secondary transition-colors select-none">
-                {t.siteName}
-              </button>
+              <p className="font-serif text-2xl text-white mb-3" data-testid="footer-sitename">{t.siteName}</p>
               <p className="text-sm leading-relaxed">{t.footer.address}</p>
             </div>
             <div className="space-y-3">
@@ -1248,18 +1099,6 @@ export default function LandingPage() {
         data-testid="mobile-whatsapp">
         <svg viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
       </a>
-
-
-      {/* â”€â”€ Admin Panel â”€â”€ */}
-      {adminOpen && (
-        <AdminPanel
-          media={media}
-          onUpdate={update}
-          onReset={reset}
-          onClose={() => setAdminOpen(false)}
-          adminT={t.admin as AdminTranslation}
-        />
-      )}
     </div>
   );
 }

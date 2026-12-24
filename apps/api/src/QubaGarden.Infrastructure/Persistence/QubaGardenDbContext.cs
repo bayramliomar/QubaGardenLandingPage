@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using QubaGarden.Domain.Admin;
 using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Content;
 
 namespace QubaGarden.Infrastructure.Persistence;
 
@@ -14,6 +16,16 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
     public DbSet<ChannelListing> Listings => Set<ChannelListing>();
 
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
+
+    public DbSet<MediaAsset> Media => Set<MediaAsset>();
+
+    public DbSet<SiteSection> SiteSections => Set<SiteSection>();
+
+    public DbSet<SectionRevision> SectionRevisions => Set<SectionRevision>();
+
+    public DbSet<AdminAccount> AdminAccounts => Set<AdminAccount>();
+
+    public DbSet<AdminSession> AdminSessions => Set<AdminSession>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

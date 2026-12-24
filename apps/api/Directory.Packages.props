@@ -33,6 +33,14 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Admin">
+    <PackageVersion Include="FluentValidation" Version="12.1.1" />
+    <!-- .NET-də Argon2id yoxdur; SECURITY.md §4 onu tələb edir. -->
+    <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.16" />
+    <PackageVersion Include="Otp.NET" Version="1.4.1" />
+  </ItemGroup>
+
   <ItemGroup Label="Test">
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageVersion Include="xunit" Version="2.9.3" />
@@ -46,7 +54,6 @@
   </ItemGroup>
 
   <!-- Sonrakı mərhələlərdə (ROADMAP.md):
-       Mərhələ 7 — FluentValidation, ASP.NET Core Identity
        İnteqrasiya testləri — Testcontainers.PostgreSql (Docker tələb edir) -->
 
 </Project>

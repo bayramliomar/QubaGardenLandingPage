@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/QubaGarden.Admin/QubaGarden.Admin.csproj" />
     <Project Path="src/QubaGarden.Api/QubaGarden.Api.csproj" />
     <Project Path="src/QubaGarden.Application/QubaGarden.Application.csproj" />
     <Project Path="src/QubaGarden.Domain/QubaGarden.Domain.csproj" />

@@ -38,7 +38,7 @@ Admin paneldə bir tarix bloklananda bütün platformalarda bağlanmalı; blok g
 | Backend | **.NET 10 (LTS)** · C# 14 · ASP.NET Core Minimal API |
 | ORM / DB | EF Core 10 · Npgsql · **PostgreSQL 17** |
 | Validation | FluentValidation |
-| Auth | ASP.NET Core Identity · Argon2id · TOTP 2FA |
+| Auth | Argon2id · TOTP 2FA · serverdə saxlanılan giriş ([ADR-0009](adr/0009-admin-panel.md)) |
 | Logging | Serilog (structured) |
 | Resilience | Microsoft.Extensions.Http.Resilience (Polly) |
 | iCal | Ical.Net |
@@ -155,7 +155,7 @@ Home-Showcase/
 
 | Qayda |
 |---|
-| Hər işlək tətbiq `apps/` altında — `web`, `api`, gələcəkdə `admin` |
+| Hər işlək tətbiq `apps/` altında — `web`, `admin`, `api` |
 | `packages/` yalnız ilk **həqiqi** paylaşılan paket yaranda əlavə olunur — boş skelet qovluq yaradılmır |
 | .NET öz konvensiyasını saxlayır: `src/` + `tests/` + `.slnx` solution kökündə |
 | Sənədlər `docs/` altında; istisna `CLAUDE.md` və `README.md` — alətlər onları root-da axtarır |
@@ -283,11 +283,12 @@ Bu müddətdə nəzəri ikiqat rezervasiya riski qalır. Ani sinxronizasiya yaln
 
 ## 8. Admin panel
 
-Giriş: `/admin` · cookie session · Argon2id · **TOTP 2FA məcburi** · lockout · rate limit → [SECURITY.md](SECURITY.md)
+Ayrı proses: `QubaGarden.Admin` + `apps/admin` ([ADR-0009](adr/0009-admin-panel.md)) · cookie session · Argon2id · **TOTP 2FA məcburi** · lockout · rate limit → [SECURITY.md](SECURITY.md)
 
 | Funksiya | Təsvir |
 |---|---|
-| Təqvim | Üç bölmə yan-yana, mənbəyə görə rəngli |
+| Şəkil və video | Yuxarı karusel, mərtəbələrin karuseli və videosu; əvvəlki hala qaytarma |
+| Təqvim | Bölmə seçilir, günlər mənbəyə görə rəngli |
 | Blok əlavə et | Bölmə + aralıq + qeyd, **təsir önizləməsi ilə** |
 | Blok sil | Yalnız `Manual`; platforma blokları yalnız platformada silinir |
 | Sinxronizasiya statusu | Hər feed: son uğur, son xəta, element sayı |

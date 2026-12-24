@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+  --color-paper: #f8f6f2;
+  --color-ink: #2b2b2b;
+  --color-soft: #6d6a64;
+  --color-line: #e5e0d8;
+  --color-forest: #2e4a3a;
+  --color-gold: #8a6a37;
+  --color-danger: #a8322a;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}

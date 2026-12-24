@@ -1,0 +1,42 @@
+using Microsoft.Extensions.Options;
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Domain.Content;
+using QubaGarden.Infrastructure.Content;
+
+namespace QubaGarden.Api;
+
+/// <summary><c>GET /v1/site</c> — saytın və qonaq tətbiqinin göstərdiyi şəkil və videolar.</summary>
+/// <remarks>
+/// Açıqdır və yalnız oxuyur. Ünvan versiyalıdır: telefondakı köhnə tətbiq yenilənməyə bilər,
+/// ona görə cavabdakı sahələr silinmir və adı dəyişmir.
+/// </remarks>
+internal static class SiteContentEndpoint
+{
+    public static void MapSiteContent(this IEndpointRouteBuilder app) => app.MapGet("/v1/site", HandleAsync);
+
+    private static async Task<IResult> HandleAsync(
+        ISiteContentReader reader, IOptions<MediaOptions> media, HttpResponse response, CancellationToken cancellationToken)
+    {
+        var sections = await reader.GetSectionsAsync(cancellationToken).ConfigureAwait(false);
+
+        response.Headers.CacheControl = "public, max-age=60";
+        return Results.Ok(sections.ToDictionary(
+            section => Name(section.Key),
+            section => section.Media.Select(asset => new
+            {
+                Kind = asset.Kind == MediaKind.Video ? "video" : "image",
+                Url = media.Value.UrlOf(asset),
+            })));
+    }
+
+    private static string Name(SectionKey key) => key switch
+    {
+        SectionKey.Hero => "hero",
+        SectionKey.About => "about",
+        SectionKey.Floor1Gallery => "floor1Gallery",
+        SectionKey.Floor2Gallery => "floor2Gallery",
+        SectionKey.Floor1Video => "floor1Video",
+        SectionKey.Floor2Video => "floor2Video",
+        _ => throw new ArgumentOutOfRangeException(nameof(key)),
+    };
+}

@@ -1,0 +1,197 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { api, messageOf, type Block, type Dates, type Impact, type Unit, type UnitCalendar } from "../api";
+import { addDays, formatDay, MONTHS, monthCells, nightsBetween, toKey, today, WEEKDAYS } from "../dates";
+import { CHANNEL_NAMES, UNIT_NAMES } from "../names";
+import { Button, Dialog, Field, Notice } from "../ui";
+
+const UNITS: Unit[] = ["floor1", "floor2", "wholeHouse"];
+
+const LEGEND = [
+  { id: "manual", label: "Siz bağlamısınız", color: "bg-forest text-white" },
+  { id: "airbnb", label: "Airbnb", color: "bg-[#c13550] text-white" },
+  { id: "booking", label: "Booking.com", color: "bg-[#1d4f9e] text-white" },
+  { id: "vrbo", label: "VRBO", color: "bg-[#6a3d9a] text-white" },
+] as const;
+
+const colorOf = (block: Block) => LEGEND.find(item => item.id === (block.manual ? "manual" : block.channel))?.color ?? "bg-ink text-white";
+const sourceOf = (block: Block) => (block.manual ? "Siz" : CHANNEL_NAMES[block.channel ?? "direct"]);
+
+interface Selection { start: string; last: string }
+
+export function CalendarPage() {
+  const [unit, setUnit] = useState<Unit>("floor1");
+  const [month, setMonth] = useState(() => { const [y, m] = today().split("-").map(Number); return { year: y, index: m - 1 }; });
+  const [calendars, setCalendars] = useState<UnitCalendar[] | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [action, setAction] = useState<"close" | "open" | null>(null);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+
+  const from = toKey(month.year, month.index, 1);
+  const to = toKey(month.year, month.index + 1, 1);
+
+  const load = useCallback(async () => {
+    try {
+      setCalendars(await api.calendar(from, to));
+      setError("");
+    } catch (reason) {
+      // Old days must not stay on screen as if they were current.
+      setCalendars(null);
+      setError(messageOf(reason));
+    }
+  }, [from, to]);
+  useEffect(() => { void load(); }, [load]);
+
+  const blocksByDay = useMemo(() => {
+    const days = new Map<string, Block[]>();
+    for (const block of calendars?.find(calendar => calendar.unit === unit)?.blocks ?? []) {
+      for (let day = block.start < from ? from : block.start; day < block.end && day < to; day = addDays(day, 1)) {
+        days.set(day, [...(days.get(day) ?? []), block]);
+      }
+    }
+    return days;
+  }, [calendars, unit, from, to]);
+
+  const pick = (day: string) => {
+    setDone("");
+    setSelection(current =>
+      current && current.start === current.last && day > current.start ? { start: current.start, last: day } : { start: day, last: day });
+  };
+  const shift = (by: number) => {
+    setCalendars(null);
+    setMonth(({ year, index }) => ({ year: year + Math.floor((index + by) / 12), index: (index + by + 12) % 12 }));
+  };
+
+  const dates: Dates | null = selection && { unit, start: selection.start, end: addDays(selection.last, 1) };
+  const firstBlocks = selection && selection.start === selection.last ? blocksByDay.get(selection.start) : undefined;
+
+  return (
+    <div className="space-y-5">
+      <h1 className="font-serif text-2xl">Təqvim</h1>
+      <div role="group" aria-label="Bölmə" className="grid grid-cols-3 rounded-xl border border-line bg-white p-1">
+        {UNITS.map(id => (
+          <button key={id} type="button" aria-pressed={unit === id} onClick={() => { setUnit(id); setSelection(null); setDone(""); }}
+            className={`min-h-11 rounded-lg px-1 text-sm font-medium ${unit === id ? "bg-forest text-white" : "text-soft hover:text-ink"}`}>
+            {UNIT_NAMES[id]}
+          </button>
+        ))}
+      </div>
+
+      {error && <Notice tone="error">{error}</Notice>}
+      {done && <Notice tone="success">{done}</Notice>}
+
+      <section className="rounded-2xl border border-line bg-white p-3 sm:p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <button type="button" aria-label="Əvvəlki ay" onClick={() => shift(-1)} disabled={from <= today()} className="flex size-11 items-center justify-center disabled:opacity-25"><ChevronLeft /></button>
+          <h2 className="text-lg font-semibold">{MONTHS[month.index]} {month.year}</h2>
+          <button type="button" aria-label="Növbəti ay" onClick={() => shift(1)} className="flex size-11 items-center justify-center"><ChevronRight /></button>
+        </div>
+        <div className="mb-1 grid grid-cols-7 gap-1 text-center text-xs text-soft">{WEEKDAYS.map(day => <span key={day}>{day}</span>)}</div>
+        <div className={`grid grid-cols-7 gap-1 ${calendars ? "" : "opacity-40"}`}>
+          {monthCells(month.year, month.index).map((day, index) => {
+            if (!day) return <span key={`empty-${index}`} />;
+            const blocks = blocksByDay.get(day);
+            const selected = selection && day >= selection.start && day <= selection.last;
+            const status = blocks ? `bağlı, ${blocks.map(sourceOf).join(", ")}` : "boş";
+            return (
+              <button key={day} type="button" disabled={!calendars || day < today()} onClick={() => pick(day)}
+                aria-pressed={Boolean(selected)} aria-label={`${formatDay(day)}, ${status}`}
+                className={`flex h-14 flex-col items-center justify-center rounded-lg text-sm disabled:opacity-35 sm:h-16 ${blocks ? colorOf(blocks[0]) : "bg-paper hover:bg-line"} ${selected ? "ring-3 ring-gold ring-offset-1" : ""}`}>
+                <span className="font-medium">{Number(day.slice(8))}</span>
+                {blocks && <span className="hidden text-[11px] sm:block">{sourceOf(blocks[0])}</span>}
+              </button>
+            );
+          })}
+        </div>
+        <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-soft">
+          {LEGEND.map(item => <li key={item.id} className="flex items-center gap-2"><span className={`size-3 rounded ${item.color}`} aria-hidden />{item.label}</li>)}
+        </ul>
+      </section>
+
+      {!selection && <p className="text-sm text-soft">Günə basın. Bir neçə gün üçün əvvəl ilk günə, sonra son günə basın.</p>}
+      {selection && dates && (
+        <section aria-label="Seçilmiş günlər" className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-gold/40 bg-white p-4 shadow-lg">
+          <div className="mr-auto text-sm">
+            <p className="font-semibold">{selection.start === selection.last ? formatDay(selection.start) : `${formatDay(selection.start)} – ${formatDay(selection.last)}`}</p>
+            <p className="text-soft">{UNIT_NAMES[unit]} · {nightsBetween(dates.start, dates.end)} gecə</p>
+            {firstBlocks?.map((block, index) => (
+              <p key={index} className="text-soft">{sourceOf(block)}{block.from !== unit && ` (${UNIT_NAMES[block.from]})`}{block.note && ` — ${block.note}`}</p>
+            ))}
+          </div>
+          <Button onClick={() => setAction("open")}>Aç</Button>
+          <Button tone="primary" onClick={() => setAction("close")}>Bağla</Button>
+        </section>
+      )}
+
+      {action && dates && (
+        <ConfirmDialog action={action} dates={dates} onClose={() => setAction(null)}
+          onDone={async text => { setAction(null); setSelection(null); setDone(text); await load(); }} />
+      )}
+    </div>
+  );
+}
+
+function ConfirmDialog({ action, dates, onClose, onDone }: {
+  action: "close" | "open"; dates: Dates; onClose: () => void; onDone: (message: string) => Promise<void>;
+}) {
+  const [impact, setImpact] = useState<Impact | null>(null);
+  const [note, setNote] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const closing = action === "close";
+
+  useEffect(() => {
+    api.preview(dates).then(setImpact, reason => setError(messageOf(reason)));
+    // The dialog is mounted anew for every selection.
+  }, []);
+
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await api[action]({ ...dates, confirmed, note: note.trim() || undefined });
+      await onDone(closing ? "Günlər bağlandı." : "Sizin qoyduğunuz bağlama götürüldü. Platforma rezervasiyası olan günlər bağlı qalır.");
+    } catch (reason) {
+      setError(messageOf(reason));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Dialog title={closing ? "Günləri bağlayırsınız" : "Günləri açırsınız"} onClose={onClose}>
+      <div className="space-y-4">
+        <p>
+          <strong>{UNIT_NAMES[dates.unit]}</strong>: gəliş {formatDay(dates.start)}, çıxış {formatDay(dates.end)} ({nightsBetween(dates.start, dates.end)} gecə)
+        </p>
+        {impact && closing && (
+          <div className="rounded-lg bg-paper p-3 text-sm">
+            <p className="mb-1 font-medium">Bunlar da bağlanacaq:</p>
+            <ul className="list-inside list-disc">
+              {impact.closedListings.map(listing => <li key={`${listing.channel}-${listing.unit}`}>{CHANNEL_NAMES[listing.channel]} — {UNIT_NAMES[listing.unit]}</li>)}
+            </ul>
+          </div>
+        )}
+        {impact?.alreadyOccupied && closing && <Notice tone="info">Bu günlərin bir hissəsi artıq bağlıdır.</Notice>}
+        {closing
+          ? <Field label="Qeyd (istəsəniz)" maxLength={500} value={note} onChange={event => setNote(event.target.value)} />
+          : <p className="text-sm text-soft">Yalnız paneldən bağladığınız günlər açılır. Airbnb, Booking.com və VRBO rezervasiyalarına toxunulmur.</p>}
+        {impact?.needsExplicitApproval && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="size-5" />
+            {impact.nights} gecənin hamısını {closing ? "bağlamağa" : "açmağa"} əminəm
+          </label>
+        )}
+        {error && <Notice tone="error">{error}</Notice>}
+        <div className="flex gap-2">
+          <Button className="flex-1" onClick={onClose}>Geri</Button>
+          <Button className="flex-1" tone={closing ? "primary" : "danger"} onClick={run}
+            disabled={busy || !impact || (impact.needsExplicitApproval && !confirmed)}>
+            {closing ? "Bağla" : "Aç"}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

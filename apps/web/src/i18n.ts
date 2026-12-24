@@ -1,14 +1,6 @@
 export type Language = 'az' | 'en' | 'ru';
 export const LANG_KEY = 'qgr_lang';
 
-export interface AdminTranslation {
-  title: string; images: string; videos: string; save: string; close: string;
-  urlPlaceholder: string; videoPlaceholder: string; reset: string; heroImage: string;
-  floor1Images: string; floor2Images: string; galleryImages: string;
-  heroVideo: string; floorVideo: string; adminHint: string;
-  uploadBtn: string; uploadWarning: string;
-}
-
 export const translations = {
   az: {
     siteName: 'Quba Garden Resort',
@@ -138,15 +130,6 @@ export const translations = {
       address: 'Quba, Qırızdəhnə, Xınalıq yolu',
       rights: 'Bütün hüquqlar qorunur.',
     },
-    admin: {
-      title: 'Admin Paneli', images: 'Şəkillər', videos: 'Videolar', save: 'Saxla', close: 'Bağla',
-      urlPlaceholder: 'Şəkil URL-ni daxil edin', videoPlaceholder: 'YouTube linki və ya birbaşa video URL',
-      reset: 'Standarta qaytar', heroImage: 'Hero şəkli', floor1Images: '1-ci mərtəbə şəkilləri',
-      floor2Images: '2-ci mərtəbə şəkilləri', galleryImages: 'Qalereya şəkilləri',
-      heroVideo: 'Hero video (sayt açılınca arxa fonda oynanır)', floorVideo: 'Ev turu videosu',
-      adminHint: 'Admin panelini açmaq üçün aşağıdakı sayt adını 3 dəfə klikləyin',
-      uploadBtn: 'Fayl seç', uploadWarning: 'Fayl 2MB-dan böyükdür. Daha kiçik fayl seçin və ya URL istifadə edin.',
-    } as AdminTranslation,
   },
   en: {
     siteName: 'Quba Garden Resort',
@@ -276,15 +259,6 @@ export const translations = {
       address: 'Quba, Qırızdəhnə, Xınalıq Road',
       rights: 'All rights reserved.',
     },
-    admin: {
-      title: 'Admin Panel', images: 'Images', videos: 'Videos', save: 'Save', close: 'Close',
-      urlPlaceholder: 'Enter image URL', videoPlaceholder: 'YouTube link or direct video URL',
-      reset: 'Reset to defaults', heroImage: 'Hero image', floor1Images: '1st floor images',
-      floor2Images: '2nd floor images', galleryImages: 'Gallery images',
-      heroVideo: 'Hero video (plays in background on load)', floorVideo: 'House tour video',
-      adminHint: 'Triple-click the site name in the footer to open the admin panel',
-      uploadBtn: 'Choose file', uploadWarning: 'File exceeds 2MB. Choose a smaller file or use a URL.',
-    } as AdminTranslation,
   },
   ru: {
     siteName: 'Quba Garden Resort',
@@ -414,15 +388,6 @@ export const translations = {
       address: 'Куба, Гырыздахна, дорога Хыналыг',
       rights: 'Все права защищены.',
     },
-    admin: {
-      title: 'Панель администратора', images: 'Изображения', videos: 'Видео', save: 'Сохранить', close: 'Закрыть',
-      urlPlaceholder: 'Введите URL изображения', videoPlaceholder: 'Ссылка YouTube или прямой URL видео',
-      reset: 'Сбросить к умолчанию', heroImage: 'Главное изображение', floor1Images: 'Фото 1-го этажа',
-      floor2Images: 'Фото 2-го этажа', galleryImages: 'Фото галереи',
-      heroVideo: 'Главное видео (воспроизводится на фоне при загрузке)', floorVideo: 'Видеотур по дому',
-      adminHint: 'Кликните три раза по названию сайта в нижней части страницы',
-      uploadBtn: 'Выбрать файл', uploadWarning: 'Файл больше 2MB. Выберите файл меньшего размера или используйте URL.',
-    } as AdminTranslation,
   },
 } as const;
 

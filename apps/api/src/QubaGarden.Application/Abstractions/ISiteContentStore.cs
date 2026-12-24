@@ -9,15 +9,19 @@ public sealed record SectionContent(SectionKey Key, int Version, IReadOnlyList<M
 /// <summary>Bölmənin əvvəlki halı.</summary>
 public sealed record PreviousContent(DateTimeOffset ReplacedAt, IReadOnlyList<MediaAsset> Media);
 
-/// <summary>Saytın məzmununu oxuyur — açıq API yalnız bunu alır.</summary>
+/// <summary>Saytda görünən məzmunu oxuyur — açıq API yalnız bunu alır.</summary>
 public interface ISiteContentReader
 {
-    Task<IReadOnlyList<SectionContent>> GetSectionsAsync(CancellationToken cancellationToken);
+    /// <summary>Hələ gözləmədə olan dəyişikliklər daxil deyil.</summary>
+    Task<IReadOnlyList<SectionContent>> GetPublishedAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }
 
 /// <summary>Saytın məzmununu dəyişir.</summary>
 public interface ISiteContentStore : ISiteContentReader
 {
+    /// <summary>Paneldəki hal — son dəyişikliklərlə.</summary>
+    Task<IReadOnlyList<SectionContent>> GetSectionsAsync(CancellationToken cancellationToken);
+
     Task<SiteSection> GetSectionAsync(SectionKey key, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<MediaAsset>> FindMediaAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);

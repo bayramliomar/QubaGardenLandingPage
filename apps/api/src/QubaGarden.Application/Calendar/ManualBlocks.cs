@@ -65,6 +65,41 @@ public sealed class ManualBlocks(IBlockReader reader, IManualBlockWriter writer,
         return true;
     }
 
+    /// <summary>
+    /// Açmazdan əvvəl yoxlayır. <c>null</c> — açılası gün yoxdur; <c>true</c> — günlər saytda artıq bağlıdır,
+    /// açılma gözləməlidir; <c>false</c> — bağlanma hələ heç yerə çıxmayıb, dərhal götürülə bilər.
+    /// </summary>
+    public async Task<bool?> NeedsHoldAsync(
+        UnitId unit, DateRange range, bool longRangeConfirmed, CancellationToken cancellationToken = default)
+    {
+        Validate(range, longRangeConfirmed);
+
+        var manual = await GetManualAsync(unit, range, cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        return manual.Count == 0 ? null : manual.Any(block => block.IsPublished(now));
+    }
+
+    /// <summary>
+    /// Hələ gözləmədə olan bağlanmanı geri alır; əvvəldən bağlı günlərə toxunmur.
+    /// <c>false</c> — gözləyən yoxdur.
+    /// </summary>
+    public async Task<bool> UndoCloseAsync(UnitId unit, DateRange range, string actor, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+        var waiting = (await GetManualAsync(unit, range, cancellationToken).ConfigureAwait(false))
+            .Where(block => !block.IsPublished(now))
+            .ToList();
+
+        if (waiting.Count == 0)
+        {
+            return false;
+        }
+
+        await writer.ApplyAsync([], waiting, AuditEntry.Record("block.undone", actor, $"Manual {range}", now, unit), cancellationToken)
+            .ConfigureAwait(false);
+        return true;
+    }
+
     private void Validate(DateRange range, bool longRangeConfirmed)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().ToOffset(BakuOffset).DateTime);

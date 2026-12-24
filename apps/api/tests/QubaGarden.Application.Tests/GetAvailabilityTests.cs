@@ -27,7 +27,7 @@ public sealed class GetAvailabilityTests
     {
         var reader = new FakeBlockReader(Block(UnitId.Floor1, R(10, 12)));
 
-        var result = await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        var result = await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         result.Unit.ShouldBe(UnitId.Floor1);
         result.Window.ShouldBe(January);
@@ -39,7 +39,7 @@ public sealed class GetAvailabilityTests
     {
         var reader = new FakeBlockReader();
 
-        await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         reader.Calls.ShouldHaveSingleItem();
         reader.Calls[0].Units.ShouldBe([UnitId.Floor1, UnitId.WholeHouse], ignoreOrder: true);
@@ -51,7 +51,7 @@ public sealed class GetAvailabilityTests
     {
         var reader = new FakeBlockReader(Block(UnitId.WholeHouse, R(10, 12)));
 
-        var result = await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        var result = await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         result.OccupiedRanges.ShouldBe([R(10, 12)]);
     }
@@ -61,7 +61,7 @@ public sealed class GetAvailabilityTests
     {
         var reader = new FakeBlockReader(Block(UnitId.Floor2, R(10, 12)));
 
-        var result = await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        var result = await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         result.OccupiedRanges.ShouldBeEmpty();
     }
@@ -72,7 +72,7 @@ public sealed class GetAvailabilityTests
         var reader = new FakeBlockReader(
             Block(UnitId.Floor1, new DateRange(new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 5))));
 
-        var result = await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        var result = await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         result.OccupiedRanges.ShouldBeEmpty();
     }
@@ -84,7 +84,7 @@ public sealed class GetAvailabilityTests
         var crossing = new DateRange(new DateOnly(2026, 12, 28), new DateOnly(2027, 1, 3));
         var reader = new FakeBlockReader(Block(UnitId.Floor1, crossing));
 
-        var result = await new GetAvailability(reader).ForUnitAsync(UnitId.Floor1, January);
+        var result = await new GetAvailability(reader, TimeProvider.System).ForUnitAsync(UnitId.Floor1, January);
 
         result.OccupiedRanges.ShouldBe([crossing]);
     }
@@ -96,7 +96,7 @@ public sealed class GetAvailabilityTests
             Block(UnitId.Floor1, R(5, 7)),
             Block(UnitId.Floor2, R(20, 22)));
 
-        var results = await new GetAvailability(reader).ForAllUnitsAsync(January);
+        var results = await new GetAvailability(reader, TimeProvider.System).ForAllUnitsAsync(January);
 
         reader.Calls.ShouldHaveSingleItem("hər bölmə üçün ayrıca sorğu eyni sətirləri təkrar oxuyardı");
 
@@ -109,6 +109,6 @@ public sealed class GetAvailabilityTests
     [Fact]
     public void Reader_olmadan_qurulmur()
     {
-        Should.Throw<ArgumentNullException>(() => new GetAvailability(null!));
+        Should.Throw<ArgumentNullException>(() => new GetAvailability(null!, TimeProvider.System));
     }
 }

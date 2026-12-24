@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { api, messageOf, type Block, type Dates, type Impact, type Unit, type UnitCalendar } from "../api";
+import { api, HOLD_MS, messageOf, type Block, type Dates, type Impact, type Unit, type UnitCalendar } from "../api";
 import { addDays, formatDay, MONTHS, monthCells, nightsBetween, toKey, today, WEEKDAYS } from "../dates";
 import { CHANNEL_NAMES, UNIT_NAMES } from "../names";
-import { Button, Dialog, Field, Notice } from "../ui";
+import { Button, Dialog, Field, Notice, UndoNotice } from "../ui";
 
 const UNITS: Unit[] = ["floor1", "floor2", "wholeHouse"];
 
@@ -17,6 +17,7 @@ const LEGEND = [
 const colorOf = (block: Block) => LEGEND.find(item => item.id === (block.manual ? "manual" : block.channel))?.color ?? "bg-ink text-white";
 const sourceOf = (block: Block) => (block.manual ? "Siz" : CHANNEL_NAMES[block.channel ?? "direct"]);
 
+interface Waiting { id: number; action: "close" | "open"; dates: Dates; until: number }
 interface Selection { start: string; last: string }
 
 export function CalendarPage() {
@@ -27,6 +28,7 @@ export function CalendarPage() {
   const [action, setAction] = useState<"close" | "open" | null>(null);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  const [waiting, setWaiting] = useState<Waiting[]>([]);
 
   const from = toKey(month.year, month.index, 1);
   const to = toKey(month.year, month.index + 1, 1);
@@ -63,6 +65,18 @@ export function CalendarPage() {
     setMonth(({ year, index }) => ({ year: year + Math.floor((index + by) / 12), index: (index + by + 12) % 12 }));
   };
 
+  const forget = (id: number) => setWaiting(current => current.filter(item => item.id !== id));
+  const undo = async ({ id, dates: undone }: Waiting) => {
+    try {
+      await api.undo(undone);
+      setDone("Geri alındı. Saytda və platformalarda heç nə dəyişmədi.");
+    } catch (reason) {
+      setError(messageOf(reason));
+    }
+    forget(id);
+    await load();
+  };
+
   const dates: Dates | null = selection && { unit, start: selection.start, end: addDays(selection.last, 1) };
   const firstBlocks = selection && selection.start === selection.last ? blocksByDay.get(selection.start) : undefined;
 
@@ -80,6 +94,10 @@ export function CalendarPage() {
 
       {error && <Notice tone="error">{error}</Notice>}
       {done && <Notice tone="success">{done}</Notice>}
+      {waiting.map(item => (
+        <UndoNotice key={item.id} until={item.until} onUndo={() => undo(item)} onElapsed={() => { forget(item.id); void load(); }}
+          text={`${UNIT_NAMES[item.dates.unit]}, ${formatDay(item.dates.start)} – ${formatDay(addDays(item.dates.end, -1))}: ${item.action === "close" ? "bağlama" : "açma"}`} />
+      ))}
 
       <section className="rounded-2xl border border-line bg-white p-3 sm:p-5">
         <div className="mb-3 flex items-center justify-between">
@@ -126,14 +144,20 @@ export function CalendarPage() {
 
       {action && dates && (
         <ConfirmDialog action={action} dates={dates} onClose={() => setAction(null)}
-          onDone={async text => { setAction(null); setSelection(null); setDone(text); await load(); }} />
+          onDone={async isWaiting => {
+            setAction(null);
+            setSelection(null);
+            setDone(isWaiting ? "" : "Günlər açıldı.");
+            if (isWaiting) setWaiting(current => [...current, { id: Date.now(), action, dates, until: Date.now() + HOLD_MS }]);
+            await load();
+          }} />
       )}
     </div>
   );
 }
 
 function ConfirmDialog({ action, dates, onClose, onDone }: {
-  action: "close" | "open"; dates: Dates; onClose: () => void; onDone: (message: string) => Promise<void>;
+  action: "close" | "open"; dates: Dates; onClose: () => void; onDone: (isWaiting: boolean) => Promise<void>;
 }) {
   const [impact, setImpact] = useState<Impact | null>(null);
   const [note, setNote] = useState("");
@@ -151,8 +175,8 @@ function ConfirmDialog({ action, dates, onClose, onDone }: {
     setBusy(true);
     setError("");
     try {
-      await api[action]({ ...dates, confirmed, note: note.trim() || undefined });
-      await onDone(closing ? "Günlər bağlandı." : "Sizin qoyduğunuz bağlama götürüldü. Platforma rezervasiyası olan günlər bağlı qalır.");
+      const answer = await api[action]({ ...dates, confirmed, note: note.trim() || undefined });
+      await onDone(closing || Boolean(answer));
     } catch (reason) {
       setError(messageOf(reason));
       setBusy(false);

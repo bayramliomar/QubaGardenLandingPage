@@ -70,6 +70,7 @@ public sealed class AdminHost
         services.AddScoped<UpdateSection>();
         services.AddScoped<UploadMedia>();
         services.AddScoped<ManualBlocks>();
+        services.AddSingleton<PendingOpenings>();
         services.AddScoped<PreviewBlockImpact>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("QubaGarden.Admin");

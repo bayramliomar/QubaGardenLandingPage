@@ -13,7 +13,7 @@ public sealed class SiteContentEndpointTests(ApiFactory factory) : IClassFixture
 {
     private sealed class Reader : ISiteContentReader
     {
-        public Task<IReadOnlyList<SectionContent>> GetSectionsAsync(CancellationToken cancellationToken) =>
+        public Task<IReadOnlyList<SectionContent>> GetPublishedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<SectionContent>>(
             [
                 new SectionContent(SectionKey.Hero, 3,

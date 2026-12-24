@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 
 const TONES = {
   primary: "bg-forest text-white hover:bg-forest/90",
@@ -37,5 +37,33 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       <h2 className="mb-4 font-serif text-xl">{title}</h2>
       {children}
     </dialog>
+  );
+}
+
+/** Counts down to `until` (ms since epoch) and offers to take the change back. */
+export function UndoNotice({ text, until, onUndo, onElapsed }: { text: string; until: number; onUndo: () => Promise<void>; onElapsed: () => void }) {
+  const secondsLeft = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(secondsLeft);
+  const [busy, setBusy] = useState(false);
+  const elapsed = useRef(onElapsed);
+  elapsed.current = onElapsed;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const left = secondsLeft();
+      setSeconds(left);
+      if (left === 0) {
+        window.clearInterval(timer);
+        elapsed.current();
+      }
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [until]);
+
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-gold/40 bg-gold/5 px-4 py-3 text-sm">
+      <span className="mr-auto">{text} <strong className="tabular-nums">{seconds} saniyə</strong> sonra tətbiq olunacaq.</span>
+      <Button disabled={busy || seconds === 0} onClick={() => { setBusy(true); void onUndo().finally(() => setBusy(false)); }}>Geri al</Button>
+    </div>
   );
 }

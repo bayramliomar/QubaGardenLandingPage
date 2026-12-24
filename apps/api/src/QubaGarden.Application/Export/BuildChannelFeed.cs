@@ -24,7 +24,7 @@ public sealed record ChannelFeed(
 /// Süzgəcin özü <see cref="ExportFeedBuilder"/>-dədir (ADR-0004). Bu sinif
 /// yalnız lazımi blokları yükləyir.
 /// </remarks>
-public sealed class BuildChannelFeed(IBlockReader blocks)
+public sealed class BuildChannelFeed(IBlockReader blocks, TimeProvider timeProvider)
 {
     private readonly IBlockReader _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
 
@@ -37,6 +37,8 @@ public sealed class BuildChannelFeed(IBlockReader blocks)
         var sources = UnitHierarchy.OccupancySources(unit);
         var loaded = await _blocks.GetBlocksAsync(sources, window, cancellationToken).ConfigureAwait(false);
 
-        return new ChannelFeed(unit, target, window, ExportFeedBuilder.Build(unit, target, loaded));
+        var now = timeProvider.GetUtcNow();
+
+        return new ChannelFeed(unit, target, window, ExportFeedBuilder.Build(unit, target, [.. loaded.Where(block => block.IsPublished(now))]));
     }
 }

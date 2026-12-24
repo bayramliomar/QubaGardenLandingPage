@@ -19,7 +19,7 @@ namespace QubaGarden.Application.Availability;
 /// eyni sətirləri təkrar oxuyardı.
 /// </para>
 /// </remarks>
-public sealed class GetAvailability(IBlockReader blocks)
+public sealed class GetAvailability(IBlockReader blocks, TimeProvider timeProvider)
 {
     private readonly IBlockReader _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
 
@@ -32,7 +32,7 @@ public sealed class GetAvailability(IBlockReader blocks)
         var sources = UnitHierarchy.OccupancySources(unit);
         var loaded = await _blocks.GetBlocksAsync(sources, window, cancellationToken).ConfigureAwait(false);
 
-        return new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, loaded));
+        return new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, Published(loaded)));
     }
 
     /// <summary>Hər üç bölmənin doluluğu — bir DB sorğusu ilə.</summary>
@@ -44,7 +44,15 @@ public sealed class GetAvailability(IBlockReader blocks)
             .GetBlocksAsync(UnitHierarchy.All, window, cancellationToken)
             .ConfigureAwait(false);
 
+        var published = Published(loaded);
+
         return [.. UnitHierarchy.All.Select(unit =>
-            new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, loaded)))];
+            new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, published)))];
+    }
+
+    private List<CalendarBlock> Published(IReadOnlyList<CalendarBlock> loaded)
+    {
+        var now = timeProvider.GetUtcNow();
+        return [.. loaded.Where(block => block.IsPublished(now))];
     }
 }

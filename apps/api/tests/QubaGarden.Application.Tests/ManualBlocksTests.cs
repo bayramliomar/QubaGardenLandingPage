@@ -16,7 +16,9 @@ public sealed class ManualBlocksTests
 
     private readonly Store _store = new();
 
-    private ManualBlocks Sut => new(_store, _store, new FixedTime());
+    private readonly FixedTime _time = new();
+
+    private ManualBlocks Sut => new(_store, _store, _time);
 
     private static DateRange Days(int start, int end) => new(new DateOnly(2027, 1, start), new DateOnly(2027, 1, end));
 
@@ -75,9 +77,36 @@ public sealed class ManualBlocksTests
         (await CloseAsync(Days(2, 3))).ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task Geri_alma_yalniz_teze_baglananlari_acir()
+    {
+        await CloseAsync(Days(10, 12));
+        _time.Time = Now.AddMinutes(5);
+        await CloseAsync(Days(9, 14));
+
+        (await Sut.UndoCloseAsync(UnitId.Floor1, Days(9, 14), "admin")).ShouldBeTrue();
+
+        _store.Blocks.Select(b => b.Range).ShouldBe([Days(10, 12)]);
+        (await Sut.UndoCloseAsync(UnitId.Floor1, Days(9, 14), "admin")).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Acma_yalniz_artiq_gorunen_baglamada_gozleyir()
+    {
+        (await Sut.NeedsHoldAsync(UnitId.Floor1, Days(10, 12), longRangeConfirmed: false)).ShouldBeNull();
+
+        await CloseAsync(Days(10, 12));
+        (await Sut.NeedsHoldAsync(UnitId.Floor1, Days(10, 12), longRangeConfirmed: false)).ShouldBe(false);
+
+        _time.Time = Now.AddMinutes(1);
+        (await Sut.NeedsHoldAsync(UnitId.Floor1, Days(10, 12), longRangeConfirmed: false)).ShouldBe(true);
+    }
+
     private sealed class FixedTime : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => Now;
+        public DateTimeOffset Time { get; set; } = Now;
+
+        public override DateTimeOffset GetUtcNow() => Time;
     }
 
     private sealed class Store : IBlockReader, IManualBlockWriter

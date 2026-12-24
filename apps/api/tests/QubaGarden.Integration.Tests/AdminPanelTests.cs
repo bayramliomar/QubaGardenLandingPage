@@ -14,6 +14,7 @@ using QubaGarden.Application.Admin;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Content;
 using QubaGarden.Domain.Units;
 using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Persistence;
@@ -155,6 +156,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     [InlineData("POST", "calendar/preview")]
     [InlineData("POST", "calendar/close")]
     [InlineData("POST", "calendar/open")]
+    [InlineData("POST", "calendar/undo")]
     [InlineData("GET", "history")]
     [InlineData("DELETE", "sessions")]
     public async Task Girissiz_hec_bir_unvan_acilmir(string method, string path)
@@ -389,6 +391,84 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
 
         await Should.ThrowAsync<DomainException>(
             () => storage.SaveAsync("b.jpg", new MemoryStream(Jpeg), 1000, CancellationToken.None));
+    }
+
+    /// <summary>Saat irəli çəkilə bilir, bir dəqiqəlik gözləmə isə saniyənin bir hissəsidir.</summary>
+    private sealed class FastClock : TimeProvider
+    {
+        public TimeSpan Offset { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => base.GetUtcNow() + Offset;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period) =>
+            base.CreateTimer(callback, state, dueTime == ChangeHold.Delay ? TimeSpan.FromMilliseconds(500) : dueTime, period);
+    }
+
+    [Fact]
+    public async Task Acma_gozleyir_ve_geri_alina_bilir()
+    {
+        var clock = new FastClock();
+        await using var fast = _factory.WithWebHostBuilder(host =>
+            host.ConfigureServices(services => services.AddSingleton<TimeProvider>(clock)));
+        _client.Dispose();
+        await _factory.DisposeAsync();
+        _factory = fast;
+        _client = CreateClient();
+        await SignInAsync();
+
+        var dates = new { unit = "floor2", start = Start.AddDays(100), end = Start.AddDays(102) };
+        async Task<int> CountAsync()
+        {
+            await using var context = AdminDatabase.CreateContext();
+            return await context.Blocks.CountAsync(block => block.Range.Start == dates.start);
+        }
+
+        (await PostAsync("calendar/close", dates)).ShouldBe(HttpStatusCode.NoContent);
+        clock.Offset = TimeSpan.FromMinutes(2);
+
+        (await PostAsync("calendar/open", dates)).ShouldBe(HttpStatusCode.Accepted);
+        (await PostAsync("calendar/undo", dates)).ShouldBe(HttpStatusCode.NoContent);
+        await Task.Delay(1000);
+        (await CountAsync()).ShouldBe(1);
+        (await PostAsync("calendar/undo", dates)).ShouldBe(HttpStatusCode.Conflict);
+
+        (await PostAsync("calendar/open", dates)).ShouldBe(HttpStatusCode.Accepted);
+        (await CountAsync()).ShouldBe(1);
+        for (var i = 0; i < 50 && await CountAsync() > 0; i++)
+        {
+            await Task.Delay(100);
+        }
+
+        (await CountAsync()).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task Sayt_deyisikliyi_bir_deqiqe_sonra_gorur_geri_alinani_hec_vaxt()
+    {
+        await SignInAsync();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<ISiteContentStore>();
+        async Task<Guid[]> PublishedAsync(TimeSpan later) =>
+            [.. (await store.GetPublishedAsync(DateTimeOffset.UtcNow + later, CancellationToken.None))
+                .Single(s => s.Key == SectionKey.Hero).Media.Select(m => m.Id)];
+        async Task SaveAsync(IEnumerable<Guid> ids)
+        {
+            var version = (await SectionAsync("hero")).GetProperty("version").GetInt32();
+            using var saved = await _client.PutAsJsonAsync(Api("content/hero"), new { version, mediaIds = ids });
+            saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var before = await PublishedAsync(TimeSpan.Zero);
+        var changed = before.Reverse().ToArray();
+
+        await SaveAsync(changed);
+        (await PublishedAsync(TimeSpan.Zero)).ShouldBe(before);
+        (await PublishedAsync(TimeSpan.FromSeconds(61))).ShouldBe(changed);
+
+        await SaveAsync(before);
+        (await PublishedAsync(TimeSpan.Zero)).ShouldBe(before);
+        (await PublishedAsync(TimeSpan.FromSeconds(59))).ShouldBe(before);
+        (await PublishedAsync(TimeSpan.FromSeconds(61))).ShouldBe(before);
     }
 
     [Fact]

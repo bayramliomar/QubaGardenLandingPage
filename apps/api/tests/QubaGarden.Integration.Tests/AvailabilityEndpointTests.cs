@@ -21,7 +21,9 @@ public sealed class AvailabilityEndpointTests(ApiFactory factory) : IClassFixtur
             Task.FromResult<IReadOnlyList<CalendarBlock>>(
             [
                 CalendarBlock.CreateManual(
-                    UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), "admin", DateTimeOffset.UtcNow, "gizli qeyd"),
+                    UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), "admin", DateTimeOffset.UtcNow.AddMinutes(-2), "gizli qeyd"),
+                CalendarBlock.CreateManual(
+                    UnitId.Floor2, new DateRange(Start, Start.AddDays(2)), "admin", DateTimeOffset.UtcNow, "hələ gözləyir"),
             ]);
     }
 

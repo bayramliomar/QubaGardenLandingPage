@@ -10,6 +10,7 @@ const ACTIONS: Record<string, string> = {
   "content.updated": "Saytın məzmunu dəyişdi",
   "media.uploaded": "Fayl yükləndi",
   "admin.signed_in": "Panelə giriş",
+  "block.undone": "Bağlama geri alındı",
   "admin.sign_in_failed": "Uğursuz giriş cəhdi",
   "admin.sign_in_locked": "5 uğursuz cəhd, giriş 15 dəqiqəlik bağlandı",
   "admin.signed_out": "Paneldən çıxış",

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Undo2, X } from "lucide-react";
-import { api, messageOf, type Media, type PreviousSection, type Section, type SectionKey } from "../api";
+import { api, HOLD_MS, messageOf, type Media, type PreviousSection, type Section, type SectionKey } from "../api";
 import { formatMoment } from "../dates";
 import { prepareFile } from "../prepareFile";
-import { Button, Dialog, Notice } from "../ui";
+import { Button, Dialog, Notice, UndoNotice } from "../ui";
 
 interface SectionInfo { key: SectionKey; title: string; hint: string; accept: string; max: number; min: number }
 
@@ -50,8 +50,10 @@ function SectionEditor({ info, section, onSaved, onDirtyChange }: {
 }) {
   const [media, setMedia] = useState(section.media);
   const [progress, setProgress] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "error" | "success" | "info"; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  /** What the site still shows while the last change waits. */
+  const [waiting, setWaiting] = useState<{ before: Media[]; until: number } | null>(null);
   const [previous, setPrevious] = useState<PreviousSection[] | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -86,13 +88,16 @@ function SectionEditor({ info, section, onSaved, onDirtyChange }: {
     if (failures.length > 0) setMessage({ tone: "error", text: failures.join(" ") });
   };
 
-  const save = async () => {
+  const save = async (next: Media[], isUndo = false) => {
     setSaving(true);
     setMessage(null);
     try {
-      await api.saveSection(info.key, section.version, media.map(item => item.id));
+      await api.saveSection(info.key, section.version, next.map(item => item.id));
+      // Several changes in a row are taken back together: the site has seen none of them.
+      const before = waiting?.before ?? section.media;
+      setWaiting(isUndo ? null : { before, until: Date.now() + HOLD_MS });
       await onSaved();
-      setMessage({ tone: "success", text: "Yadda saxlandı. Qonaqlar yeni halı 1 dəqiqə ərzində görəcək." });
+      if (isUndo) setMessage({ tone: "info", text: "Geri alındı. Saytda heç nə dəyişmədi." });
     } catch (reason) {
       setMessage({ tone: "error", text: messageOf(reason) });
     } finally {
@@ -145,12 +150,18 @@ function SectionEditor({ info, section, onSaved, onDirtyChange }: {
         )}
       </ol>
 
+      {waiting && !isDirty && (
+        <div className="mt-4">
+          <UndoNotice text="Yadda saxlandı. Saytda" until={waiting.until} onUndo={() => save(waiting.before, true)}
+            onElapsed={() => { setWaiting(null); setMessage({ tone: "success", text: "Yeni hal artıq saytdadır." }); }} />
+        </div>
+      )}
       {message && <div className="mt-4"><Notice tone={message.tone}>{message.text}</Notice></div>}
       {isDirty && (
         <div className="sticky bottom-3 mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-gold/40 bg-white p-3 shadow-lg">
           <span className="mr-auto text-sm">Dəyişiklik hələ saytda deyil.</span>
           <Button disabled={saving || progress !== null} onClick={() => change(section.media)}>Ləğv et</Button>
-          <Button tone="primary" disabled={saving || progress !== null} onClick={save}>{saving ? "Saxlanır…" : "Yadda saxla"}</Button>
+          <Button tone="primary" disabled={saving || progress !== null} onClick={() => save(media)}>{saving ? "Saxlanır…" : "Yadda saxla"}</Button>
         </div>
       )}
 

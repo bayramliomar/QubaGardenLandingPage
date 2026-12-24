@@ -24,6 +24,9 @@ export class ApiError extends Error {
 }
 
 const UNKNOWN_ERROR = "Alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
+/** How long a change waits before guests and platforms see it: ChangeHold on the server, and 2 s for the answer to travel. */
+export const HOLD_MS = 62_000;
+
 const HEADERS = { "X-Admin-Request": "1" };
 
 /** Called when the server no longer accepts the session. */
@@ -98,7 +101,9 @@ export const api = {
   calendar: (from: string, to: string) => send<UnitCalendar[]>("GET", `calendar?from=${from}&to=${to}`),
   preview: (dates: Dates) => send<Impact>("POST", "calendar/preview", dates),
   close: (dates: Dates) => send<void>("POST", "calendar/close", dates),
-  open: (dates: Dates) => send<void>("POST", "calendar/open", dates),
+  /** `waiting`: the days open after the hold; otherwise they are open already. */
+  open: (dates: Dates) => send<{ waiting: true } | undefined>("POST", "calendar/open", dates),
+  undo: (dates: Dates) => send<void>("POST", "calendar/undo", dates),
   history: () => send<HistoryEntry[]>("GET", "history"),
 };
 

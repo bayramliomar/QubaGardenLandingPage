@@ -134,6 +134,9 @@ public sealed class CalendarBlock
     public bool OriginatesFrom(Channel channel) =>
         Source == BlockSource.Imported && SourceChannel == channel;
 
+    /// <summary>Saytda və platformalarda görünür. Paneldən bağlanan gün <see cref="ChangeHold.Delay"/> gözləyir.</summary>
+    public bool IsPublished(DateTimeOffset now) => Source != BlockSource.Manual || now - CreatedAt >= ChangeHold.Delay;
+
     /// <summary>Sinxronizasiya bu bloku silə bilərmi. Manual bloklara heç vaxt toxunulmur.</summary>
     public bool IsOwnedBySync => Source == BlockSource.Imported;
 

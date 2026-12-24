@@ -15,11 +15,11 @@ internal static class SiteContentEndpoint
     public static void MapSiteContent(this IEndpointRouteBuilder app) => app.MapGet("/v1/site", HandleAsync);
 
     private static async Task<IResult> HandleAsync(
-        ISiteContentReader reader, IOptions<MediaOptions> media, HttpResponse response, CancellationToken cancellationToken)
+        ISiteContentReader reader, TimeProvider timeProvider, IOptions<MediaOptions> media, HttpResponse response, CancellationToken cancellationToken)
     {
-        var sections = await reader.GetSectionsAsync(cancellationToken).ConfigureAwait(false);
+        var sections = await reader.GetPublishedAsync(timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
 
-        // Paneldəki dəyişiklik səhifə yenilənən kimi görünməlidir.
+        // Gözləmə bitəndə dəyişiklik səhifə yenilənən kimi görünməlidir.
         response.Headers.CacheControl = "no-cache";
         return Results.Ok(sections.ToDictionary(
             section => Name(section.Key),

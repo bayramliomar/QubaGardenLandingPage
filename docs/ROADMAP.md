@@ -44,7 +44,8 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 - **3 ardıcıl uğursuz dövrədən sonra xəbərdarlıq yalnız log-dadır** — admin panel Mərhələ 7-dədir. Sayğac yaddaşdadır, proqram yenidən başlayanda sıfırlanır.
 - **Worker üçün host seçilməyib** — hələ yalnız lokalda işləyir.
 - **Booking elan nömrələri məlum deyil** — bazada `booking-floor1`, `booking-floor2` yer tutucularıdır. Sinxronizasiyaya təsir etmir.
-- **Booking heç bir təqvim idxal etmir** (2026-12-24-də paneldə yoxlanıldı) — Airbnb rezervasiyası Booking-i bağlamır. Mərhələ 6-ya qədər günlər əl ilə bağlanır. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004).
+- **Airbnb → Booking bağlantısı yoxdur** (qəsdən) — Airbnb rezervasiyası Booking-də əl ilə bağlanır, Mərhələ 6-ya qədər. Airbnb feed-i birbaşa qoşulmur: Booking-in öz bloklarını geri qaytarar (ADR-0004). Qalan istiqamətlər 2026-12-24-də panellərdə qoşuldu: Booking → Airbnb (hər iki mərtəbə), VRBO → Airbnb və Booking, Airbnb və Booking → VRBO (1-ci mərtəbə).
+- **Booking 1-ci mərtəbə feed-i natamamdır** — VRBO-dan idxal etdiyi günləri, öz rezervasiyası olsa belə, ixrac etmir. Doluluq yalnız Booking feed-indən hesablanmamalıdır: VRBO feed-i ilə birlikdə oxunmalıdır.
 - `ChannelListingRepository.FindByExportTokenAsync` `NotSupportedException` atır — token hash-ləməsi Mərhələ 5-dədir.
 
 ### O-4 — nə silindi

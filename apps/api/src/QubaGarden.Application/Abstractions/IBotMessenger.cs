@@ -3,6 +3,9 @@ namespace QubaGarden.Application.Abstractions;
 /// <param name="UpdateId">Növbəti sorğuda <c>UpdateId + 1</c> verilir — mesaj təkrar gəlmir.</param>
 public sealed record IncomingMessage(long UpdateId, long SenderId, bool IsPrivate, string Text, DateTimeOffset SentAt);
 
+/// <param name="Name"><c>/</c> işarəsi olmadan: <c>stats</c>.</param>
+public sealed record BotCommand(string Name, string Description);
+
 /// <summary>Bot mesajlaşması.</summary>
 public interface IBotMessenger
 {
@@ -15,6 +18,9 @@ public interface IBotMessenger
     Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken);
 
     Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken);
+
+    /// <summary>Yazı xanasının yanındakı "Menu" siyahısı. Yalnız <paramref name="recipientId"/> görür.</summary>
+    Task SetCommandsAsync(long recipientId, IReadOnlyList<BotCommand> commands, CancellationToken cancellationToken);
 }
 
 /// <summary>Mesajlaşma xidməti cavab vermədi. Mətndə ünvan yoxdur: bot açarı ünvanın içindədir.</summary>

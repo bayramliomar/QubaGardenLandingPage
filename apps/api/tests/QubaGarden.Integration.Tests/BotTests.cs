@@ -59,6 +59,14 @@ public sealed class BotTests
             return Task.FromResult((long)Sent.Count);
         }
 
+        public (long To, IReadOnlyList<BotCommand> Commands)? Menu { get; private set; }
+
+        public Task SetCommandsAsync(long recipientId, IReadOnlyList<BotCommand> commands, CancellationToken cancellationToken)
+        {
+            Menu = (recipientId, commands);
+            return Task.CompletedTask;
+        }
+
         public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken)
         {
             Deleted.Add(messageId);
@@ -131,6 +139,9 @@ public sealed class BotTests
         var text = messenger.Sent.ShouldHaveSingleItem().Text;
         text.ShouldContain("/status");
         text.ShouldNotContain("gizli/");
+
+        messenger.Menu!.Value.To.ShouldBe(Owner);
+        messenger.Menu.Value.Commands.ShouldAllBe(command => text.Contains($"/{command.Name} — {command.Description}"));
     }
 
     [Fact]
@@ -168,6 +179,19 @@ public sealed class BotTests
 
         stub.Address!.Host.ShouldBe("api.telegram.org");
         stub.Request.ShouldContain("\"link_preview_options\":{\"is_disabled\":true}");
+    }
+
+    [Fact]
+    public async Task Menyunu_yalniz_sahibkar_gorur()
+    {
+        using var stub = new Stub(HttpStatusCode.OK, """{"ok":true,"result":true}""");
+        await using var services = CreateTelegram(stub);
+
+        await services.GetRequiredService<IBotMessenger>()
+            .SetCommandsAsync(Owner, [new BotCommand("stats", "Statistika")], CancellationToken.None);
+
+        stub.Address!.AbsolutePath.ShouldEndWith("/setMyCommands");
+        stub.Request.ShouldBe("""{"commands":[{"command":"stats","description":"Statistika"}],"scope":{"type":"chat","chat_id":42}}""");
     }
 
     [Fact]

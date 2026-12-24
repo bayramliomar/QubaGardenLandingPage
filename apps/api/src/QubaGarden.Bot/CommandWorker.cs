@@ -10,7 +10,16 @@ namespace QubaGarden.Bot;
 public sealed partial class CommandWorker(
     IBotMessenger messenger, IServiceScopeFactory scopeFactory, BotOptions options, TimeProvider timeProvider, ILogger<CommandWorker> logger) : BackgroundService
 {
-    private const string Help = "Əmrlər:\n/link — panelin gizli linki (60 saniyə sonra silinir)\n/status — nə işləyir, təqvimlər nə vaxt oxunub\n/stats — sayta neçə nəfər girib, haradan, nə edib\n/blocked — panelin bağlandığı internet ünvanları";
+    private static readonly BotCommand[] Commands =
+    [
+        new("link", "Panelin gizli linki (60 saniyə sonra silinir)"),
+        new("stats", "Sayta neçə nəfər girib, haradan, nə edib"),
+        new("status", "Nə işləyir, təqvimlər nə vaxt oxunub"),
+        new("blocked", "Panelin bağlandığı internet ünvanları"),
+    ];
+
+    private static readonly string Help =
+        "Əmrlər:\n" + string.Join('\n', Commands.Select(command => $"/{command.Name} — {command.Description}"));
 
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
@@ -25,6 +34,7 @@ public sealed partial class CommandWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        await ShowMenuAsync(stoppingToken).ConfigureAwait(false);
         long offset = 0;
 
         while (!stoppingToken.IsCancellationRequested)
@@ -42,6 +52,19 @@ public sealed partial class CommandWorker(
                 LogFailed(logger, error.Message);
                 await Task.Delay(RetryDelay, timeProvider, stoppingToken).ConfigureAwait(false);
             }
+        }
+    }
+
+    /// <summary>Menyu Telegram-da qalır: alınmasa, köhnəsi görünür və bot işləməyə davam edir.</summary>
+    private async Task ShowMenuAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await messenger.SetCommandsAsync(options.OwnerId, Commands, stoppingToken).ConfigureAwait(false);
+        }
+        catch (BotMessengerException error)
+        {
+            LogNoMenu(logger, error.Message);
         }
     }
 
@@ -190,6 +213,9 @@ public sealed partial class CommandWorker(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Vəziyyət oxunmadı")]
     private static partial void LogNoStatus(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Əmrlər menyusu qurulmadı: {Error}")]
+    private static partial void LogNoMenu(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Mesajlar alınmadı: {Error}")]
     private static partial void LogFailed(ILogger logger, string error);

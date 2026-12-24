@@ -44,6 +44,16 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
     public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken) =>
         CallAsync("deleteMessage", new { chat_id = recipientId, message_id = messageId }, cancellationToken);
 
+    public Task SetCommandsAsync(long recipientId, IReadOnlyList<BotCommand> commands, CancellationToken cancellationToken) =>
+        CallAsync(
+            "setMyCommands",
+            new
+            {
+                commands = commands.Select(command => new { command = command.Name, description = command.Description }),
+                scope = new { type = "chat", chat_id = recipientId },
+            },
+            cancellationToken);
+
     /// <summary>Mətn olmayan yeniləmə də qaytarılır — nömrəsi təsdiqlənməsə, təkrar gələrdi.</summary>
     private static IncomingMessage Parse(JsonElement update)
     {

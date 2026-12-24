@@ -54,7 +54,7 @@ Build-dən sonra yoxlanıldı — beş tokenin heç biri `dist/public/assets/*.j
 Panel lokalda işləyir, serverdə **yoxdur** ([ADR-0009](adr/0009-admin-panel.md)). Serverə qoymazdan əvvəl:
 
 - **Airbnb və VRBO mərkəzə keçməlidir.** Yoxsa paneldə bağlanan gün yalnız Booking-də bağlanar, panel isə "Airbnb və VRBO da bağlanacaq" yazır.
-- **Saytın təqvimi hələ birbaşa platformaları oxuyur** — paneldə bağlanan gün `qubagarden.com`-da açıq görünər.
+- **Canlı sayt paneldə bağlanan günləri hələ görmür.** Kod hazırdır: sayt platformalarla yanaşı `/api/closed-days`-i oxuyur (lokalda → `/v1/availability`). Vercel-də `/api/closed-days` → `https://calendar.qubagarden.com/v1/availability` yönləndirməsi qurulmalıdır. Server cavab verməsə, sayt yalnız platformaların günlərini göstərir.
 - **Booking 1-ci mərtəbənin 31 dekabr – 2 yanvar rezervasiyası paneldə görünmür** — Booking onu ixrac etmir (yuxarıdakı natamam feed borcu).
 - Fayl yeri: Cloudflare R2 və ya server diski. Server üçün `Media__LocalPath`, `Media__PublicBaseUrl` (API və Admin), `DataProtection__KeysPath`, `Admin__PublicBaseUrl`.
 - `admin.qubagarden.com`: DNS, sertifikat, nginx (yükləmə limiti 300 MB), systemd xidməti, `deploy.sh`-a Admin hissəsi.

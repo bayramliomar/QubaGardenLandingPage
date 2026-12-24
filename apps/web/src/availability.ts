@@ -150,3 +150,27 @@ export async function fetchBusyDates(unit: FloorId): Promise<FetchAvailabilityRe
     return { blockedDates: new Set<string>(), ok: false, errors: [`${unit}: ${message}`] };
   }
 }
+
+interface ClosedRange { start: string; end: string }
+
+const localDay = (day: string) => new Date(`${day}T00:00:00`);
+
+/**
+ * Days closed in our own calendar, including those closed by hand in the
+ * admin panel. `null` when our server cannot answer: the caller keeps what it
+ * had, and the platforms' calendars still apply.
+ */
+export async function fetchClosedDays(): Promise<Record<FloorId, Set<string>> | null> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}api/closed-days`, { cache: "no-store" });
+    if (!response.ok) return null;
+
+    const units = (await response.json()) as Record<"floor1" | "floor2" | "wholeHouse", ClosedRange[]>;
+    const daysOf = (ranges: ClosedRange[]) =>
+      new Set(ranges.flatMap(({ start, end }) => [...expandBlockedDates(localDay(start), localDay(end))]));
+
+    return { floor1: daysOf(units.floor1), floor2: daysOf(units.floor2), whole: daysOf(units.wholeHouse) };
+  } catch {
+    return null;
+  }
+}

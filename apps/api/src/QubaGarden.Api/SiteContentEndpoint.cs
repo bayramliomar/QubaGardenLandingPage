@@ -19,7 +19,8 @@ internal static class SiteContentEndpoint
     {
         var sections = await reader.GetSectionsAsync(cancellationToken).ConfigureAwait(false);
 
-        response.Headers.CacheControl = "public, max-age=60";
+        // Paneldəki dəyişiklik səhifə yenilənən kimi görünməlidir.
+        response.Headers.CacheControl = "no-cache";
         return Results.Ok(sections.ToDictionary(
             section => Name(section.Key),
             section => section.Media.Select(asset => new

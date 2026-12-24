@@ -80,9 +80,10 @@ function availabilityProxyPlugin(mode: string): Plugin {
   };
 }
 
-/** Local copy of the site content API (apps/api, QubaGarden.Api). Without it the site shows its defaults. */
-const contentProxy = {
+/** Local copy of the site API (apps/api, QubaGarden.Api). Without it the site shows its defaults. */
+const siteApiProxy = {
   "/api/site": { target: "http://localhost:5127", rewrite: () => "/v1/site" },
+  "/api/closed-days": { target: "http://localhost:5127", rewrite: () => "/v1/availability" },
 };
 
 export default defineConfig(({ mode }) => ({
@@ -106,13 +107,13 @@ export default defineConfig(({ mode }) => ({
   server: {
     port,
     strictPort: true,
-    proxy: contentProxy,
+    proxy: siteApiProxy,
     fs: {
       strict: true,
     },
   },
   preview: {
     port,
-    proxy: contentProxy,
+    proxy: siteApiProxy,
   },
 }));

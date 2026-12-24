@@ -3,6 +3,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Options;
 using QubaGarden.Api;
+using QubaGarden.Application.Availability;
 using QubaGarden.Application.Export;
 using QubaGarden.Infrastructure;
 using QubaGarden.Infrastructure.Content;
@@ -30,6 +31,7 @@ var servesSiteContent = builder.Configuration.GetSection(MediaOptions.Section).E
 if (servesSiteContent)
 {
     builder.Services.AddSiteContent();
+    builder.Services.AddScoped<GetAvailability>();
 }
 
 builder.Services.AddScoped<BuildChannelFeed>();
@@ -63,6 +65,7 @@ if (servesSiteContent)
             Directory.CreateDirectory(app.Services.GetRequiredService<IOptions<MediaOptions>>().Value.LocalPath).FullName),
     });
     app.MapSiteContent();
+    app.MapAvailability();
 }
 
 // Liveness — proses ayaqdadır. Asılılıqları yoxlamır, yoxsa DB düşəndə

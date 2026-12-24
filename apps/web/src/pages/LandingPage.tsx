@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY, translations } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
-import { fetchBusyDates, type FloorId } from "@/availability";
+import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
 const MAPS_EMBED = "https://maps.google.com/maps?q=41.2389011,48.3042423&output=embed&hl=az&z=15";
@@ -33,8 +33,13 @@ function useSiteContent() {
   const [content, setContent] = useState(loadCachedContent);
   useEffect(() => {
     let current = true;
-    void fetchContent().then(fresh => { if (current && fresh) setContent(fresh); });
-    return () => { current = false; };
+    const refresh = () => {
+      if (document.hidden) return;
+      void fetchContent().then(fresh => { if (current && fresh) setContent(fresh); });
+    };
+    refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => { current = false; document.removeEventListener('visibilitychange', refresh); };
   }, []);
   return content;
 }
@@ -414,27 +419,32 @@ export default function LandingPage() {
 
   useEffect(() => {
     let cancelled = false;
+    let closedDays: Awaited<ReturnType<typeof fetchClosedDays>> = null;
 
     const refresh = async () => {
       setCalendarLoading(true);
 
-      const [floor1Result, floor2Result, wholeHouseResult] = await Promise.all([
+      const [floor1Result, floor2Result, wholeHouseResult, freshClosedDays] = await Promise.all([
         fetchBusyDates("floor1"),
         fetchBusyDates("floor2"),
         fetchBusyDates("whole"),
+        fetchClosedDays(),
       ]);
 
       if (cancelled) return;
+      closedDays = freshClosedDays ?? closedDays;
+      const closed = closedDays;
 
       // A failed fetch keeps the dates we already had. Clearing them would
       // show booked days as free — the one error that costs real money.
       setBlockedDatesByFloor(prev => {
-        const floor1 = floor1Result.ok ? floor1Result.blockedDates : prev.floor1;
-        const floor2 = floor2Result.ok ? floor2Result.blockedDates : prev.floor2;
+        const none = new Set<string>();
+        const floor1 = mergeDateSets(floor1Result.ok ? floor1Result.blockedDates : prev.floor1, closed?.floor1 ?? none);
+        const floor2 = mergeDateSets(floor2Result.ok ? floor2Result.blockedDates : prev.floor2, closed?.floor2 ?? none);
         // A booked floor always makes the whole house unavailable, whatever the
         // whole-house listing says: Booking and VRBO bookings may not be in it.
         const wholeListing = wholeHouseResult.ok ? wholeHouseResult.blockedDates : prev.whole;
-        const whole = mergeDateSets(floor1, floor2, wholeListing);
+        const whole = mergeDateSets(floor1, floor2, wholeListing, closed?.whole ?? none);
 
         return { floor1, floor2, whole };
       });
@@ -443,19 +453,21 @@ export default function LandingPage() {
       setCalendarLoading(false);
     };
 
-    refresh().catch(() => {
-      if (!cancelled) setCalendarLoading(false);
-    });
-
-    const timer = window.setInterval(() => {
+    const refreshIfVisible = () => {
+      if (document.hidden) return;
       refresh().catch(() => {
         if (!cancelled) setCalendarLoading(false);
       });
-    }, 60 * 1000);
+    };
+
+    refreshIfVisible();
+    const timer = window.setInterval(refreshIfVisible, 60 * 1000);
+    document.addEventListener('visibilitychange', refreshIfVisible);
 
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshIfVisible);
     };
   }, []);
 

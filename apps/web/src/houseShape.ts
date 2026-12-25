@@ -153,6 +153,8 @@ const GABLE = { middle: 0.7, half: 3.7, ridge: 9, front: 6 };
 function secondFloor() {
   const bottom = LEVEL.floor2, top = LEVEL.attic;
   storey(bottom, top, SECOND);
+  // Closed all round up here; only the first floor's balcony has a gate on this side.
+  railing([BALCONY.left + 0.1, bottom, FRONT], [BALCONY.left + 0.1, bottom, BALCONY.front - 0.4], SECOND);
   opening("x", LEFT, -1.9, 0.6, bottom + 0.8, 1.7, SECOND);
   opening("x", LEFT, 1.75, 0.9, bottom + 1, 1.5, SECOND);
   opening("x", RIGHT, 1.5, 1.2, bottom + 0.8, 1.7, SECOND);

@@ -1,7 +1,7 @@
 ﻿import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, useInView } from "framer-motion";
 import {
-  MapPin, Phone, Users, BedDouble, Bath, Mountain, Play,
+  MapPin, Phone, Mountain, Play,
   Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight,
   Tv, Wind, Refrigerator, Microwave, Utensils, Instagram,
   Check, Volume2, VolumeX, Pause,
@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { translate } from "@/siteTexts";
+import { FloorDetails, WholeHouse } from "@/FloorDetails";
 import { contactFrom } from "@/contact";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
@@ -266,18 +267,6 @@ function AmenityIcon({ name }: { name: string }) {
   if (n.includes('su') || n.includes('water') || n.includes('вод')) return <Check className="w-6 h-6" />;
   if (n.includes('mətbəx') || n.includes('kitchen') || n.includes('кухн')) return <Utensils className="w-6 h-6" />;
   return <Utensils className="w-6 h-6" />;
-}
-
-/* â”€â”€â”€ floor amenity icon â”€â”€â”€ */
-function FloorAmenityIcon({ text }: { text: string }) {
-  const l = text.toLowerCase();
-  if (l.includes('yataq') || l.includes('bed') || l.includes('спальн')) return <BedDouble className="w-4 h-4 text-secondary" />;
-  if (l.includes('hamam') || l.includes('bath') || l.includes('ванн')) return <Bath className="w-4 h-4 text-secondary" />;
-  if (l.includes('mətbəx') || l.includes('kitchen') || l.includes('кухн')) return <Coffee className="w-4 h-4 text-secondary" />;
-  if (l.includes('wi-fi') || l.includes('wifi')) return <Wifi className="w-4 h-4 text-secondary" />;
-  if (l.includes('balkon') || l.includes('panoram')) return <Mountain className="w-4 h-4 text-secondary" />;
-  if (l.includes('həyət') || l.includes('yard') || l.includes('двор')) return <Car className="w-4 h-4 text-secondary" />;
-  return <Mountain className="w-4 h-4 text-secondary" />;
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LANDING PAGE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
@@ -914,22 +903,9 @@ export default function LandingPage() {
           </Reveal>
           <div className="space-y-16 sm:space-y-20">
             {/* Floor 1 */}
-            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-center">
+            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-start">
               <Reveal className="order-2 md:order-1 space-y-5" delay={0.1}>
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <h3 className="text-2xl sm:text-3xl font-serif">{t.floors.floor1.title}</h3>
-                  <span className="flex items-center gap-2 bg-secondary/10 text-secondary px-3 py-1 rounded-full text-sm font-medium">
-                    <Users className="w-4 h-4" />{t.floors.floor1.guests}
-                  </span>
-                </div>
-                <p className="text-muted-foreground">{t.floors.floor1.description}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {t.floors.floor1.amenities.map(a => (
-                    <div key={a} className="flex items-center gap-2 text-sm">
-                      <FloorAmenityIcon text={a} />{a}
-                    </div>
-                  ))}
-                </div>
+                <FloorDetails floor={t.floors.floor1} />
                 {floor1Video && (
                   <div className="pt-4 border-t border-border">
                     <VideoSlot url={floor1Video} label={t.floors.floor1.videoLabel} poster={floor1Imgs[0]} />
@@ -941,25 +917,12 @@ export default function LandingPage() {
               </Reveal>
             </div>
             {/* Floor 2 */}
-            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-center">
+            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-start">
               <Reveal>
                 <FloorCarousel images={floor2Imgs} testId="carousel-floor-2" />
               </Reveal>
               <Reveal className="space-y-5" delay={0.1}>
-                <div className="flex items-center justify-between flex-wrap gap-3">
-                  <h3 className="text-2xl sm:text-3xl font-serif">{t.floors.floor2.title}</h3>
-                  <span className="flex items-center gap-2 bg-secondary/10 text-secondary px-3 py-1 rounded-full text-sm font-medium">
-                    <Users className="w-4 h-4" />{t.floors.floor2.guests}
-                  </span>
-                </div>
-                <p className="text-muted-foreground">{t.floors.floor2.description}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {t.floors.floor2.amenities.map(a => (
-                    <div key={a} className="flex items-center gap-2 text-sm">
-                      <FloorAmenityIcon text={a} />{a}
-                    </div>
-                  ))}
-                </div>
+                <FloorDetails floor={t.floors.floor2} />
                 {floor2Video && (
                   <div className="pt-4 border-t border-border">
                     <VideoSlot url={floor2Video} label={t.floors.floor2.videoLabel} poster={floor2Imgs[0]} />
@@ -967,6 +930,10 @@ export default function LandingPage() {
                 )}
               </Reveal>
             </div>
+            {/* Whole house */}
+            <Reveal>
+              <WholeHouse whole={t.floors.whole} floors={[t.floors.floor1, t.floors.floor2]} />
+            </Reveal>
           </div>
         </div>
       </section>

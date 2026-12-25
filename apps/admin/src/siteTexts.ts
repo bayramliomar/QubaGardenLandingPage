@@ -25,11 +25,20 @@ const field = (path: string, ...label: Text[]): TextField => ({ path, label: lab
 const card = (path: string, number: number, part: Text): TextField =>
   ({ path, label: `${t("Kart {number}", { number })}: ${t(part)}` });
 
+const room = (floor: "floor1" | "floor2", index: number, name: Text, part: "adı" | "nələr var"): TextField => ({
+  path: `floors.${floor}.rooms.${index}.${part === "adı" ? "name" : "items"}`,
+  label: `${t(name)}: ${t("Otaq {number}", { number: index + 1 })}: ${t(part)}`,
+});
+
 const floorFields = (floor: "floor1" | "floor2", name: Text) => [
   field(`floors.${floor}.title`, name, "adı"),
   field(`floors.${floor}.guests`, name, "qonaq sayı"),
-  field(`floors.${floor}.description`, name, "təsvir"),
-  field(`floors.${floor}.amenities`, name, "nələr var"),
+  field(`floors.${floor}.summary`, name, "otaqların sayı"),
+  ...translations.az.floors[floor].rooms.flatMap((_, index) => [
+    room(floor, index, name, "adı"),
+    room(floor, index, name, "nələr var"),
+  ]),
+  field(`floors.${floor}.amenities`, name, "başqa nələr var"),
   field(`floors.${floor}.videoLabel`, name, "videonun üstündəki yazı"),
 ];
 
@@ -62,6 +71,11 @@ export const textGroups = (): TextGroupInfo[] => [
     field("floors.subtitle", "Mətn"),
     ...floorFields("floor1", "1-ci mərtəbə"),
     ...floorFields("floor2", "2-ci mərtəbə"),
+    field("floors.whole.title", "Bütöv ev", "adı"),
+    field("floors.whole.total", "Bütöv ev", "cəmin başlığı"),
+    field("floors.whole.guests", "Bütöv ev", "qonaq sayı"),
+    field("floors.whole.summary", "Bütöv ev", "otaqların sayı"),
+    field("floors.whole.beds", "Bütöv ev", "çarpayıların sayı"),
   ] },
   { key: "amenities", title: t("İmkanlar"), hint: "", fields: [
     field("amenities.title", "Başlıq"),

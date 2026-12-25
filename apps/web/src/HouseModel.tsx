@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
-import { createPainter, metresPerPixel, project, viewOf, type Gaze } from "@/housePainter";
+import { clearPitch, createPainter, metresPerPixel, project, viewOf, type Gaze } from "@/housePainter";
 import type { Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
 import { GAZEBO, type PlaceId } from "@/neighbourhood";
@@ -14,15 +14,15 @@ type StopId = "house" | "yard" | "gazebo" | "gate";
 const TEXT: Record<Language, { model: string; turn: string; entrance: string; spare: string; kitchen: string; closer: string; farther: string; seasons: Record<Season, string>; places: Record<PlaceId | "road", string>; rotate: string; walk: string; stops: Record<StopId, string> }> = {
   az: { model: "Evin fırlanan maketi", turn: "Evi fırladın", entrance: "Giriş", spare: "Əlavə qapı", kitchen: "Mətbəx", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır",
     seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" },
-    places: { gazebo: "Besedka", stream: "Arx", road: "Xınalıq yolu", yard: "Həyətin girişi", park: "Heydər Əliyev parkı", resort: "Məstdərgah", waterfall: "Afurca şəlaləsi" },
+    places: { gazebo: "Besedka", table: "Açıq oturacaq", stream: "Arx", road: "Xınalıq yolu", yard: "Həyətin girişi", park: "Heydər Əliyev parkı", resort: "Məstdərgah", waterfall: "Afurca şəlaləsi" },
     rotate: "Fırlat", walk: "Gəz", stops: { house: "Ev", yard: "Həyət", gazebo: "Besedka", gate: "Giriş" } },
   en: { model: "Model of the house you can turn", turn: "Turn the house", entrance: "Entrance", spare: "Side door", kitchen: "Kitchen", closer: "Zoom in", farther: "Zoom out",
     seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" },
-    places: { gazebo: "Gazebo", stream: "Stream", road: "Khinalig road", yard: "Yard gate", park: "Heydar Aliyev Park", resort: "Mastdargah", waterfall: "Afurja waterfall" },
+    places: { gazebo: "Gazebo", table: "Open-air seating", stream: "Stream", road: "Khinalig road", yard: "Yard gate", park: "Heydar Aliyev Park", resort: "Mastdargah", waterfall: "Afurja waterfall" },
     rotate: "Turn", walk: "Walk", stops: { house: "House", yard: "Yard", gazebo: "Gazebo", gate: "Gate" } },
   ru: { model: "Вращающийся макет дома", turn: "Поверните дом", entrance: "Вход", spare: "Запасная дверь", kitchen: "Кухня", closer: "Приблизить", farther: "Отдалить",
     seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" },
-    places: { gazebo: "Беседка", stream: "Ручей", road: "Хыналыгская дорога", yard: "Вход во двор", park: "Парк Гейдара Алиева", resort: "Мастдаргях", waterfall: "Водопад Афурджа" },
+    places: { gazebo: "Беседка", table: "Стол на воздухе", stream: "Ручей", road: "Хыналыгская дорога", yard: "Вход во двор", park: "Парк Гейдара Алиева", resort: "Мастдаргях", waterfall: "Водопад Афурджа" },
     rotate: "Вращать", walk: "Гулять", stops: { house: "Дом", yard: "Двор", gazebo: "Беседка", gate: "Вход" } },
 };
 
@@ -51,7 +51,7 @@ const PALETTES = Object.fromEntries(SEASONS.map(season => [season, palette(seaso
 
 const DOOR_COUNT = Object.keys(DOORS).length;
 /** A device that needs longer than this for a frame gets a coarser picture while it moves, and the full one when it stops. */
-const SLOW_FRAME_MS = 24;
+const SLOW_FRAME_MS = 21;
 const FADE_FRAME_MS = 30;
 const HANGING = "pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-300";
 const LABELS: readonly Label[] = [...Object.values(DOORS), ...ROOMS];
@@ -89,7 +89,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
-  const angle = useRef({ ...STOPS.house, goal: STOPS.house, speed: 0, touchedAt: -Infinity, dragging: false });
+  const angle = useRef({ ...STOPS.house, goal: STOPS.house, speed: 0, tilt: STOPS.house.pitch, walked: false, touchedAt: -Infinity, dragging: false });
   const signs = useRef<(HTMLElement | null)[]>([]);
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
@@ -109,7 +109,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     let scene: Scene | undefined, stopLoading: (() => void) | undefined, roadSign = 0;
     let frame = 0, last = 0, visible = false, fading = false;
     let wide = canvas.clientWidth, high = canvas.clientHeight;
-    let paintedSky = "", detail = 1, pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
+    let paintedSky = "", detail = window.devicePixelRatio >= 2 ? 0.75 : 1, pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
 
     /** Draws once, and goes on only while something moves: a house left alone costs nothing. */
     const draw = (now: number) => {
@@ -123,14 +123,17 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         state.yaw += state.speed * passed;
         state.speed = Math.abs(state.speed) > 2e-5 ? state.speed * Math.exp(-passed / 350) : 0;
       }
-      // Glides to where a button leads; turning by hand has its own speed.
-      const glide = 1 - Math.exp(-passed / 220);
+      // Glides to where a button or the hand leads; turning by hand has its own speed.
+      const glide = 1 - Math.exp(-passed / (state.walked ? 70 : 220));
       let gliding = false;
       for (const key of ["x", "z", "yaw", "pitch", "zoom"] as const) {
         const left = state.goal[key] - state[key];
         if (key === "yaw" && state.speed) { state.goal = { ...state.goal, yaw: state.yaw }; continue; }
         if (Math.abs(left) > 0.002) { state[key] += left * glide; gliding = true; } else state[key] = state.goal[key];
       }
+      // Over a hill the viewer rises little by little.
+      const tilt = Math.max(state.pitch, clearPitch(state, wide, high, scene.heights)), rise = tilt - state.tilt;
+      if (Math.abs(rise) > 0.001) { state.tilt = Math.max(tilt - 0.12, state.tilt + rise * (1 - Math.exp(-passed / 120))); gliding = true; } else state.tilt = tilt;
       const moving = gliding || (state.dragging ? now - state.touchedAt < 120 : state.speed !== 0);
       const { now: shown, goal } = colors.current;
       const step = 1 - Math.exp(-sinceLast / 300);
@@ -144,9 +147,9 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
       if (frameRef.current && sky !== paintedSky) frameRef.current.style.background = paintedSky = sky;
       if (moving && sinceLast > 0 && sinceLast < 250) {
         pace += (sinceLast - pace) * 0.15;
-        if (pace > SLOW_FRAME_MS && detail > 0.5) { detail -= 0.25; pace = 16; }
+        if (pace > SLOW_FRAME_MS && detail > 0.5) { detail -= 0.25; pace = 18; }
       }
-      const ratio = Math.min(2, window.devicePixelRatio || 1) * (moving ? detail : 1);
+      const ratio = Math.min(wide < 600 ? 1.75 : 2, window.devicePixelRatio || 1) * (moving ? detail : 1);
       const width = Math.round(wide * ratio), height = Math.round(high * ratio);
       // Coming back to the full picture waits until the hand rests, so that a slow drag does not flicker between the two.
       if (canvas.width !== width || canvas.height !== height) {
@@ -157,7 +160,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         }
       }
       if (width && height) {
-        const view = viewOf(state, wide, high, scene.heights), { back } = view;
+        const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights), { back } = view;
         painter(view, shown);
         const taken: [number, number][] = [], phone = wide < 600;
         const put = (element: HTMLElement, left: number, top: number, shows: boolean) => {
@@ -165,7 +168,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           element.style.opacity = shows ? "1" : "0";
         };
         const walls = HOUSE_CORNERS.map(corner => project(view, corner));
-        const [wallLeft, wallRight, wallTop] = [Math.min(...walls.map(w => w.left)), Math.max(...walls.map(w => w.left)), Math.min(...walls.map(w => w.top))];
+        const [wallLeft, wallRight, wallTop, wallFoot] = [Math.min(...walls.map(w => w.left)), Math.max(...walls.map(w => w.left)), Math.min(...walls.map(w => w.top)), Math.max(...walls.map(w => w.top))];
         // From afar the rooms' names would cover the house.
         const close = (wallRight - wallLeft) * wide / 100 > (phone ? 120 : 270);
         LABELS.forEach(({ at, faces: side }, index) => {
@@ -186,7 +189,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           const beside = left < wallLeft || left > wallRight;
           // What is near shows wherever the house does not hide it, what is far only from the opposite side.
           const free = ahead && (reach < 40 ? towards > 0.05 || beside : towards < -0.5) && x > 62 && x < wide - 62 && y > 70 && y < high - (phone ? 125 : 60)
-            && (reach < 20 || beside || top < wallTop)
+            && (reach < 20 || beside || top < wallTop || top > wallFoot)
             // The floors' names at the left and the buttons in the corner stay free.
             && (phone || x > 240 || top < 34 || top > 66) && (x < wide - 150 || y > 185)
             && taken.every(([a, b]) => Math.abs(a - left) * wide > 11_500 || Math.abs(b - top) * high > 2_200);
@@ -267,10 +270,14 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     const state = angle.current, canvas = canvasRef.current;
     if (!canvas) return;
     const size = metresPerPixel(state.zoom, canvas.clientWidth, canvas.clientHeight), [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
-    const aside = -right * size, ahead = down * size / Math.max(0.4, Math.sin(state.pitch));
-    state.x = Math.min(REACH.right, Math.max(REACH.left, state.x + aside * cos - ahead * sin));
-    state.z = Math.min(REACH.front, Math.max(REACH.back, state.z - aside * sin - ahead * cos));
-    state.goal = { ...state.goal, x: state.x, z: state.z };
+    const aside = -right * size, ahead = down * size / Math.max(0.4, Math.sin(state.tilt));
+    // The hand moves the goal and the picture follows within a few frames, so that uneven touches do not show.
+    state.goal = {
+      ...state.goal,
+      x: Math.min(REACH.right, Math.max(REACH.left, state.goal.x + aside * cos - ahead * sin)),
+      z: Math.min(REACH.front, Math.max(REACH.back, state.goal.z - aside * sin - ahead * cos)),
+    };
+    state.walked = true;
     moved();
   };
 
@@ -287,7 +294,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     const yaw = state.yaw + Math.atan2(Math.sin(STOPS[id].yaw - state.yaw), Math.cos(STOPS[id].yaw - state.yaw));
     // A narrow picture shows the same width from farther away.
     const narrow = id !== "house" && id !== "gazebo" && (canvasRef.current?.clientWidth ?? 0) < 600 ? 0.75 : 1, next = STOPS[id].zoom * narrow;
-    Object.assign(state, { goal: { ...STOPS[id], yaw, zoom: next }, speed: 0 });
+    Object.assign(state, { goal: { ...STOPS[id], yaw, zoom: next }, speed: 0, walked: false });
     setZoom(next);
     moved();
   };

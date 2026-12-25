@@ -2,9 +2,10 @@
 import type { Point } from "./houseSolids.ts";
 import { kindIndex, type Kind } from "./seasons.ts";
 import {
-  CONTAINER, distanceTo, FIELD_WALL, GAZEBO, GRID, HAY, HILL, HOUSES, isTaken, MONUMENT, PARK_FENCES, PARK_GATE, PLOT, RESORT, ROADS, smoothLine, STREAM, TOWER, WATERFALLS,
+  alongFlow, awayFromSeats, distanceTo, FIELD_WALL, FLOW_TURN, GAZEBO, GRID, GRILL, HILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PARK_FENCES, PARK_GATE, PLOT, RESORT, ROADS, SAMOVAR, smoothLine, STREAM, TOWER, WATERFALLS,
   YARD_TREES, YARD_WALL, type Spot,
 } from "./neighbourhood.ts";
+import { YARD } from "./houseShape.ts";
 
 /**
  * The skyline by direction from the house, in degrees: 0 is what the balconies look at, 180 what stands behind the outside stairs.
@@ -55,6 +56,9 @@ const EDGE = 118;
 /** The viewer walks around the house at 36 metres; no wild tree stands closer than this. */
 const CLEAR = 43;
 
+/** The gazebo, the grill and the open table stand on level grass. */
+const SEATS_LEVEL = -0.4;
+
 function ground(angle: number, radius: number) {
   const x = Math.sin(angle) * radius, z = Math.cos(angle) * radius;
   const { height, rock, woods } = skyline(angle);
@@ -63,11 +67,14 @@ function ground(angle: number, radius: number) {
   const meadow = 5 * smooth(20, 52, radius) + 0.7 * smooth(18, 34, radius) * Math.sin(radius * 0.24 + 3 * ripple(angle, 5, 1))
     + HILL.height * Math.exp(-(((x - HILL.at[0]) ** 2 + (z - HILL.at[1]) ** 2) / HILL.reach ** 2))
     // The yard goes down to the stream.
-    - 5 * smooth(10, 36, x) * (1 - smooth(40, 58, x)) * (1 - smooth(24, 42, Math.abs(z)));
+    - 4 * smooth(10, 36, x) * (1 - smooth(40, 58, x)) * (1 - smooth(24, 42, Math.abs(z)));
   const slope = (top * 0.5 - 5) * smooth(42, foot, radius);
   // A cliff climbs within a few metres, a grassy mountain over a long way.
   const wall = top * 0.5 * smooth(foot, foot + 5 + 34 * (1 - rock), radius);
-  return { y: meadow + slope + wall - 0.12, foot, rock, woods, climb: wall / (top * 0.5) };
+  const level = 1 - smooth(3.6, 11, awayFromSeats([x, z]));
+  // Between the house and the village street the yard hardly rises.
+  const even = 1 - 0.65 * smooth(-8, 0, x) * (1 - smooth(30, 46, x)) * smooth(12, 20, z) * (1 - smooth(40, 56, z));
+  return { y: ((meadow + slope + wall) * even - 0.12) * (1 - level) + SEATS_LEVEL * level, foot, rock, woods, climb: wall / (top * 0.5) };
 }
 
 const PARTS = 200, RINGS = [0, 9, 13, 15.5, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 54, 58, 62, 68, 72, 75, 77, 79, 81, 84, 89, 97, 107, EDGE];
@@ -264,7 +271,7 @@ export function buildLandscape(): Float32Array {
       quad(corner(ax, az, off), corner(ax, az, off + wide), corner(bx, bz, off + wide * 0.4), corner(bx, bz, off), "water", 1, [ax, -500, az]);
     };
     if (random() < 0.6) strip(-0.9 + 1.5 * random(), 0.12 + 0.14 * random());
-    if (random() < 0.5) {
+    if (random() < 0.35) {
       const off = (random() < 0.5 ? -1 : 1) * (1.7 + 0.8 * random()), x = ax + side[0] * off, z = az + side[1] * off, size = 0.25 + 0.3 * random();
       crown([x, surface(x, z) - 0.05, z], size, size * 1.7, random() < 0.25 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 5);
     }
@@ -273,26 +280,70 @@ export function buildLandscape(): Float32Array {
   block([pipeX, pipeY - 0.5, pipeZ + 0.6], [2, 0.5], 2.1, "stone", 0.1);
   block([pipeX - 0.05, pipeY - 0.2, pipeZ + 0.1], [0.75, 0.1], 1.2, "darkWood", 0.1);
 
-  // The gazebo: six posts, a low railing, a tiled roof lined with wood, and a long table with benches.
+  /** A long table with a bench on both sides. */
+  const tableAndBenches = ([x, z]: Spot) => {
+    const y = surface(x, z);
+    const [cos, sin] = [Math.cos(FLOW_TURN), Math.sin(FLOW_TURN)];
+    block([x, y + 0.68, z], [1.25, 0.42], 0.09, "wood", FLOW_TURN);
+    for (const u of [-1, 1]) block([x + u * cos, y - 0.5, z - u * sin], [0.1, 0.3], 1.2, "wood", FLOW_TURN);
+    for (const v of [-0.85, 0.85]) block([x + v * sin, y - 0.4, z + v * cos], [1.2, 0.17], 0.85, "darkWood", FLOW_TURN);
+  };
+  tableAndBenches(GAZEBO);
+  tableAndBenches(OPEN_TABLE);
+  // The gazebo: six posts, a low railing, a tiled roof lined with wood.
   {
-    const [x, z] = GAZEBO, y = surface(x, z), [w, d] = [2.3, 1.6];
-    for (const u of [-w, 0, w]) for (const v of [-d, d]) block([x + u, y - 0.8, z + v], [0.07, 0.07], 3.4, "darkWood");
+    const y = surface(...GAZEBO), [w, d] = [2.3, 1.6];
+    const on = (u: number, v: number, up: number): Point => { const [x, z] = alongFlow(u, v); return [x, y + up, z]; };
+    const put = (u: number, v: number, up: number, half: Spot, height: number, kind: Kind, top = 1) => block(on(u, v, up), half, height, kind, FLOW_TURN, top);
+    for (const u of [-w, 0, w]) for (const v of [-d, d]) put(u, v, -0.8, [0.07, 0.07], 3.4, "darkWood");
     for (const level of [0.45, 0.9]) {
-      for (const v of [-d, d]) block([x, y + level, z + v], [w, 0.04], 0.09, "darkWood");
-      block([x + w, y + level, z], [0.04, d], 0.09, "darkWood");
-      // The side towards the house has the way in.
-      block([x - w, y + level, z - d * 0.65], [0.04, d * 0.35], 0.09, "darkWood");
+      for (const v of [-d, d]) put(0, v, level, [w, 0.04], 0.09, "darkWood");
+      // The other end, downstream, is open: that is the way in.
+      put(-w, 0, level, [0.04, d], 0.09, "darkWood");
     }
-    for (const v of [-d, d]) for (const u of [-w, 0]) for (const [from, to] of [[0, w / 2], [w, w / 2]]) {
-      const [a, b] = [x + u + from, x + u + to];
-      quad([a, y + 0.45, z + v], [a, y + 0.52, z + v], [b, y + 0.95, z + v], [b, y + 0.88, z + v], "darkWood", 1, [x, y, z]);
+    for (const v of [-d, d]) for (const u of [-w, 0]) for (const from of [0, w])
+      quad(on(u + from, v, 0.45), on(u + from, v, 0.52), on(u + w / 2, v, 0.95), on(u + w / 2, v, 0.88), "darkWood", 1, on(0, 0, 0));
+    put(0, 0, 2.52, [w + 0.35, d + 0.35], 0.08, "wood");
+    put(0, 0, 2.6, [w + 0.45, d + 0.45], 0.95, "slate", 0.12);
+  }
+  // The grill on its four thin legs, with skewers over the coals.
+  {
+    const [x, z] = GRILL, y = surface(x, z), turn = FLOW_TURN + Math.PI / 2, [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const on = (u: number, v: number, up: number): Point => [x + u * cos + v * sin, y + up, z + v * cos - u * sin];
+    for (const u of [-0.7, 0.7]) for (const v of [-0.2, 0.2]) block(on(u, v, -0.4), [0.035, 0.035], 1.2, "redBrick", turn);
+    block(on(0, 0, 0.78), [0.8, 0.26], 0.2, "darkWood", turn);
+    for (let i = 0; i < 7; i++) {
+      block(on(-0.6 + i * 0.2, 0, 1.02), [0.012, 0.45], 0.02, "slate", turn);
+      block(on(-0.6 + i * 0.2, 0, 1), [0.04, 0.2], 0.07, "redBrick", turn);
     }
-    block([x, y + 2.52, z], [w + 0.35, d + 0.35], 0.08, "wood");
-    block([x, y + 2.6, z], [w + 0.45, d + 0.45], 0.95, "slate", 0, 0.12);
-    block([x, y + 0.68, z], [1.25, 0.42], 0.09, "wood");
-    for (const u of [-1, 1]) block([x + u, y - 0.5, z], [0.1, 0.3], 1.2, "wood");
-    for (const v of [-0.85, 0.85]) block([x, y - 0.4, z + v], [1.2, 0.17], 0.85, "darkWood");
-    crown([x + 0.2, y + 0.77, z], 0.13, 0.42, "sand", 6);
+  }
+  // The brass samovar on the grass beside it: a foot, a round belly with a tap and handles, a lid and the tall chimney.
+  {
+    const [x, z] = SAMOVAR, y = surface(x, z);
+    const round = (up: number, size: number, height: number, kind: Kind, top: number) => {
+      const at = (i: number, level: number, width: number): Point => [x + Math.sin(i * Math.PI / 5) * width, y + level, z + Math.cos(i * Math.PI / 5) * width];
+      for (let i = 0; i < 10; i++) {
+        quad(at(i, up, size), at(i + 1, up, size), at(i + 1, up + height, size * top), at(i, up + height, size * top), kind, 1, [x, y + up + height / 2, z]);
+        triangle(at(i, up + height, size * top), at(i + 1, up + height, size * top), [x, y + up + height, z], kind, 1, [x, y, z]);
+      }
+    };
+    round(-0.1, 0.2, 0.24, "brass", 0.7);
+    round(0.14, 0.26, 0.5, "brass", 1.12);
+    round(0.64, 0.3, 0.12, "brass", 0.45);
+    round(0.76, 0.1, 0.75, "darkWood", 1);
+    block([x + 0.34, y + 0.24, z], [0.1, 0.025], 0.05, "brass");
+    for (const v of [-0.33, 0.33]) block([x, y + 0.5, z + v], [0.1, 0.05], 0.06, "darkWood");
+  }
+  // Gravel for the cars inside the car gate, running out into the grass without a straight edge.
+  {
+    const [columns, rows] = [14, 6], left = YARD.wall + 0.2, back = YARD.gate[1] + 0.35;
+    const corner = (i: number, j: number): Point => {
+      const x = left + (6.6 - left + 0.7 * Math.sin(j * 2.1) + 0.4 * Math.sin(j * 4.7)) * i / columns;
+      const z = back + (YARD.front - back - 0.5 + 0.5 * Math.sin(i * 1.7) + 0.35 * Math.sin(i * 3.9)) * j / rows;
+      return [x, surface(x, z) + 0.09, z];
+    };
+    for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++)
+      quad(corner(i, j), corner(i + 1, j), corner(i + 1, j + 1), corner(i, j + 1), "gravel", 0.97 + 0.05 * random(), [0, -500, 10]);
   }
   /** A stone wall along a line, with or without pillars standing out of it. */
   const stoneWall = (line: readonly Spot[], height: number, pillars: number) => {
@@ -315,15 +366,12 @@ export function buildLandscape(): Float32Array {
       quad(wire(x, y), wire(x + 3, next), wire(x + 3, next + 0.04), wire(x, y + 0.04), "darkWood", 1, [x, y, 0]);
     }
   }
-  for (const [x, z] of HAY) crown([x, surface(x, z) - 0.15, z], 0.9, 1.15, "dirt", 7, 0.7);
-  block([CONTAINER[0], surface(...CONTAINER) - 0.6, CONTAINER[1]], [1.3, 0.7], 2.1, "darkWood", 0.15);
-  block([CONTAINER[0], surface(...CONTAINER) + 1.5, CONTAINER[1]], [1.38, 0.78], 0.1, "slate", 0.15);
   const behindStream = ([x, z]: Spot) => x > 24 && Math.hypot(x, z) > 40;
   // Wild grass and flowers between the lawn and the stream.
-  for (let i = 0; i < 230; i++) {
+  for (let i = 0; i < 80; i++) {
     const x = -6 + 38 * random(), z = PLOT.back + 1 + (PLOT.front - PLOT.back - 2) * random(), size = 0.1 + 0.15 * random();
-    if ((x < 11 && z < 16) || distanceTo(YARD_WALL, [x, z]) < 0.8 || isTaken([x, z], 0.4) || behindStream([x, z]) || Math.hypot(x - GAZEBO[0], z - GAZEBO[1]) < 3.4) continue;
-    crown([x, surface(x, z) - 0.04, z], size, size * 1.9, random() < 0.08 ? "white" : random() < 0.12 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 3);
+    if ((x < 9.2 && z < 16) || distanceTo(YARD_WALL, [x, z]) < 0.8 || isTaken([x, z], 0.4) || behindStream([x, z]) || awayFromSeats([x, z]) < 5) continue;
+    crown([x, surface(x, z) - 0.04, z], size, size * 1.9, random() < 0.12 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 3);
   }
   for (const { at: [x, z], height } of YARD_TREES) tree([x, surface(x, z), z], height, "leaf");
 

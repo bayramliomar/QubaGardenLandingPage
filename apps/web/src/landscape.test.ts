@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { distanceTo, GAZEBO, HOUSES, isTaken, MONUMENT, PLACES, RESORT, ROAD_SIGNS, ROADS, STREAM } from "./neighbourhood.ts";
+import { distanceTo, GAZEBO, GRILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PLACES, RESORT, ROAD_SIGNS, ROADS, SAMOVAR, STREAM } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
 import { above, buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
-import { viewOf } from "./housePainter.ts";
-import { buildScene, HOUSE_FLOATS, SECTORS } from "./houseScene.ts";
+import { clearPitch, inSight, project, viewOf, type Gaze } from "./housePainter.ts";
+import { buildScene, HOUSE_FLOATS, LAND_FLOATS } from "./houseScene.ts";
 import { KIND_COUNT, palette, seasonOf, SEASONS } from "./seasons.ts";
 
 test("each month opens with its own season", () => {
@@ -58,19 +58,50 @@ test("the stream runs behind the gazebo, away from the house, and crosses no roa
 });
 
 test("the prepared scene holds every triangle once and only finite numbers", () => {
-  const { solid, clear, yard, land, ranges, places, road } = buildScene();
-  assert.equal(ranges.length, SECTORS + 1);
-  assert.equal(ranges.reduce((sum, range) => sum + range.count, 0), land.length / LANDSCAPE_FLOATS);
+  const { solid, clear, land, chunks, places, road } = buildScene();
+  assert.equal(land.length / LAND_FLOATS, buildLandscape().length / LANDSCAPE_FLOATS);
+  assert.equal(chunks.reduce((end, { first, count }) => { assert.equal(first, end); return first + count; }, 0), land.length / LAND_FLOATS);
   assert.equal(solid.length % (3 * HOUSE_FLOATS), 0);
-  for (const list of [solid, yard, land, ...clear.map(face => face.data), ...Object.values(places), ...road]) assert.ok(list.every(Number.isFinite));
+  for (const list of [solid, land, ...clear.map(face => face.data), ...Object.values(places), ...road]) assert.ok(list.every(Number.isFinite));
 });
 
 test("the viewer stays above the ground, wherever one walks, turns and zooms", () => {
   const { heights } = buildScene();
   for (const [width, height] of [[327, 392], [896, 597]]) for (const x of [-14, 0, 17, 38]) for (const z of [-17, 0, 18, 36])
     for (const zoom of [0.3, 0.8, 2]) for (let yaw = 0; yaw < 6.2; yaw += 0.3) {
-      const [eyeX, eyeY, eyeZ] = viewOf({ x, z, yaw, zoom, pitch: 0.14 }, width, height, heights).stand;
+      const asked: Gaze = { x, z, yaw, zoom, pitch: 0.14 }, gaze = { ...asked, pitch: Math.max(asked.pitch, clearPitch(asked, width, height, heights)) };
+      const [eyeX, eyeY, eyeZ] = viewOf(gaze, width, height, heights).stand;
       const ground = above([eyeX, eyeZ], 0)[1];
       assert.ok(eyeY > ground, `${[width, x, z, zoom, yaw]}: ${eyeY} is under ${ground}`);
     }
+});
+
+test("no ground that is in the picture is left out, and much that is not is", () => {
+  const { land, chunks, heights } = buildScene();
+  const ground = chunks.filter(({ angle }) => angle === null);
+  let drawn = 0, all = 0;
+  for (const [width, height] of [[327, 392], [896, 597]]) for (const [x, z] of [[0, 0], [12, 9], [18, 21], [38, 36], [-14, -17]]) for (const zoom of [0.42, 0.9, 2])
+    for (let yaw = 0; yaw < 6.2; yaw += 0.7) {
+      const asked: Gaze = { x, z, yaw, zoom, pitch: 0.3 };
+      const view = viewOf({ ...asked, pitch: Math.max(0.3, clearPitch(asked, width, height, heights)) }, width, height, heights);
+      for (const chunk of ground) {
+        all += chunk.count;
+        if (inSight(view, chunk)) { drawn += chunk.count; continue; }
+        for (let i = chunk.first; i < chunk.first + chunk.count; i += 7) {
+          const { left, top, ahead } = project(view, [land[i * LAND_FLOATS], land[i * LAND_FLOATS + 1], land[i * LAND_FLOATS + 2]]);
+          assert.ok(!ahead || left < 0 || left > 100 || top < 0 || top > 100, `${[width, x, z, zoom, yaw]}`);
+        }
+      }
+    }
+  assert.ok(drawn < all * 0.6, `${drawn / all}`);
+});
+
+test("the grill and the samovar stand between the gazebo and the open table", () => {
+  const from = (spot: readonly [number, number]) => Math.hypot(spot[0] - GAZEBO[0], spot[1] - GAZEBO[1]);
+  for (const spot of [GRILL, SAMOVAR]) assert.ok(from(spot) < from(OPEN_TABLE) - 1.5);
+  // One row beside the stream, on level ground.
+  for (const spot of [GAZEBO, GRILL, SAMOVAR, OPEN_TABLE]) {
+    assert.ok(distanceTo(STREAM, spot) > 4 && distanceTo(STREAM, spot) < 8);
+    assert.ok(Math.abs(above(spot, 0)[1] - above(GAZEBO, 0)[1]) < 0.05);
+  }
 });

@@ -1,5 +1,5 @@
 /** Draws the house and the valley around it with the browser's own 3D. */
-import type { Scene } from "./houseScene.ts";
+import type { Chunk, Scene } from "./houseScene.ts";
 import { cross, unit, type Point } from "./houseSolids.ts";
 import { GRID } from "./neighbourhood.ts";
 import { KIND_COUNT } from "./seasons.ts";
@@ -14,28 +14,22 @@ vec4 placed(vec3 point) {
   return mix(houseView * vec4(point, 1.0), valleyView * vec4(point, 1.0), far);
 }`;
 const VERTEX = `
-attribute vec3 position; attribute vec3 normal; attribute vec4 color;
-varying vec4 shade;${PLACED}
-void main() {
-  gl_Position = placed(position);
-  float light = 0.8 + 0.2 * dot(normal, normalize(vec3(-0.35, 0.8, 0.5)));
-  shade = vec4(color.rgb * light * color.a, color.a);
-}`;
+attribute vec3 position; attribute vec4 color; varying vec4 shade;${PLACED}
+void main() { gl_Position = placed(position); shade = color; }`;
 /** Colours come from the season; the far away fades into the sky. */
 const VALLEY_VERTEX = `
-attribute vec3 position; attribute vec3 normal; attribute vec2 paint;
+attribute vec3 position; attribute vec2 paint;
 uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; varying vec4 shade;${PLACED}
 void main() {
   gl_Position = placed(position);
-  float light = 0.8 + 0.2 * dot(normal, normalize(vec3(-0.35, 0.8, 0.5)));
-  vec3 color = palette[int(paint.x + 0.5)] * min(1.12, light * paint.y);
+  vec3 color = palette[int(paint.x + 0.5)] * paint.y;
   shade = vec4(mix(color, sky, clamp((gl_Position.w - haze.x) / haze.y, 0.0, 0.55)), 1.0);
 }`;
 const FRAGMENT = "precision mediump float; varying vec4 shade; void main() { gl_FragColor = shade; }";
 
 const FIELD = 0.5;
 /** Numbers a corner in the lists of the scene. */
-const FLOATS = 10, LANDSCAPE_FLOATS = 8;
+const FLOATS = 7, LAND_FLOATS = 5;
 /** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
 const namesRoom = (width: number) => width >= 600 ? { left: width * 0.16, bottom: 0 } : { left: 0, bottom: 72 };
 
@@ -85,21 +79,24 @@ function heightAt(heights: Float32Array, x: number, z: number) {
   return (at(0, 0) * (1 - t) + at(1, 0) * t) * (1 - u) + (at(0, 1) * (1 - t) + at(1, 1) * t) * u;
 }
 
-/** The least tilt with which no hill comes between the viewer and the place looked at. */
-function clearPitch(heights: Float32Array, x: number, level: number, z: number, yaw: number, distance: number) {
+/** The tilt at which no hill comes between the viewer and the place looked at. */
+export function clearPitch({ x, z, yaw, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
+  const level = levelAt(heights, x, z), distance = distanceOf(zoom, width, height);
   let steepest = 0;
   for (let away = 6; away <= distance + 4; away += 4)
     steepest = Math.max(steepest, (heightAt(heights, x + Math.sin(yaw) * away, z + Math.cos(yaw) * away) + 3.5 - level) / away);
   return Math.atan(steepest);
 }
 
+/** The height looked at: the middle of the house, and near the ground farther out. */
+const levelAt = (heights: Float32Array, x: number, z: number) => Math.max(3.6 - 3.8 * between(6, 28, Math.hypot(x, z)), heightAt(heights, x, z) + 1);
+
 /** Both pictures of a gaze; `stand` is where the viewer of the house stands. */
-export function viewOf({ x, z, yaw, pitch: asked, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
+export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
   const { left, bottom } = namesRoom(width), away = Math.hypot(x, z), distance = distanceOf(zoom, width, height);
   // The farther from the house or the wider the picture, the more of the yard is shown as it is.
   const far = between(4, 26, away), wide = Math.max(far, between(0.85, 0.5, zoom));
-  const level = Math.max(3.6 - 3.8 * between(6, 28, away), heightAt(heights, x, z) + 1);
-  const pitch = Math.max(asked, clearPitch(heights, x, level, z, yaw, distance));
+  const level = levelAt(heights, x, z);
   const house = look([x, level, z], yaw, pitch, distance, FIELD, width / height, left / width, bottom / height);
   // The valley is seen from lower and wider than the house, so that the mountains stand above it.
   const field = (0.86 + 0.14 * wide) / (1 + (Math.max(1, zoom) - 1) * 0.3), tilt = 0.13 + (pitch - 0.3) * 0.3 + 0.08 * wide;
@@ -107,16 +104,21 @@ export function viewOf({ x, z, yaw, pitch: asked, zoom }: Gaze, width: number, h
   return { house: house.matrix, valley: valley.matrix, back: house.back, eye: valley.eye, stand: house.eye, toward: [Math.sin(yaw), Math.cos(yaw)] as const, passage: [x, z, 13 + 24 * wide + 14 * far, 58 + 14 * wide + 24 * far] as const };
 }
 
-/** Where a point is drawn, in hundredths of the picture; the same as in the shader. */
-export function project({ house, valley, passage, toward }: View, [x, y, z]: Point) {
+/** Where a point lands before the division by its depth; the same as in the shader. */
+function placed({ house, valley, passage, toward }: View, x: number, y: number, z: number) {
   const wayX = x - passage[0], wayZ = z - passage[1], nearer = Math.max(0, wayX * toward[0] + wayZ * toward[1]);
   const far = between(passage[2], passage[3], Math.hypot(wayX - nearer * toward[0], wayZ - nearer * toward[1]));
   const row = (i: number) => {
     const of = (matrix: number[]) => matrix[i] * x + matrix[4 + i] * y + matrix[8 + i] * z + matrix[12 + i];
     return of(house) * (1 - far) + of(valley) * far;
   };
-  const depth = row(3);
-  return { left: 50 + 50 * row(0) / depth, top: 50 - 50 * row(1) / depth, ahead: depth > 0 };
+  return [row(0), row(1), row(3)] as const;
+}
+
+/** Where a point is drawn, in hundredths of the picture. */
+export function project(view: View, [x, y, z]: Point) {
+  const [right, up, depth] = placed(view, x, y, z);
+  return { left: 50 + 50 * right / depth, top: 50 - 50 * up / depth, ahead: depth > 0 };
 }
 
 function createProgram(gl: WebGLRenderingContext, vertex: string) {
@@ -132,13 +134,24 @@ function createProgram(gl: WebGLRenderingContext, vertex: string) {
   return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null;
 }
 
-const SECTORS = 24;
-
-/** Whether a direction from the house can be in the picture. */
-const inSight = (sector: number, { eye, back }: View) => {
-  const angle = (sector + 0.5) / SECTORS * 2 * Math.PI, x = Math.sin(angle) * 75 - eye[0], z = Math.cos(angle) * 75 - eye[2];
-  return -(x * back[0] + z * back[2]) / Math.hypot(x, z) / Math.hypot(back[0], back[2]) > 0.45;
-};
+/** Whether any part of a piece of the valley can be in the picture. */
+export function inSight(view: View, { low, high, angle }: Chunk) {
+  if (angle !== null) {
+    // What stands far out on the viewer's side would hide the place looked at.
+    const { passage, toward } = view, nearer = ((low[0] + high[0]) / 2 - passage[0]) * toward[0] + ((low[2] + high[2]) / 2 - passage[1]) * toward[1];
+    if (nearer > 15) return false;
+    const { eye, back } = view, x = Math.sin(angle) * 75 - eye[0], z = Math.cos(angle) * 75 - eye[2];
+    if (-(x * back[0] + z * back[2]) / Math.hypot(x, z) / Math.hypot(back[0], back[2]) <= 0.45) return false;
+  }
+  // Out of the picture only when the whole box lies beyond the same edge. The two pictures bend between its corners, so the edges are a bit wider.
+  let left = true, right = true, below = true, above = true, behind = true;
+  for (let i = 0; i < 27; i++) {
+    const at = (axis: 0 | 1 | 2, step: number) => low[axis] + (high[axis] - low[axis]) * step / 2;
+    const [x, y, depth] = placed(view, at(0, i % 3), at(1, Math.floor(i / 3) % 3), at(2, Math.floor(i / 9))), edge = Math.abs(depth) * 1.1 + 2;
+    left &&= x < -edge; right &&= x > edge; below &&= y < -edge; above &&= y > edge; behind &&= depth < 0;
+  }
+  return !(left || right || below || above || behind);
+}
 
 /** Prepares the drawing of the house, or answers `null` where the browser has no 3D. */
 export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
@@ -147,18 +160,14 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
   const program = createProgram(gl, VERTEX), valley = createProgram(gl, VALLEY_VERTEX);
   if (!program || !valley) return null;
 
-  const { solid, ranges } = scene, clear = scene.clear.map(face => ({ ...face, depth: 0 }));
+  const { solid, chunks } = scene, clear = scene.clear.map(face => ({ ...face, depth: 0 }));
   const clearData = new Float32Array(clear.reduce((sum, face) => sum + face.data.length, 0));
   const solidBuffer = gl.createBuffer(), clearBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, solid, gl.STATIC_DRAW);
-  const upload = (data: Float32Array) => {
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    return { buffer, count: data.length / LANDSCAPE_FLOATS };
-  };
-  const land = upload(scene.land), yard = upload(scene.yard);
+  const landBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, landBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, scene.land, gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const views = [program, valley].map(owner => ({
@@ -174,8 +183,8 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
       gl.vertexAttribPointer(place, size, gl.FLOAT, false, floats * 4, offset * 4);
     });
   };
-  const point = reader(program, FLOATS, [["position", 3, 0], ["normal", 3, 3], ["color", 4, 6]]);
-  const pointValley = reader(valley, LANDSCAPE_FLOATS, [["position", 3, 0], ["normal", 3, 3], ["paint", 2, 6]]);
+  const point = reader(program, FLOATS, [["position", 3, 0], ["color", 4, 3]]);
+  const pointValley = reader(valley, LAND_FLOATS, [["position", 3, 0], ["paint", 2, 3]]);
 
   let sortedFor: Point = [0, 0, 0];
 
@@ -201,19 +210,24 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
     gl.uniform3fv(uniforms.sky, colors.subarray(KIND_COUNT * 3 + 3));
     gl.uniform2f(uniforms.haze, 62, 190);
-    for (const part of [yard, land]) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
-      pointValley();
-      if (part === land) {
-        const { first, count } = ranges[SECTORS];
-        gl.drawArrays(gl.TRIANGLES, first, count);
-        ranges.slice(0, SECTORS).forEach((range, sector) => { if (inSight(sector, view)) gl.drawArrays(gl.TRIANGLES, range.first, range.count); });
-      } else gl.drawArrays(gl.TRIANGLES, 0, part.count);
+    gl.bindBuffer(gl.ARRAY_BUFFER, landBuffer);
+    pointValley();
+    // Neighbouring pieces go to the graphics card in one order.
+    let first = 0, count = 0;
+    for (const chunk of chunks) {
+      if (!inSight(view, chunk)) continue;
+      if (first + count !== chunk.first) {
+        if (count) gl.drawArrays(gl.TRIANGLES, first, count);
+        first = chunk.first; count = 0;
+      }
+      count += chunk.count;
     }
+    if (count) gl.drawArrays(gl.TRIANGLES, first, count);
 
     gl.useProgram(program);
     // See-through faces go on top from the farthest to the nearest.
-    if (back[0] !== sortedFor[0] || back[1] !== sortedFor[1] || back[2] !== sortedFor[2]) {
+    // Their order hardly changes within two degrees.
+    if (back[0] * sortedFor[0] + back[1] * sortedFor[1] + back[2] * sortedFor[2] < 0.9994) {
       sortedFor = back;
       for (const face of clear) face.depth = face.middle[0] * back[0] + face.middle[1] * back[1] + face.middle[2] * back[2];
       clear.sort((a, b) => a.depth - b.depth);

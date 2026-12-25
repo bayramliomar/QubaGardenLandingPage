@@ -20,15 +20,24 @@ export const ROADS: readonly { kind: Kind; width: number; line: readonly Spot[] 
 /** The stream at the foot of the yard comes out of a pipe under the village street and runs on behind the gazebo. */
 export const STREAM: readonly Spot[] = [[22.5, 43.6], [25, 37.5], [28, 30], [30.5, 21], [33.5, 11], [36, 0], [37, -10], [39, -17], [45, -17], [54, -13], [64, -12]];
 export const GAZEBO: Spot = [23, 25];
+/** The way the water runs past the gazebo. The gazebo lies along it with its open end downstream, and the rest follows in the same line. */
+export const FLOW_TURN = 1.297;
+/** A place `down` metres downstream of the gazebo's middle and `aside` metres towards the stream. */
+export const alongFlow = (down: number, aside: number): Spot =>
+  [GAZEBO[0] + down * Math.cos(FLOW_TURN) + aside * Math.sin(FLOW_TURN), GAZEBO[1] - down * Math.sin(FLOW_TURN) + aside * Math.cos(FLOW_TURN)];
+/** Between the gazebo and the open table: where the kebab is grilled and the tea is made. */
+export const GRILL = alongFlow(4.5, 0.5);
+export const SAMOVAR = alongFlow(5.1, -1);
+/** The same table and benches without a roof, five metres on, so that each floor has its own place to sit. */
+export const OPEN_TABLE = alongFlow(8.6, 0);
+/** How far a spot is from this whole row. */
+export const awayFromSeats = (spot: Spot) => distanceTo([GAZEBO, OPEN_TABLE], spot);
 /** The yard between the road's wall and the stream, from the wire at the back to the street in front. */
 export const PLOT = { left: -7.6, right: 33, back: -14, front: 36 } as const;
 /** The wall of sandstone blocks from the car gate along the road, round the corner and down the village street. */
 export const YARD_WALL: readonly Spot[] = [[-7.9, 15], [-8.6, 20], [-10.5, 25.5], [-8.5, 32], [-2, 36.5], [7, 38.6], [17, 40]];
 /** The low wall with pillars around the field across the road. */
 export const FIELD_WALL: readonly Spot[] = [[-26, 24.5], [-20.5, 17], [-19.2, 8], [-19.2, -2], [-22.5, -13], [-30, -26]];
-export const HAY: readonly Spot[] = [[13, 9], [17, 12.5], [18.5, 9.5]];
-/** The dark container at the edge of the lawn. */
-export const CONTAINER: Spot = [18, 3.5];
 /** Trees of the yard itself, by the stream and behind the house. */
 export const YARD_TREES: readonly { at: Spot; height: number }[] = [
   { at: [40, -7], height: 2.8 }, { at: [41, 14], height: 2.3 }, { at: [30, -10], height: 2.4 }, { at: [17, -18], height: 2.6 }, { at: [10, -20], height: 3 },
@@ -109,6 +118,7 @@ export function smoothLine(line: readonly Spot[], pieces = 6): Spot[] {
 export const PLACES = {
   yard: { at: [-7.6, 7.5], height: 2.6 },
   gazebo: { at: GAZEBO, height: 4.4 },
+  table: { at: OPEN_TABLE, height: 1.9 },
   stream: { at: [33.5, 11], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },

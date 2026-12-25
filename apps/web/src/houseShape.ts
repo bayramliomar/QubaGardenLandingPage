@@ -7,9 +7,7 @@ const FIRST = { line: hex(0x7c56c4), wall: hex(0x9a78dc), pillar: hex(0xe6dcfb),
 const SECOND = { line: hex(0xd9991c), wall: hex(0xf0b63a), pillar: hex(0xffefc9), door: hex(0xb06f00) };
 type Tone = typeof FIRST;
 const GLASS = hex(0xbfe0ee), STONE = hex(0xe9e7e1);
-/** The yard changes with the season. */
-export const LAWN = hex(0xbccfa9);
-const GRAVEL = hex(0xc3c1bb), RUST = hex(0x9a5a3c), COAL = hex(0x4a4643), SHED = hex(0xd6d3cb), SHED_ROOF = hex(0x8fa39b);
+const SHED = hex(0xd6d3cb), SHED_ROOF = hex(0x8fa39b);
 const PLASTER = hex(0xf6f4ef), IRON = hex(0x3a3431);
 const PARQUET = hex(0xc98d52), TILE = hex(0xf1ece4), MARBLE = hex(0x9fb0b4), PINE = hex(0xe0b981), LEAF = hex(0xfaf7f1);
 
@@ -138,23 +136,16 @@ function yardWall() {
   pillar(front + 0.2);
 }
 
-/** The gravel by the car gate, the steps from it to the balcony, the grill and the shed behind the house. */
+/** The curb of the gravel by the car gate, the steps from it to the balcony and the shed behind the house. */
 function yardThings() {
-  const { wall, gate, front } = YARD, edge = gate[1] + 0.35;
-  box(wall + 0.2, -0.02, edge, 7.5, 0.04, front, GRAVEL);
+  const edge = YARD.gate[1] + 0.35;
   box(-3.4, -0.02, edge - 0.25, 5.2, 0.3, edge, STONE);
   for (let i = 0; i < 4; i++) box(-3.1 - i * 0.75, -0.02, 5.95 + i * 0.62, -2.1 - i * 0.75, 0.04, 6.4 + i * 0.62, STONE);
-  const [x, z] = [1.6, 7.6];
-  box(x, 0.75, z, x + 1.5, 0.95, z + 0.42, RUST);
-  box(x + 0.06, 0.95, z + 0.06, x + 1.44, 0.97, z + 0.36, COAL);
-  for (const u of [0.05, 1.45]) for (const v of [0.05, 0.37]) beam([x + u, 0, z + v], [x + u, 0.75, z + v], RUST, 0.06);
-  for (let i = 0; i < 5; i++) beam([x + 0.25 + i * 0.25, 1, z - 0.1], [x + 0.25 + i * 0.25, 1, z + 0.5], COAL, 0.025);
   box(6.3, -0.1, -11.5, 8.4, 1.9, -9.9, SHED);
   box(6.15, 1.9, -11.65, 8.55, 2.05, -9.75, SHED_ROOF);
 }
 
 function ground() {
-  box(YARD.wall, -0.1, YARD.back, YARD.right, -0.02, YARD.front, LAWN);
   yardWall();
   yardThings();
   // Stone path along the left side, to the first floor's door and round to the outside stairs.

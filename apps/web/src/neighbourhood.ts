@@ -125,7 +125,7 @@ export const PLACES = {
   stream: { at: [33.5, 11], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },
-  waterfall: { at: [49.3, -51.1], height: 17 },
+  waterfall: { at: [43.1, -44.6], height: 5 },
 } as const satisfies Record<string, { at: Spot; height: number }>;
 /** The road's name goes to the first of these that is in the picture. */
 export const ROAD_SIGNS: readonly Spot[] = [[-13, 3], [-13, -3], [-15, -9], [-18, -15], [-13.5, 10], [-23, -25], [-22, 32], [-32, 37.5]];

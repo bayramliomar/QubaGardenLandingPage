@@ -71,7 +71,7 @@ export const translations = {
         park: 'Heydər Əliyev parkı', resort: 'Məstdərgah', waterfall: 'Afurca şəlaləsi · 28 km',
         toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toRooms: 'Otaqlar',
         winter: 'Qış', spring: 'Yaz', summer: 'Yay', autumn: 'Payız', rotate: 'Fırlat', walk: 'Gəz',
-        mouseHint: 'Sürüşdürüb gəzin · sağ düymə ilə fırladın', touchHint: '1 barmaq fırladır · 2 barmaq gəzdirir',
+        mouseHint: 'Sürüşdürüb gəzin · sağ düymə ilə fırladın', touchHint: 'Yerə toxunun, ora gedin · 1 barmaq fırladır',
         note: '3D model evi və ətrafını ümumi şəkildə tanıtmaq üçündür. Ölçülər, məsafələr, rənglər, mebel və ətrafdakı obyektlər həqiqətdən fərqlənə bilər. Evin həqiqi görünüşü üçün foto və videolara baxın. Rezervasiyadan əvvəl sizin üçün vacib olan məqamları bizdən dəqiqləşdirin.',
       },
       whole: {
@@ -229,7 +229,7 @@ export const translations = {
         park: 'Heydar Aliyev Park', resort: 'Mastdargah', waterfall: 'Afurja waterfall · 28 km',
         toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toRooms: 'Rooms',
         winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', rotate: 'Turn', walk: 'Walk',
-        mouseHint: 'Drag to move · right button turns', touchHint: '1 finger turns · 2 fingers move',
+        mouseHint: 'Drag to move · right button turns', touchHint: 'Tap a place to go there · drag to turn',
         note: 'The 3D model gives a general idea of the house and its surroundings. Sizes, distances, colours, furniture and nearby objects may differ from reality. For the real look of the house, see the photos and videos. Before booking, please check with us anything that is important to you.',
       },
       whole: {
@@ -387,7 +387,7 @@ export const translations = {
         park: 'Парк Гейдара Алиева', resort: 'Мастдаргях', waterfall: 'Водопад Афурджа · 28 км',
         toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toRooms: 'Комнаты',
         winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень', rotate: 'Вращать', walk: 'Гулять',
-        mouseHint: 'Тяните, чтобы двигаться · правая кнопка вращает', touchHint: '1 палец вращает · 2 пальца двигают',
+        mouseHint: 'Тяните, чтобы двигаться · правая кнопка вращает', touchHint: 'Коснитесь места · 1 палец вращает',
         note: '3D-модель даёт общее представление о доме и его окрестностях. Размеры, расстояния, цвета, мебель и объекты вокруг могут отличаться от реальных. Реальный вид дома смотрите на фото и видео. Перед бронированием уточните у нас всё, что для вас важно.',
       },
       whole: {

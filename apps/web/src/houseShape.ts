@@ -9,8 +9,9 @@ const FIRST = { line: hex(0x7c56c4), wall: hex(0x9a78dc), pillar: hex(0xe6dcfb),
 const SECOND = { line: hex(0xd9991c), wall: hex(0xf0b63a), pillar: hex(0xffefc9), door: hex(0xb06f00) };
 type Tone = typeof FIRST;
 const GLASS = hex(0xbfe0ee), STONE = hex(0xe9e7e1);
-/** The yard: these two change with the season. */
-export const LAWN = hex(0xbccfa9), SOIL = hex(0x9fb48b);
+/** The yard changes with the season. */
+export const LAWN = hex(0xbccfa9);
+const PLASTER = hex(0xf6f4ef), IRON = hex(0x3a3431);
 const PARQUET = hex(0xc98d52), TILE = hex(0xf1ece4), MARBLE = hex(0x9fb0b4), PINE = hex(0xe0b981), LEAF = hex(0xfaf7f1);
 
 /** Floor levels: the ground is 0. */
@@ -105,11 +106,46 @@ function partition(x0: number, z0: number, x1: number, z1: number, bottom: numbe
   beam([x0, bottom + 0.02, z0], [x1, bottom + 0.02, z1], tone.line, 0.06);
 }
 
+/** The yard's wall along the road, as z: the gate for people stands before the balcony, the wide one for cars after it. */
+export const YARD = { wall: -7.6, right: 9, back: -11, front: 11.6, gate: [6.9, 8.1], carGate: [8.7, 11.4] } as const;
+
+/** A white wall with iron bars on it, and two dark gates to the road. */
+function yardWall() {
+  const { wall, back, front, gate, carGate } = YARD;
+  const pillar = (z: number) => {
+    box(wall - 0.2, -0.1, z - 0.2, wall + 0.2, 1.65, z + 0.2, PLASTER);
+    box(wall - 0.25, 1.65, z - 0.25, wall + 0.25, 1.72, z + 0.25, IRON);
+  };
+  const bars = (from: number, to: number, bottom: number, top: number) => {
+    for (const y of [bottom + 0.08, top - 0.12]) beam([wall, y, from], [wall, y, to], IRON, 0.05);
+    const count = Math.round((to - from) / 0.28);
+    for (let i = 1; i < count; i++) {
+      const z = from + (to - from) * i / count;
+      beam([wall, bottom, z], [wall, top, z], IRON, 0.035);
+    }
+  };
+  const spans = 7, step = (gate[0] - 0.2 - back) / spans;
+  for (let i = 0; i < spans; i++) {
+    const from = back + step * i;
+    pillar(from);
+    box(wall - 0.1, -0.1, from + 0.2, wall + 0.1, 0.75, from + step - 0.2, PLASTER);
+    bars(from + 0.2, from + step - 0.2, 0.75, 1.45);
+  }
+  for (const z of [gate[0] - 0.2, (gate[1] + carGate[0]) / 2, carGate[1] + 0.2]) pillar(z);
+  for (const [from, to] of [gate, carGate]) {
+    box(wall - 0.04, 0.05, from, wall + 0.04, 0.75, to, IRON);
+    bars(from, to, 0.75, 1.6);
+  }
+  // The low wall at the front of the yard.
+  box(wall + 0.2, -0.1, front - 0.15, YARD.right, 0.45, front, STONE);
+}
+
 function ground() {
-  box(-7, -0.35, -7, 7, -0.02, 7, LAWN);
-  box(-7, -0.5, -7, 7, -0.35, 7, SOIL);
+  box(YARD.wall, -0.1, YARD.back, YARD.right, -0.02, YARD.front, LAWN);
+  yardWall();
   // Stone path along the left side, to the first floor's door and round to the outside stairs.
-  box(-6.7, -0.02, -6.7, -5.9, 0.03, 7, STONE);
+  box(-6.7, -0.02, -6.7, -5.9, 0.03, YARD.gate[1], STONE);
+  box(YARD.wall, -0.02, YARD.gate[0], -6.7, 0.03, YARD.gate[1], STONE);
   box(-5.9, -0.02, -1.7, -4.7, 0.03, -0.3, STONE);
   box(-5.9, -0.02, -6.7, 0.4, 0.03, -5.8, STONE);
   box(-0.8, -0.02, -5.8, 0.4, 0.03, -4.7, STONE);

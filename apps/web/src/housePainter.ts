@@ -1,7 +1,7 @@
 /** Draws the house and the valley around it with the browser's own 3D. */
-import { LAWN, SOIL } from "@/houseShape";
+import { LAWN } from "@/houseShape";
 import { cross, faces, unit, type Face, type Point } from "@/houseSolids";
-import { buildLandscape, KIND_COUNT, kindIndex, LANDSCAPE_FLOATS } from "@/landscape";
+import { buildLandscape, KIND_COUNT, kindIndex, LANDSCAPE_FLOATS, type Kind } from "@/landscape";
 
 const VERTEX = `
 attribute vec3 position; attribute vec3 normal; attribute vec4 color;
@@ -11,12 +11,15 @@ void main() {
   float light = 0.8 + 0.2 * dot(normal, normalize(vec3(-0.35, 0.8, 0.5)));
   shade = vec4(color.rgb * light * color.a, color.a);
 }`;
+/** Up to the first distance the ground belongs to the house's picture, from the second on to the valley's; between them one passes into the other. */
+const BLEND = [13, 58] as const;
 /** Colours come from the season; the far away fades into the sky. */
 const VALLEY_VERTEX = `
 attribute vec3 position; attribute vec3 normal; attribute vec2 paint;
-uniform mat4 view; uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; varying vec4 shade;
+uniform mat4 view; uniform mat4 houseView; uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; varying vec4 shade;
 void main() {
-  gl_Position = view * vec4(position, 1.0);
+  float far = smoothstep(${BLEND[0].toFixed(1)}, ${BLEND[1].toFixed(1)}, length(position.xz));
+  gl_Position = mix(houseView * vec4(position, 1.0), view * vec4(position, 1.0), far);
   float light = 0.8 + 0.2 * dot(normal, normalize(vec3(-0.35, 0.8, 0.5)));
   vec3 color = palette[int(paint.x + 0.5)] * min(1.12, light * paint.y);
   shade = vec4(mix(color, sky, clamp((gl_Position.w - haze.x) / haze.y, 0.0, 0.55)), 1.0);
@@ -29,13 +32,15 @@ const FLOATS = 10;
 /** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
 const namesRoom = (width: number) => width >= 600 ? { left: width * 0.16, bottom: 0 } : { left: 0, bottom: 72 };
 
-function look(yaw: number, pitch: number, distance: number, field: number, aspect: number, shiftX: number, shiftY: number, near: number, far: number) {
+function look(yaw: number, pitch: number, distance: number, field: number, aspect: number, shiftX: number, shiftY: number) {
   const back: Point = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const right = unit(cross([0, 1, 0], back));
   const up = cross(back, right);
   const eye: Point = [CENTER[0] + back[0] * distance, CENTER[1] + back[1] * distance, CENTER[2] + back[2] * distance];
   const shift = (axis: Point) => -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2]);
   const scale = 1 / Math.tan(field / 2);
+  // The same for both pictures, so that what is nearer always covers what is farther.
+  const near = 2, far = 260;
   const depth = (far + near) / (near - far), offset = 2 * far * near / (near - far);
   const column = (x: number, y: number, z: number, w: number) => [x * scale / aspect - z * shiftX, y * scale - z * shiftY, z * depth + w, -z];
   const matrix = [
@@ -49,7 +54,7 @@ function look(yaw: number, pitch: number, distance: number, field: number, aspec
 export function camera(yaw: number, pitch: number, zoom: number, width: number, height: number) {
   const { left, bottom } = namesRoom(width);
   const distance = Math.max(8 * height / (height - bottom), 9.4 * height / (width - left)) / Math.tan(FIELD / 2) / zoom;
-  return look(yaw, pitch, distance, FIELD, width / height, left / width, bottom / height, 4, distance + 30);
+  return look(yaw, pitch, distance, FIELD, width / height, left / width, bottom / height);
 }
 
 export function project(matrix: number[], [x, y, z]: Point) {
@@ -57,10 +62,16 @@ export function project(matrix: number[], [x, y, z]: Point) {
   return { left: 50 + 50 * row(0) / row(3), top: 50 - 50 * row(1) / row(3) };
 }
 
+/** Where a place of the valley is drawn, by the same passage as in the shader. */
+export function projectFar(house: number[], valley: number[], point: Point) {
+  const t = Math.min(1, Math.max(0, (Math.hypot(point[0], point[2]) - BLEND[0]) / (BLEND[1] - BLEND[0]))), far = t * t * (3 - 2 * t);
+  return project(house.map((value, i) => value + (valley[i] - value) * far), point);
+}
+
 /** The valley is seen from lower and wider than the house, so that the mountains stand above it. */
 export function valleyCamera(yaw: number, pitch: number, zoom: number, aspect: number) {
   const field = 0.86 / (1 + (zoom - 1) * 0.3), tilt = 0.13 + (pitch - 0.3) * 0.3, distance = 36;
-  return look(yaw, tilt, distance, field, aspect, 0, 0, 0.5, 220);
+  return look(yaw, tilt, distance, field, aspect, 0, 0);
 }
 
 function vertices({ points, color, alpha }: Face): number[] {
@@ -70,7 +81,7 @@ function vertices({ points, color, alpha }: Face): number[] {
 }
 
 /** The yard changes with the season, like the valley. */
-const isGround = ({ color }: Face) => color === LAWN || color === SOIL;
+const isGround = ({ color }: Face) => color === LAWN;
 
 function createProgram(gl: WebGLRenderingContext, vertex: string) {
   const program = gl.createProgram();
@@ -87,6 +98,9 @@ function createProgram(gl: WebGLRenderingContext, vertex: string) {
 
 const SECTORS = 24;
 
+const FLAT: readonly Kind[] = ["meadow", "road", "dirt"];
+const FLAT_KINDS = new Set(FLAT.map(kindIndex));
+
 /** Puts the triangles of one direction side by side, so that what is behind the viewer need not be drawn. */
 function bySector(data: Float32Array) {
   const size = LANDSCAPE_FLOATS * 3;
@@ -95,7 +109,7 @@ function bySector(data: Float32Array) {
   for (let i = 0; i < data.length; i += size) {
     const middle = (axis: number) => (data[i + axis] + data[i + LANDSCAPE_FLOATS + axis] + data[i + 2 * LANDSCAPE_FLOATS + axis]) / 3;
     const x = middle(0), z = middle(2), turn = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1;
-    groups[Math.hypot(x, z) < 42 ? SECTORS : Math.floor(turn * SECTORS) % SECTORS].push(i);
+    groups[Math.hypot(x, z) < 42 && FLAT_KINDS.has(data[i + 6]) ? SECTORS : Math.floor(turn * SECTORS) % SECTORS].push(i);
   }
   const sorted = new Float32Array(data.length);
   let offset = 0;
@@ -139,13 +153,13 @@ export function createPainter(canvas: HTMLCanvasElement) {
   const { sorted, ranges } = bySector(buildLandscape());
   const land = upload(sorted);
   const yard = upload(new Float32Array(faces.filter(isGround).flatMap(face => {
-    const corners = vertices(face), kind = kindIndex(face.color === LAWN ? "lawn" : "soil");
+    const corners = vertices(face), kind = kindIndex("lawn");
     return Array.from({ length: corners.length / FLOATS }, (_, i) => [...corners.slice(i * FLOATS, i * FLOATS + 6), kind, 1]).flat();
   })));
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const uniforms = {
-    view: gl.getUniformLocation(program, "view"), valleyView: gl.getUniformLocation(valley, "view"),
+    view: gl.getUniformLocation(program, "view"), valleyView: gl.getUniformLocation(valley, "view"), houseView: gl.getUniformLocation(valley, "houseView"),
     palette: gl.getUniformLocation(valley, "palette[0]"), sky: gl.getUniformLocation(valley, "sky"), haze: gl.getUniformLocation(valley, "haze"),
   };
   const reader = (owner: WebGLProgram, floats: number, parts: readonly (readonly [string, number, number])[]) => {
@@ -162,28 +176,30 @@ export function createPainter(canvas: HTMLCanvasElement) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
-    gl.useProgram(valley);
-    gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
-    gl.uniform3fv(uniforms.sky, colors.subarray(KIND_COUNT * 3 + 3));
-    for (const [part, partMatrix, start] of [[land, valleyMatrix, 55], [yard, matrix, 1000]] as const) {
-      gl.uniformMatrix4fv(uniforms.valleyView, false, partMatrix);
-      gl.uniform2f(uniforms.haze, start, 190);
-      gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
-      pointValley();
-      if (part === land) {
-        ranges.forEach(({ first, count }, sector) => {
-          if (sector === SECTORS || inSight(sector, back)) gl.drawArrays(gl.TRIANGLES, first, count);
-        });
-      } else gl.drawArrays(gl.TRIANGLES, 0, part.count);
-      // The valley is a backdrop: the yard and the house always stand in front of it.
-      if (part === land) gl.clear(gl.DEPTH_BUFFER_BIT);
-    }
+    // From the nearest to the farthest, so that nothing is painted where something already stands.
     gl.useProgram(program);
     gl.uniformMatrix4fv(uniforms.view, false, matrix);
     gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
     point();
     gl.drawArrays(gl.TRIANGLES, 0, solid.length / FLOATS);
 
+    gl.useProgram(valley);
+    gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
+    gl.uniform3fv(uniforms.sky, colors.subarray(KIND_COUNT * 3 + 3));
+    gl.uniformMatrix4fv(uniforms.houseView, false, matrix);
+    gl.uniformMatrix4fv(uniforms.valleyView, false, valleyMatrix);
+    gl.uniform2f(uniforms.haze, 62, 190);
+    for (const part of [yard, land]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+      pointValley();
+      if (part === land) {
+        const { first, count } = ranges[SECTORS];
+        gl.drawArrays(gl.TRIANGLES, first, count);
+        ranges.slice(0, SECTORS).forEach((range, sector) => { if (inSight(sector, back)) gl.drawArrays(gl.TRIANGLES, range.first, range.count); });
+      } else gl.drawArrays(gl.TRIANGLES, 0, part.count);
+    }
+
+    gl.useProgram(program);
     // See-through faces go on top from the farthest to the nearest.
     for (const face of clear) face.depth = face.middle[0] * back[0] + face.middle[1] * back[1] + face.middle[2] * back[2];
     clear.sort((a, b) => a.depth - b.depth);

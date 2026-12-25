@@ -14,7 +14,7 @@ export function PhotoStrip({ name, photos }: { name: string; photos: readonly st
     <>
       <div className="grid max-w-58 grid-cols-3 gap-2">
         {photos.slice(0, SHOWN).map((url, index) => (
-          <button key={url} type="button" data-action="photos" onClick={() => setOpened(index)} aria-label={`${name} ${index + 1}/${photos.length}`}
+          <button key={url} type="button" data-action="roomPhotos" onClick={() => setOpened(index)} aria-label={`${name} ${index + 1}/${photos.length}`}
             className="relative aspect-square overflow-hidden rounded-lg ring-primary transition hover:ring-2 focus-visible:ring-2">
             <img src={url} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="h-full w-full object-cover" />
             {hidden > 0 && index === SHOWN - 1 && (
@@ -68,8 +68,8 @@ function Viewer({ name, photos, start, onClose }: { name: string; photos: readon
       </div>
       {photos.length > 1 && (
         <>
-          <button type="button" data-action="photos" onClick={() => move(-1)} aria-label="prev" className={`${arrow} left-3`}><ChevronLeft className="h-6 w-6" /></button>
-          <button type="button" data-action="photos" onClick={() => move(1)} aria-label="next" className={`${arrow} right-3`}><ChevronRight className="h-6 w-6" /></button>
+          <button type="button" data-action="roomPhotos" onClick={() => move(-1)} aria-label="prev" className={`${arrow} left-3`}><ChevronLeft className="h-6 w-6" /></button>
+          <button type="button" data-action="roomPhotos" onClick={() => move(1)} aria-label="next" className={`${arrow} right-3`}><ChevronRight className="h-6 w-6" /></button>
         </>
       )}
     </dialog>

@@ -289,7 +289,8 @@ Ayrı proses: `QubaGarden.Admin` + `apps/admin` ([ADR-0009](adr/0009-admin-panel
 | Funksiya | Təsvir |
 |---|---|
 | Şəkil və video | Yuxarı karusel, mərtəbələrin karuseli və videosu; əvvəlki hala qaytarma. Yüklənən videonun 480/720/1080 nüsxələrini server arxa planda hazırlayır (`deploy/server/convert-videos.sh`), sayt ekrana uyğununu seçir (`videoSources.ts`) |
-| Mətnlər | Saytın yazıları üç dildə, telefon və WhatsApp nömrəsi; əvvəlki hala və ilkin mətnə qaytarma |
+| Otaq şəkilləri | Hər otağın şəkilləri mərtəbənin şəkillərindən seçilir; boş otaq saytın öz şəkillərini göstərir (`roomPhotos.ts`) |
+| Mətnlər | Saytın və 3D evin yazıları üç dildə, telefon və WhatsApp nömrəsi; əvvəlki hala və ilkin mətnə qaytarma |
 | Dil | Panelin özü AZ, EN və RU dilində; yazılar `apps/admin/src/messages.ts`-dədir |
 | Təqvim | Bölmə seçilir, günlər mənbəyə görə rəngli |
 | Blok əlavə et | Bölmə + aralıq + qeyd, **təsir önizləməsi ilə** |

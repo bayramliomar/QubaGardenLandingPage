@@ -54,6 +54,8 @@ internal static class SiteContentEndpoint
         SectionKey.Floor2Gallery => "floor2Gallery",
         SectionKey.Floor1Video => "floor1Video",
         SectionKey.Floor2Video => "floor2Video",
+        >= SectionKey.Floor1Room1 and <= SectionKey.Floor1Room5 => $"floor1Room{key - SectionKey.Floor1Room1 + 1}",
+        >= SectionKey.Floor2Room1 and <= SectionKey.Floor2Room6 => $"floor2Room{key - SectionKey.Floor2Room1 + 1}",
         _ => throw new ArgumentOutOfRangeException(nameof(key)),
     };
 }

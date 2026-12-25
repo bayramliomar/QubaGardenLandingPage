@@ -65,6 +65,12 @@ export const translations = {
         amenities: ['Wi-Fi', 'Televizor', 'İsitmə', 'Paltaryuyan', 'Ütü', 'Pulsuz parkinq'],
         videoLabel: 'Video Tur',
       },
+      model: {
+        entrance: 'Giriş', spare: 'Əlavə qapı', kitchen: 'Mətbəx',
+        gazebo: 'Besedka', table: 'Açıq oturacaq', stream: 'Arx', road: 'Xınalıq yolu', yard: 'Həyətin girişi',
+        park: 'Heydər Əliyev parkı', resort: 'Məstdərgah', waterfall: 'Afurca şəlaləsi',
+        toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toGate: 'Giriş',
+      },
       whole: {
         title: 'Bütün ev',
         total: 'Cəmi',
@@ -214,6 +220,12 @@ export const translations = {
         amenities: ['Wi-Fi', 'TV', 'Heating', 'Washing machine', 'Iron', 'Free parking'],
         videoLabel: 'Video Tour',
       },
+      model: {
+        entrance: 'Entrance', spare: 'Side door', kitchen: 'Kitchen',
+        gazebo: 'Gazebo', table: 'Open-air seating', stream: 'Stream', road: 'Khinalig road', yard: 'Yard gate',
+        park: 'Heydar Aliyev Park', resort: 'Mastdargah', waterfall: 'Afurja waterfall',
+        toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toGate: 'Gate',
+      },
       whole: {
         title: 'Whole House',
         total: 'Total',
@@ -362,6 +374,12 @@ export const translations = {
         ],
         amenities: ['Wi-Fi', 'Телевизор', 'Отопление', 'Стиральная машина', 'Утюг', 'Бесплатная парковка'],
         videoLabel: 'Видеотур',
+      },
+      model: {
+        entrance: 'Вход', spare: 'Запасная дверь', kitchen: 'Кухня',
+        gazebo: 'Беседка', table: 'Стол на воздухе', stream: 'Ручей', road: 'Хыналыгская дорога', yard: 'Вход во двор',
+        park: 'Парк Гейдара Алиева', resort: 'Мастдаргях', waterfall: 'Водопад Афурджа',
+        toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toGate: 'Вход',
       },
       whole: {
         title: 'Весь дом',

@@ -29,7 +29,7 @@ test("a video that is not converted yet plays from the original", () => {
 });
 
 test("broken copies in the answer are dropped, the video stays", () => {
-  const { texts: _, ...media } = defaultContent;
+  const { texts: _, rooms: __, ...media } = defaultContent;
   const hero = [{ kind: "video", url: original, sources: [copy(480, "webm"), { size: "x", url: 5 }, null] }, { kind: "video", url: original, sources: "no" }];
   const content = parseContent({ ...media, hero, texts: {} });
   assert.deepEqual(content?.hero, [{ kind: "video", url: original, sources: [copy(480, "webm")] }, { kind: "video", url: original }]);

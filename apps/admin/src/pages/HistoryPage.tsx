@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, messageOf, type HistoryEntry } from "../api";
 import { formatMoment } from "../dates";
 import { t, type Text } from "../i18n";
-import { unitName } from "../names";
+import { unitName, withSectionName } from "../names";
 import { Notice } from "../ui";
 
 const ACTIONS: Record<string, Text> = {
@@ -46,7 +46,7 @@ export function HistoryPage({ children }: { children: ReactNode }) {
             <time className="w-36 text-soft tabular-nums">{formatMoment(entry.occurredAt)}</time>
             <span className={`font-medium ${(entry.action.startsWith("admin.sign_in_") || entry.action === "admin.address_blocked") ? "text-danger" : ""}`}>{entry.action in ACTIONS ? t(ACTIONS[entry.action]) : entry.action}</span>
             <span className="min-w-0 break-words text-soft">
-              {[entry.unit && unitName(entry.unit), entry.details.replace(/ mətn$/, ` ${t("mətn")}`), entry.actor].filter(Boolean).join(" · ")}
+              {[entry.unit && unitName(entry.unit), withSectionName(entry.details).replace(/ mətn$/, ` ${t("mətn")}`), entry.actor].filter(Boolean).join(" · ")}
             </span>
           </li>
         ))}

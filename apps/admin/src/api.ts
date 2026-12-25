@@ -1,10 +1,21 @@
+import type { RoomKey } from "../../web/src/roomPhotos";
 import { t, translateServer } from "./i18n";
 
 export type Unit = "floor1" | "floor2" | "wholeHouse";
 export type Channel = "airbnb" | "booking" | "vrbo" | "direct";
-export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video";
+export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video" | RoomKey;
 
-export interface Media { id: string; kind: "image" | "video"; url: string }
+export interface Media {
+  id: string;
+  kind: "image" | "video";
+  url: string;
+  /** A small copy of a video; `null` until the server has made it. */
+  preview: string | null;
+  /** The sizes of a video that are ready. */
+  sizes: number[];
+  /** The server could not convert the video; the site shows the original. */
+  failed: boolean;
+}
 export interface Section { key: SectionKey; version: number; media: Media[] }
 export interface PreviousSection { replacedAt: string; media: Media[] }
 export type TextGroup = "nav" | "hero" | "booking" | "about" | "floors" | "amenities" | "whyUs" | "location" | "footer" | "contact";

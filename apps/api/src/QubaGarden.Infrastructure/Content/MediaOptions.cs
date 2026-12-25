@@ -32,6 +32,14 @@ public sealed class MediaOptions
                 .Select(copy => new VideoCopy(copy.Size, PublicBaseUrl + copy.Name))];
     }
 
+    /// <summary>Çevrilmə alınmayıb: sayt orijinalı göstərir.</summary>
+    public bool IsConversionFailed(MediaAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+
+        return File.Exists(Path.Combine(LocalPath, $"{asset.Id:N}.failed"));
+    }
+
     public string UrlOf(MediaAsset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);

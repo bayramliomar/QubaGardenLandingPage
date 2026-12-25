@@ -29,7 +29,10 @@ internal static class DefaultSiteContent
         Section(SectionKey.Floor2Gallery, Floor2),
         Section(SectionKey.Floor1Video, Cover),
         Section(SectionKey.Floor2Video, Cover),
+        .. Rooms.Select(room => Section(room)),
     ];
+
+    private static IEnumerable<SectionKey> Rooms => Enum.GetValues<SectionKey>().Where(key => key >= SectionKey.Floor1Room1);
 
     /// <summary>Boşdur: ilkin mətnlər saytın kodundadır.</summary>
     public static IEnumerable<SiteTexts> Texts => Enum.GetValues<TextGroup>().Select(group => SiteTexts.Create(group, SeededAt));

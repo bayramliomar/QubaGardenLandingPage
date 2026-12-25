@@ -71,9 +71,14 @@ public static class VisitActions
     public const string Dates = "dates";
     public const string Photos = "photos";
     public const string Video = "video";
+    public const string RoomPhotos = "roomPhotos";
+    public const string Floor = "floor";
+    public const string Model = "model";
+    public const string ModelFullScreen = "modelFullScreen";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
         BookingRequest, WhatsApp, Phone, Airbnb, Instagram, Map, Dates, Photos, Video,
+        RoomPhotos, Floor, Model, ModelFullScreen,
     };
 }

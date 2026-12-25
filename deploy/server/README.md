@@ -45,6 +45,6 @@ systemctl stop qubagarden-worker                    # oxumanı dayandır (linkl�
 
 Cloudflare-dəki `calendar` və `admin` DNS qeydləri server silinəndə qalır — əl ilə silinməli və ya yeni serverə yönəldilməlidir.
 
-Əvvəlki versiyaya qayıtmaq (`20261224-afdd0d4`-dən yeni versiyalar üçün): `ln -sfn /opt/qubagarden/releases/<versiya> /opt/qubagarden/current`, sonra `systemctl restart qubagarden-worker qubagarden-api`. Panel `20261224-8cc5670` və daha köhnə versiyalarda yoxdur.
+Əvvəlki versiyaya qayıtmaq (`20261224-afdd0d4`-dən yeni versiyalar üçün): `ln -sfn /opt/qubagarden/releases/<versiya> /opt/qubagarden/current`, sonra `systemctl restart qubagarden-worker qubagarden-api`. Panel `20261224-8cc5670` və daha köhnə versiyalarda yoxdur. `20261225-37f346d` və daha köhnə API otaq şəkilləri bölmələrini tanımır: ona qayıdanda sayt ilkin şəkillərini göstərir.
 
 Yeni versiya (repo kökündən, kompüterdə): `deploy/server/deploy.sh <ssh-host>`

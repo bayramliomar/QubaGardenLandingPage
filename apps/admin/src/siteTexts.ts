@@ -42,6 +42,13 @@ const floorFields = (floor: "floor1" | "floor2", name: Text) => [
   field(`floors.${floor}.videoLabel`, name, "videonun üstündəki yazı"),
 ];
 
+const MODEL_NAMES: [name: keyof typeof translations.az.floors.model, label: Text][] = [
+  ["entrance", "giriş qapısı"], ["spare", "əlavə qapı"], ["kitchen", "mətbəx"],
+  ["gazebo", "besedka"], ["table", "açıq oturacaq"], ["stream", "arx"], ["road", "yol"], ["yard", "həyətin girişi"],
+  ["park", "park"], ["resort", "məstdərgah"], ["waterfall", "şəlalə"],
+  ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toGate", "girişə aparan düymə"],
+];
+
 /** Named in the panel's language of the moment. */
 export const textGroups = (): TextGroupInfo[] => [
   { key: "contact", title: t("Telefon və WhatsApp"), hint: t("Qonaqların zəng etdiyi və yazdığı nömrələr. Dəyişəndən sonra saytda özünüz sınayın."), fields: [
@@ -76,6 +83,7 @@ export const textGroups = (): TextGroupInfo[] => [
     field("floors.whole.guests", "Bütöv ev", "qonaq sayı"),
     field("floors.whole.summary", "Bütöv ev", "otaqların sayı"),
     field("floors.whole.beds", "Bütöv ev", "çarpayıların sayı"),
+    ...MODEL_NAMES.map(([name, label]) => field(`floors.model.${name}`, "3D ev", label)),
   ] },
   { key: "amenities", title: t("İmkanlar"), hint: "", fields: [
     field("amenities.title", "Başlıq"),

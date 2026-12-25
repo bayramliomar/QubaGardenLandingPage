@@ -43,8 +43,33 @@ public sealed class SiteSectionTests
     [InlineData(SectionKey.Floor1Gallery, MediaKind.Video)]
     [InlineData(SectionKey.Floor2Video, MediaKind.Image)]
     [InlineData(SectionKey.About, MediaKind.Image)]
+    [InlineData(SectionKey.Floor2Room6, MediaKind.Video)]
     public void Uygunsuz_nov_qebul_edilmir(SectionKey key, MediaKind kind) =>
         Should.Throw<DomainException>(() => SiteSection.Create(key, [], Now).Replace([Media(kind)], "admin", Now));
+
+    [Fact]
+    public void Butun_bolmelerin_qaydasi_var()
+    {
+        foreach (var key in Enum.GetValues<SectionKey>())
+        {
+            var kind = key is SectionKey.About or SectionKey.Floor1Video or SectionKey.Floor2Video ? MediaKind.Video : MediaKind.Image;
+            var section = SiteSection.Create(key, [], Now);
+
+            section.Replace([Media(kind)], "admin", Now);
+
+            section.MediaIds.Count.ShouldBe(1);
+        }
+    }
+
+    [Fact]
+    public void Otaq_saytin_oz_sekillerine_qaytarila_biler()
+    {
+        var section = SiteSection.Create(SectionKey.Floor1Room1, [Guid.NewGuid()], Now);
+
+        section.Replace([], "admin", Now);
+
+        section.MediaIds.ShouldBeEmpty();
+    }
 
     [Fact]
     public void Eyni_fayl_iki_defe_qoyulmur()

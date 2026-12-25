@@ -11,6 +11,19 @@ public enum SectionKey
     Floor2Gallery = 4,
     Floor1Video = 5,
     Floor2Video = 6,
+
+    // Otaqlar saytdakı sıra ilə. Boş otaq saytın öz şəkillərini göstərir.
+    Floor1Room1 = 11,
+    Floor1Room2 = 12,
+    Floor1Room3 = 13,
+    Floor1Room4 = 14,
+    Floor1Room5 = 15,
+    Floor2Room1 = 21,
+    Floor2Room2 = 22,
+    Floor2Room3 = 23,
+    Floor2Room4 = 24,
+    Floor2Room5 = 25,
+    Floor2Room6 = 26,
 }
 
 /// <summary>Bir bölmənin məzmunu: sıralanmış media siyahısı.</summary>
@@ -77,6 +90,8 @@ public sealed class SiteSection
         SectionKey.About => (1, 1, false, true),
         SectionKey.Floor1Gallery or SectionKey.Floor2Gallery => (1, 40, true, false),
         SectionKey.Floor1Video or SectionKey.Floor2Video => (0, 1, false, true),
+        >= SectionKey.Floor1Room1 and <= SectionKey.Floor1Room5 => (0, 20, true, false),
+        >= SectionKey.Floor2Room1 and <= SectionKey.Floor2Room6 => (0, 20, true, false),
         _ => throw new DomainException($"Naməlum bölmə: {(int)key}"),
     };
 }

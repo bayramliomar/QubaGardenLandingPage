@@ -339,6 +339,46 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         stale.StatusCode.ShouldBe(HttpStatusCode.Conflict);
     }
 
+    [Fact]
+    public async Task Otagin_sekilleri_mertebenin_sekillerinden_secilir()
+    {
+        await SignInAsync();
+        var gallery = (await SectionAsync("floor2Gallery")).GetProperty("media");
+        var ids = new[] { gallery[3].GetProperty("id").GetGuid(), gallery[0].GetProperty("id").GetGuid() };
+        var room = await SectionAsync("floor2Room6");
+        room.GetProperty("media").GetArrayLength().ShouldBe(0);
+
+        using var saved = await _client.PutAsJsonAsync(
+            Api("content/floor2Room6"), new { version = room.GetProperty("version").GetInt32(), mediaIds = ids });
+
+        saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await SectionAsync("floor2Room6")).GetProperty("media").EnumerateArray()
+            .Select(media => media.GetProperty("id").GetGuid()).ShouldBe(ids);
+    }
+
+    [Fact]
+    public async Task Videonun_hazirlanma_veziyyeti_gorunur()
+    {
+        await SignInAsync();
+        var video = (await SectionAsync("about")).GetProperty("media")[0];
+        video.GetProperty("sizes").GetArrayLength().ShouldBe(0);
+        video.GetProperty("preview").ValueKind.ShouldBe(JsonValueKind.Null);
+        var file = Path.Combine(_mediaPath, video.GetProperty("id").GetGuid().ToString("N"));
+
+        // MP4 birinci hazır olur; WebM-lər bitməyibsə, video hələ hazırlanır.
+        await File.WriteAllTextAsync(file + "-720.mp4", "x");
+        (await SectionAsync("about")).GetProperty("media")[0].GetProperty("sizes").GetArrayLength().ShouldBe(0);
+
+        await File.WriteAllTextAsync(file + "-480.webm", "x");
+        video = (await SectionAsync("about")).GetProperty("media")[0];
+        video.GetProperty("sizes")[0].GetInt32().ShouldBe(480);
+        video.GetProperty("preview").GetString().ShouldEndWith("-480.webm");
+        video.GetProperty("failed").GetBoolean().ShouldBeFalse();
+
+        await File.WriteAllTextAsync(file + ".failed", string.Empty);
+        (await SectionAsync("about")).GetProperty("media")[0].GetProperty("failed").GetBoolean().ShouldBeTrue();
+    }
+
     [Theory]
     [InlineData("<!DOCTYPE html><script>alert(1)</script>")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg'></svg>")]

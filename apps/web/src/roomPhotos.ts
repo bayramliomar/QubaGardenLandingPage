@@ -35,6 +35,16 @@ export function coverFirst(floor: Floor, gallery: readonly string[]): string[] {
   return [...gallery.filter(isCover), ...gallery.filter(url => !isCover(url))];
 }
 
-/** Pictures of each room, only those the panel still keeps in the floor's gallery. */
-export const roomPhotos = (floor: Floor, gallery: readonly string[]): string[][] =>
-  PHOTOS[floor].map(room => room.flatMap(end => gallery.find(url => url.endsWith(end)) ?? []));
+/** The panel's name of a room's pictures; the same as in the answer of `GET /v1/site`. */
+export type RoomKey = `floor1Room${1 | 2 | 3 | 4 | 5}` | `floor2Room${1 | 2 | 3 | 4 | 5 | 6}`;
+export const roomKeys = (floor: Floor): RoomKey[] => PHOTOS[floor].map((_, index) => `${floor}Room${index + 1}` as RoomKey);
+
+/**
+ * Pictures of each room, only those the panel still keeps in the floor's gallery.
+ * A room nobody arranged in the panel (`chosen` has nothing for it) keeps the pictures it was built with.
+ */
+export const roomPhotos = (floor: Floor, gallery: readonly string[], chosen: Partial<Record<RoomKey, readonly string[]>> = {}): string[][] =>
+  PHOTOS[floor].map((builtIn, index) => {
+    const picked = chosen[`${floor}Room${index + 1}` as RoomKey];
+    return picked?.length ? picked.filter(url => gallery.includes(url)) : builtIn.flatMap(end => gallery.find(url => url.endsWith(end)) ?? []);
+  });

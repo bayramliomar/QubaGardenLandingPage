@@ -16,14 +16,14 @@ vec4 placed(vec3 point) {
 const VERTEX = `
 attribute vec3 position; attribute vec4 color; varying vec4 shade;${PLACED}
 void main() { gl_Position = placed(position); shade = color; }`;
-/** Colours come from the season; the far away fades into the sky. */
+/** Colours come from the season. As in real air, the farther a thing is the paler and bluer it looks: that is what tells the mountains from the trees before them. */
 const VALLEY_VERTEX = `
 attribute vec3 position; attribute vec2 paint;
 uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; varying vec4 shade;${PLACED}
 void main() {
   gl_Position = placed(position);
   vec3 color = palette[int(paint.x + 0.5)] * paint.y;
-  shade = vec4(mix(color, sky, clamp((gl_Position.w - haze.x) / haze.y, 0.0, 0.55)), 1.0);
+  shade = vec4(mix(color, sky, smoothstep(haze.x, haze.y, gl_Position.w) * 0.62), 1.0);
 }`;
 const FRAGMENT = "precision mediump float; varying vec4 shade; void main() { gl_FragColor = shade; }";
 
@@ -232,8 +232,9 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     gl.enable(gl.CULL_FACE);
     gl.useProgram(valley);
     gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
-    gl.uniform3fv(uniforms.sky, colors.subarray(KIND_COUNT * 3 + 3));
-    gl.uniform2f(uniforms.haze, 62, 190);
+    const sky = colors.subarray(KIND_COUNT * 3);
+    gl.uniform3f(uniforms.sky, (sky[0] + sky[3]) / 2, (sky[1] + sky[4]) / 2, (sky[2] + sky[5]) / 2);
+    gl.uniform2f(uniforms.haze, 55, 150);
     gl.bindBuffer(gl.ARRAY_BUFFER, landBuffer);
     pointValley();
     // Neighbouring pieces go to the graphics card in one order.

@@ -1,5 +1,6 @@
 import type { SyntheticEvent } from "react";
 import { parseTexts, type TextChanges } from "./siteTexts.ts";
+import { roomKeys, type RoomKey } from "./roomPhotos.ts";
 import type { VideoCopy } from "./videoSources.ts";
 
 export interface SiteMedia { kind: "image" | "video"; url: string; sources?: VideoCopy[] }
@@ -8,7 +9,7 @@ export interface SiteMedia { kind: "image" | "video"; url: string; sources?: Vid
 export type SiteContent = Record<
   "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video",
   SiteMedia[]
-> & { texts: TextChanges };
+> & { texts: TextChanges; rooms: Partial<Record<RoomKey, string[]>> };
 
 const MEDIA_BASE_URL = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev";
 const UPLOADS_URL = "https://calendar.qubagarden.com/media";
@@ -49,6 +50,7 @@ export const defaultContent: SiteContent = {
   floor1Video: [cover],
   floor2Video: [cover],
   texts: {},
+  rooms: {},
 };
 
 const isMedia = (item: SiteMedia) => (item?.kind === "image" || item?.kind === "video") && /^https?:\/\//.test(item.url);
@@ -61,14 +63,22 @@ function parseMedia({ kind, url, sources }: SiteMedia): SiteMedia {
   return copies.length > 0 ? { kind, url, sources: copies } : { kind, url };
 }
 
+/** From the server's answer (`floor1Room1`: pictures) or from this browser's own copy (`rooms`). */
+function parseRooms(content: SiteContent & Partial<Record<RoomKey, unknown>>): SiteContent["rooms"] {
+  const urlsOf = (list: unknown): string[] => Array.isArray(list)
+    ? list.map(item => typeof item === "string" ? item : (item as SiteMedia | null)?.url).filter(url => typeof url === "string") : [];
+  return Object.fromEntries([...roomKeys("floor1"), ...roomKeys("floor2")]
+    .map(key => [key, urlsOf(content[key] ?? content.rooms?.[key])] as const).filter(([, urls]) => urls.length > 0));
+}
+
 /** `null` when any section is missing or malformed: half a site is worse than the default one. */
 export function parseContent(value: unknown): SiteContent | null {
   const content = value as SiteContent | null;
-  const { texts: _, ...media } = defaultContent;
+  const { texts: _, rooms: __, ...media } = defaultContent;
   const keys = Object.keys(media) as (keyof typeof media)[];
   if (!content || !keys.every(key => Array.isArray(content[key]) && content[key].every(isMedia)) || content.hero.length === 0) return null;
   const sections = Object.fromEntries(keys.map(key => [key, content[key].map(parseMedia)])) as typeof media;
-  return { ...sections, texts: parseTexts(content.texts) };
+  return { ...sections, texts: parseTexts(content.texts), rooms: parseRooms(content) };
 }
 
 /** The last answer seen by this browser, so a returning guest does not see the old pictures flash. */

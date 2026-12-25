@@ -144,13 +144,12 @@ export function buildLandscape(): Float32Array {
     for (let j = 1; j < RINGS.length; j++) {
       const near = RINGS[j - 1], far = RINGS[j];
       const { foot, rock, woods, climb } = ground(middle, (near + far) / 2);
-      const steep = heightAt(i, j) - heightAt(i, j - 1) > (far - near) * 0.95;
+      const steep = heightAt(i, j) - heightAt(i, j - 1) > (far - near) * 0.6;
       const kind: Kind = steep && rock > 0.3 && climb > 0.02 ? "rock"
         : climb > 0.5 ? "heights"
           : near > 50 && far <= foot + 14 && woods > 0.5 + 0.3 * ripple(middle, 11, 3) ? "woods" : climb > 0.1 ? "heights" : "meadow";
-      // Here and there a shrub holds on to the cliff.
-      const paint = (): [Kind, number] => kind === "rock" ? random() < 0.13 ? ["woods", 0.95] : ["rock", 0.86 + 0.2 * random()]
-        : [kind, kind === "meadow" ? 1 : 0.95 + 0.08 * random()];
+      // The cliffs are of one colour, so that the mountain reads as one shape; only its light differs.
+      const paint = (): [Kind, number] => [kind, kind === "meadow" ? 1 : kind === "rock" ? 0.94 + 0.08 * random() : 0.97 + 0.04 * random()];
       const [p, q, r, s] = [corner(i, a, j - 1), corner(i + 1, b, j - 1), corner(i + 1, b, j), corner(i, a, j)];
       const under: Point = [p[0], p[1] - 500, p[2]];
       if (near > 0) triangle(p, q, r, ...paint(), under);
@@ -191,7 +190,7 @@ export function buildLandscape(): Float32Array {
   };
 
   // The forest under the cliffs.
-  for (let i = 0; i < 1500; i++) {
+  for (let i = 0; i < 750; i++) {
     const angle = random() * 2 * Math.PI, radius = 48 + 32 * Math.sqrt(random());
     const { foot, woods } = ground(angle, radius);
     const size = 1.3 + random();
@@ -200,16 +199,16 @@ export function buildLandscape(): Float32Array {
     crown(at(angle, radius), size, size * 1.9, kind, 5);
   }
   // Single trees in the meadow, behind the viewer's circle so that none stands in front of the house; some of them blossom in spring and turn red in autumn.
-  for (let i = 0; i < 95; i++) {
+  for (let i = 0; i < 60; i++) {
     const angle = random() * 2 * Math.PI, radius = CLEAR + 12 * random(), root = at(angle, radius);
     if (isTaken(spot(angle, radius), 1.5)) continue;
     if (random() < 0.2) { crown(root, 0.75, 4.8 + random(), "evergreen", 6, 0.5); continue; }
     tree(root, 2.2 + 1.6 * random(), random() < 0.35 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf");
   }
   // Boulders: a few everywhere, most of them on the hill.
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 70; i++) {
     const angle = random() * 2 * Math.PI, reach = HILL.reach * Math.sqrt(random()), size = 0.3 + 0.8 * random() ** 2;
-    const [x, z] = i < 40 ? spot(angle, CLEAR + 11 * random()) : [HILL.at[0] + Math.sin(angle) * reach, HILL.at[1] + Math.cos(angle) * reach];
+    const [x, z] = i < 25 ? spot(angle, CLEAR + 11 * random()) : [HILL.at[0] + Math.sin(angle) * reach, HILL.at[1] + Math.cos(angle) * reach];
     if (Math.hypot(x, z) > 40 && !isTaken([x, z], size)) crown([x, surface(x, z) - 0.1, z], size, size * 1.2, "boulder", 5, 0.75);
   }
 

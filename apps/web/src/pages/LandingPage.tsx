@@ -590,7 +590,7 @@ export default function LandingPage() {
                 <CardContent className="min-w-0 p-2.5 min-[390px]:p-3 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
                   <div className="grid grid-cols-3 gap-1 rounded-full bg-muted/70 p-1">
                     {([["floor1", t.booking.floor1], ["floor2", t.booking.floor2], ["whole", t.booking.wholeHouse]] as [FloorId, string][]).map(([id, label]) => (
-                      <button key={id} type="button" onClick={() => setSelectedFloor(id)} aria-pressed={selectedFloor === id}
+                      <button key={id} type="button" data-action="floor" onClick={() => setSelectedFloor(id)} aria-pressed={selectedFloor === id}
                         className={`min-w-0 rounded-full px-2 py-2 text-xs font-medium leading-tight transition-colors sm:text-sm ${selectedFloor === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                         {label}
                       </button>
@@ -763,7 +763,7 @@ export default function LandingPage() {
             <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
           </Reveal>
           <Reveal className="mb-16 sm:mb-20">
-            <HouseModel lang={lang} floors={t.floors} onSelect={goToFloor} still={Boolean(reducedMotion)}
+            <HouseModel lang={lang} names={t.floors.model} floors={t.floors} onSelect={goToFloor} still={Boolean(reducedMotion)}
               fallback={<HouseMap floors={t.floors} onSelect={goToFloor} />} />
           </Reveal>
           <div className="space-y-16 sm:space-y-20">
@@ -777,7 +777,7 @@ export default function LandingPage() {
                     <FloorCarousel images={coverFirst(id, images)} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>
                   <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
-                    <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images)} />
+                    <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images, content.rooms)} />
                   </Reveal>
                   {video && (
                     <Reveal className={`md:row-start-2 ${mediaColumn}`} delay={0.1}>

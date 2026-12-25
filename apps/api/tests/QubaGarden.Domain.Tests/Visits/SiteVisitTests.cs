@@ -22,6 +22,16 @@ public sealed class SiteVisitTests
         visit.Actions.ShouldBe([VisitActions.WhatsApp, VisitActions.Phone]);
     }
 
+    [Fact]
+    public void Uc_olculu_evle_bagli_emeliyyatlar_sayilir()
+    {
+        var visit = Start();
+
+        visit.Update(5, ["model", "modelFullScreen", "roomPhotos", "floor"]);
+
+        visit.Actions.Count.ShouldBe(4);
+    }
+
     [Theory]
     [InlineData(-5, 0)]
     [InlineData(int.MaxValue, SiteVisit.MaxSeconds)]

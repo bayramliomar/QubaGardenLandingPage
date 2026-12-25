@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
+import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
 import { clearPitch, createPainter, metresPerPixel, middleOf, project, viewOf, type Gaze } from "@/housePainter";
 import type { Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
+import type { SiteTranslation } from "@/siteTexts";
+import { countAction } from "@/visits";
 import { followPair } from "@/houseTouch";
 import { GAZEBO, type PlaceId } from "@/neighbourhood";
 import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
@@ -12,24 +14,19 @@ import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
 type FloorId = "floor1" | "floor2";
 type StopId = "house" | "yard" | "gazebo" | "gate";
 
-const TEXT: Record<Language, { model: string; turn: string; touch: string; entrance: string; spare: string; kitchen: string; closer: string; farther: string; seasons: Record<Season, string>; places: Record<PlaceId | "road", string>; rotate: string; walk: string; stops: Record<StopId, string> }> = {
-  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq gəzdirir · 2 barmaq fırladır", entrance: "Giriş", spare: "Əlavə qapı", kitchen: "Mətbəx", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır",
-    seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" },
-    places: { gazebo: "Besedka", table: "Açıq oturacaq", stream: "Arx", road: "Xınalıq yolu", yard: "Həyətin girişi", park: "Heydər Əliyev parkı", resort: "Məstdərgah", waterfall: "Afurca şəlaləsi" },
-    rotate: "Fırlat", walk: "Gəz", stops: { house: "Ev", yard: "Həyət", gazebo: "Besedka", gate: "Giriş" } },
-  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger moves · 2 fingers turn", entrance: "Entrance", spare: "Side door", kitchen: "Kitchen", closer: "Zoom in", farther: "Zoom out",
-    seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" },
-    places: { gazebo: "Gazebo", table: "Open-air seating", stream: "Stream", road: "Khinalig road", yard: "Yard gate", park: "Heydar Aliyev Park", resort: "Mastdargah", waterfall: "Afurja waterfall" },
-    rotate: "Turn", walk: "Walk", stops: { house: "House", yard: "Yard", gazebo: "Gazebo", gate: "Gate" } },
-  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец двигает · 2 пальца вращают", entrance: "Вход", spare: "Запасная дверь", kitchen: "Кухня", closer: "Приблизить", farther: "Отдалить",
-    seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" },
-    places: { gazebo: "Беседка", table: "Стол на воздухе", stream: "Ручей", road: "Хыналыгская дорога", yard: "Вход во двор", park: "Парк Гейдара Алиева", resort: "Мастдаргях", waterfall: "Водопад Афурджа" },
-    rotate: "Вращать", walk: "Гулять", stops: { house: "Дом", yard: "Двор", gazebo: "Беседка", gate: "Вход" } },
+/** The names of places are in `i18n.ts`, where the panel can change them. */
+const TEXT: Record<Language, { model: string; turn: string; touch: string; closer: string; farther: string; full: string; small: string; seasons: Record<Season, string>; rotate: string; walk: string }> = {
+  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq gəzdirir · 2 barmaq fırladır", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx",
+    seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" }, rotate: "Fırlat", walk: "Gəz" },
+  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger moves · 2 fingers turn", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen",
+    seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" }, rotate: "Turn", walk: "Walk" },
+  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец двигает · 2 пальца вращают", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана",
+    seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" }, rotate: "Вращать", walk: "Гулять" },
 };
 
 /** The house up to its attic, for names that must not stand on it. */
 const HOUSE_CORNERS: readonly Point[] = [-5, 5].flatMap(x => [-5, 5.7].map((z): Point => [x, 8, z]));
-const PLACE_IDS = (Object.keys(TEXT.az.places) as (PlaceId | "road")[]).filter(id => id !== "road");
+const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort", "waterfall"];
 /** The roof is not worth looking at from above, nor the wall from the ground. */
 const TILT = { lowest: 0.14, highest: 0.48 };
 /** The places a button leads to; the first is where the guest starts, facing the entrance with room for the road and the gate. */
@@ -40,6 +37,7 @@ const STOPS: Record<StopId, Gaze> = {
   gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.26, zoom: 1.3 },
 };
 const STOP_IDS = Object.keys(STOPS) as StopId[];
+const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo", gate: "toGate" } as const;
 /** How far from the house one can walk. */
 const REACH = { left: -14, right: 38, back: -17, front: 36 };
 /** Closer than this to its middle, in metres, a hand is on the house. */
@@ -53,6 +51,9 @@ const FARTHEST = 0.3;
 const SEASON_MS = 12_000;
 const SEASON_ICON: Record<Season, LucideIcon> = { winter: Snowflake, spring: Flower2, summer: Sun, autumn: Leaf };
 const PALETTES = Object.fromEntries(SEASONS.map(season => [season, palette(season)])) as Record<Season, Float32Array>;
+
+/** Where the buttons in the right corner end, in pixels from the top. */
+const BUTTONS_FOOT = 230;
 
 const TOUCH = window.matchMedia("(pointer: coarse)").matches;
 const DOOR_COUNT = Object.keys(DOORS).length;
@@ -85,8 +86,9 @@ function loadScene(done: (scene: Scene) => void, failed: () => void): () => void
 }
 
 /** The house as a see-through model: dragging turns it, each floor has its colour, and pressing a floor's name leads to it. */
-export function HouseModel({ lang, floors, onSelect, still, fallback }: {
+export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   lang: Language;
+  names: SiteTranslation["floors"]["model"];
   floors: Record<FloorId, { title: string; guests: string; rooms: readonly { name: string }[] }>;
   onSelect: (id: FloorId) => void;
   /** The seasons do not change on their own, for people who asked their device for less motion. */
@@ -104,6 +106,9 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
   const [walking, setWalking] = useState(true);
   /** Until the guest takes hold of the model, a finger going up or down over it scrolls the page. */
   const [held, setHeld] = useState(false);
+  const [full, setFull] = useState(false);
+  /** What waits until the full screen is closed. */
+  const afterFull = useRef<() => void>(undefined);
   const pair = useRef<ReturnType<typeof followPair>>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const [season, setSeason] = useState<Season>(() => seasonOf(new Date().getMonth()));
@@ -175,6 +180,8 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights), { back } = view;
         painter(view, shown);
         const taken: [number, number][] = [], phone = wide < 600;
+        /** The names already on the picture: middle and half the width, in pixels. */
+        const written: [x: number, y: number, half: number][] = [];
         const put = (element: HTMLElement, left: number, top: number, shows: boolean) => {
           const was = shown3d.get(element);
           if (!shows && was === false) return;
@@ -185,14 +192,18 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         const [wallLeft, wallRight, wallTop, wallFoot] = [Math.min(...walls.map(w => w.left)), Math.max(...walls.map(w => w.left)), Math.min(...walls.map(w => w.top)), Math.max(...walls.map(w => w.top))];
         // From afar the rooms' names would cover the house.
         const close = (wallRight - wallLeft) * wide / 100 > (phone ? 120 : 270);
-        LABELS.forEach(({ at, faces: side }, index) => {
-          const element = labels.current[index];
+        // The doors first, then the rooms from the nearest: a name that would lie on another one waits until the house is turned.
+        const nearness = LABELS.map(({ at }, index) => index < DOOR_COUNT ? Infinity : at[0] * back[0] + at[2] * back[2]);
+        LABELS.map((_, index) => index).sort((a, b) => nearness[a] === nearness[b] ? a - b : nearness[b] - nearness[a]).forEach(index => {
+          const { at, faces: side } = LABELS[index], element = labels.current[index];
           if (!element) return;
           const { left, top, ahead } = project(view, at);
           // The buttons in the corner stay free.
-          const corner = left * wide / 100 > wide - (phone ? 60 : 130) && top * high / 100 < (phone ? 180 : 185);
-          const shows = close && ahead && !corner && (!side || side[0] * back[0] + side[2] * back[2] > 0.2);
-          if (shows) taken.push([left, top]);
+          const corner = left * wide / 100 > wide - (phone ? 60 : 130) && top * high / 100 < BUTTONS_FOOT;
+          const x = left * wide / 100, y = top * high / 100, half = phone && index >= DOOR_COUNT ? 12 : (element.textContent?.length ?? 0) * 3.3 + 15;
+          const shows = close && ahead && !corner && (!side || side[0] * back[0] + side[2] * back[2] > 0.2)
+            && written.every(([a, b, other]) => Math.abs(a - x) > half + other || Math.abs(b - y) > 25);
+          if (shows) { taken.push([left, top]); written.push([x, y, half]); }
           put(element, left, top, shows);
         });
         // Names of places give way to the names of rooms and to the frame.
@@ -205,7 +216,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           const free = ahead && (reach < 40 ? towards > 0.05 || beside : towards < -0.5) && x > 62 && x < wide - 62 && y > 70 && y < high - (phone ? 125 : 60)
             && (reach < 20 || beside || top < wallTop || top > wallFoot)
             // The floors' names at the left and the buttons in the corner stay free.
-            && (phone || x > 240 || top < 34 || top > 66) && (x < wide - 150 || y > 185)
+            && (phone || x > 240 || top < 34 || top > 66) && (x < wide - 150 || y > BUTTONS_FOOT)
             && taken.every(([a, b]) => Math.abs(a - left) * wide > 11_500 || Math.abs(b - top) * high > 2_200);
           return { left, top, free };
         };
@@ -279,7 +290,48 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     return () => clearInterval(timer);
   }, [still, picked]);
 
+  /** Over the whole screen. Where a browser does not give an element the screen, as on an iPhone, the model covers the page. */
+  const openFull = () => {
+    countAction("modelFullScreen");
+    // The phone's "back" button closes it instead of leaving the site.
+    history.pushState({ houseModel: true }, "");
+    frameRef.current?.requestFullscreen?.().catch(() => {});
+    setFull(true);
+  };
+  const closeFull = (then?: () => void) => {
+    afterFull.current = then;
+    if (history.state?.houseModel) history.back(); else setFull(false);
+  };
+
+  useEffect(() => {
+    if (!full) return;
+    const page = document.documentElement, overflow = page.style.overflow;
+    page.style.overflow = "hidden";
+    const back = () => setFull(false);
+    const key = (event: KeyboardEvent) => { if (event.key === "Escape") closeFull(); };
+    const changed = () => { if (!document.fullscreenElement) closeFull(); };
+    window.addEventListener("popstate", back);
+    document.addEventListener("keydown", key);
+    document.addEventListener("fullscreenchange", changed);
+    return () => {
+      page.style.overflow = overflow;
+      window.removeEventListener("popstate", back);
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("fullscreenchange", changed);
+    };
+  }, [full]);
+
+  useEffect(() => {
+    if (full) return;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    // The page gets its size back first.
+    const then = afterFull.current;
+    afterFull.current = undefined;
+    if (then) setTimeout(then, 300);
+  }, [full]);
+
   const moved = () => {
+    if (!touched) countAction("model");
     angle.current.touchedAt = performance.now();
     setTouched(true);
     redraw.current();
@@ -362,11 +414,13 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
   if (!supported) return fallback;
   const text = TEXT[lang];
   return (
-    <div ref={frameRef} className="relative mx-auto aspect-[5/6] max-w-4xl select-none overflow-hidden rounded-2xl shadow-lg sm:aspect-[3/2]" data-testid="house-model">
+    // The outer box keeps the model's place on the page while it fills the screen.
+    <div className="relative mx-auto aspect-[5/6] max-w-4xl sm:aspect-[3/2]" data-testid="house-model">
+    <div ref={frameRef} className={`select-none overflow-hidden ${full ? "fixed inset-0 z-[300] bg-background" : "absolute inset-0 rounded-2xl shadow-lg"}`}>
       <div className="absolute inset-0">
         {/* As on a map: one finger moves, two turn and bring nearer. With a mouse the right button does what the chosen button does not. */}
         <canvas ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
-          className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held ? "touch-none" : "touch-pan-y"}`}
+          className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held || full ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
           onPointerDown={event => {
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -423,14 +477,14 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         {([...PLACE_IDS, "road"] as const).map((id, index) => (
           <span key={id} ref={element => { signs.current[index] = element; }} aria-hidden
             className={`${HANGING} flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-xs text-white`}>
-            <MapPin className="h-3 w-3" />{text.places[id]}
+            <MapPin className="h-3 w-3" />{names[id]}
           </span>
         ))}
         {([["entrance1", "floor1"], ["spare", "floor1"], ["entrance2", "floor2"]] as const).map(([id, floor], index) => (
           <span key={id} ref={element => { labels.current[index] = element; }} aria-hidden
             className={`${HANGING} z-10 rounded-full px-2.5 py-1 text-xs font-medium shadow-md ${id === "spare" ? "bg-white/90" : "text-white"}`}
             style={id === "spare" ? { color: FLOOR_COLOR[floor] } : { backgroundColor: FLOOR_COLOR[floor] }}>
-            {id === "spare" ? text.spare : text.entrance}
+            {id === "spare" ? names.spare : names.entrance}
           </span>
         ))}
         {ROOMS.map(({ floor, room }, index) => {
@@ -439,7 +493,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
             <span key={index} ref={element => { labels.current[DOOR_COUNT + index] = element; }} aria-hidden
               className={`${HANGING} flex items-center gap-1.5 rounded-full bg-white/85 p-1 text-xs text-foreground/80 shadow-sm sm:px-2.5`}>
               <Icon className="h-3.5 w-3.5" style={{ color: FLOOR_COLOR[floor] }} />
-              <span className="hidden sm:inline">{room === "kitchen" ? text.kitchen : floors[floor].rooms[room]?.name}</span>
+              <span className="hidden sm:inline">{room === "kitchen" ? names.kitchen : floors[floor].rooms[room]?.name}</span>
             </span>
           );
         })}
@@ -447,7 +501,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
       {/* The upper floor's name stands above the lower one's, clear of the house. */}
       <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-4 sm:inset-x-auto sm:bottom-auto sm:left-7 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-6">
         {(["floor2", "floor1"] as const).map(id => (
-          <button key={id} type="button" onClick={() => onSelect(id)} data-testid={`house-model-${id}`}
+          <button key={id} type="button" data-action="floor" onClick={() => full ? closeFull(() => onSelect(id)) : onSelect(id)} data-testid={`house-model-${id}`}
             className={"rounded-r-lg border-l-2 bg-white/80 py-1 pl-3 pr-3 text-left transition hover:bg-white/90"} style={{ borderColor: FLOOR_COLOR[id] }}>
             <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>
             <span className="block text-xs text-foreground/70">{floors[id].guests}</span>
@@ -466,15 +520,18 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           );
         })}
       </div>
-      <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+      <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
         {([[Plus, text.closer, 1.3, zoom >= CLOSEST], [Minus, text.farther, 1 / 1.3, zoom <= FARTHEST]] as const).map(([Icon, label, factor, disabled]) => (
           <button key={label} type="button" aria-label={label} disabled={disabled} onClick={() => zoomTo(zoom * factor)}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-foreground/70 shadow-sm transition-colors hover:bg-white disabled:opacity-40">
             <Icon className="h-4 w-4" />
           </button>
         ))}
-      </div>
-      <div className="absolute right-3 top-24 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
+        <button type="button" aria-label={full ? text.small : text.full} title={full ? text.small : text.full} onClick={() => full ? closeFull() : openFull()} data-testid="house-full"
+          className={`flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors ${full ? "bg-primary text-primary-foreground" : "bg-white/80 text-foreground/70 hover:bg-white"}`}>
+          {full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+        </button>
+      <div className="mt-0.5 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
         {([[false, Rotate3d, text.rotate], [true, Hand, text.walk]] as const).map(([value, Icon, label]) => (
           <button key={label} type="button" aria-label={label} aria-pressed={walking === value} data-testid={value ? "house-walk" : "house-turn"}
             onClick={() => { setWalking(value); setHeld(true); angle.current.speed = 0; }}
@@ -483,17 +540,19 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           </button>
         ))}
       </div>
+      </div>
       <div className="absolute bottom-20 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-full bg-white/80 p-1 sm:bottom-4">
         {STOP_IDS.map(id => (
           <button key={id} type="button" onClick={() => goTo(id)} data-testid={`house-stop-${id}`}
             className="h-7 whitespace-nowrap rounded-full px-2.5 text-xs text-foreground/80 transition-colors hover:bg-white sm:h-8 sm:px-3.5">
-            {text.stops[id]}
+            {names[STOP_NAME[id]]}
           </button>
         ))}
       </div>
       <span aria-hidden className={`pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 items-center sm:bottom-16 gap-2 whitespace-nowrap rounded-full bg-black/45 px-3.5 py-1.5 text-xs text-white transition-opacity duration-500 sm:text-sm ${touched ? "opacity-0" : ""}`}>
         <Hand className="h-4 w-4" />{TOUCH ? text.touch : text.turn}
       </span>
+    </div>
     </div>
   );
 }

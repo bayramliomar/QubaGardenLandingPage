@@ -14,8 +14,12 @@ public static class VisitNames
         [VisitActions.Instagram] = "Instagram-a keçid",
         [VisitActions.Map] = "Xəritə",
         [VisitActions.Dates] = "Təqvimdə tarix seçmək",
-        [VisitActions.Photos] = "Şəkillərə baxmaq",
+        [VisitActions.Floor] = "Mərtəbə seçmək",
+        [VisitActions.Photos] = "Mərtəbənin şəkillərinə baxmaq",
+        [VisitActions.RoomPhotos] = "Otağın şəkillərinə baxmaq",
         [VisitActions.Video] = "Videoya baxmaq",
+        [VisitActions.Model] = "3D evi gəzmək",
+        [VisitActions.ModelFullScreen] = "3D evi tam ekranda açmaq",
     };
 
     private static readonly Dictionary<string, string> Countries = new(StringComparer.Ordinal)

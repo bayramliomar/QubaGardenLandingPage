@@ -22,6 +22,9 @@ function actionOf(target: EventTarget | null): string | undefined {
   return href ? LINK_ACTIONS.find(([prefix]) => href.startsWith(prefix))?.[1] : undefined;
 }
 
+/** For what is not a plain click, such as turning the model. */
+export let countAction: (action: string) => void = () => {};
+
 export function countVisit() {
   // Missing in browsers from before 2022.
   if (navigator.webdriver || !crypto.randomUUID) return;
@@ -52,10 +55,13 @@ export function countVisit() {
     }
   });
 
-  document.addEventListener("click", event => {
-    const action = actionOf(event.target);
-    if (!action || actions.has(action)) return;
+  countAction = action => {
+    if (actions.has(action)) return;
     actions.add(action);
     send();
+  };
+  document.addEventListener("click", event => {
+    const action = actionOf(event.target);
+    if (action) countAction(action);
   }, { capture: true });
 }

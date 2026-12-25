@@ -12,7 +12,10 @@ namespace QubaGarden.Admin.Endpoints;
 
 internal sealed record UpdateSectionRequest(int Version, IReadOnlyList<Guid> MediaIds);
 
-internal sealed record MediaResponse(Guid Id, MediaKind Kind, string Url);
+/// <param name="Preview">Paneldə göstərilən kiçik video; hazır deyilsə <c>null</c>.</param>
+/// <param name="Sizes">Videonun hazır ölçüləri.</param>
+/// <param name="Failed">Video çevrilmədi.</param>
+internal sealed record MediaResponse(Guid Id, MediaKind Kind, string Url, string? Preview, IReadOnlyList<int> Sizes, bool Failed);
 
 /// <summary>Ünvandakı bölmə adı — <c>floor1Gallery</c>.</summary>
 internal readonly record struct SectionName(SectionKey Key)
@@ -78,7 +81,13 @@ internal static class ContentEndpoints
         Results.Ok(ToResponse(
             await upload.ExecuteAsync(request.Body, user.Identity!.Name!, cancellationToken).ConfigureAwait(false), media.Value));
 
-    private static MediaResponse ToResponse(MediaAsset asset, MediaOptions media) => new(asset.Id, asset.Kind, media.UrlOf(asset));
+    private static MediaResponse ToResponse(MediaAsset asset, MediaOptions media) =>
+        ToResponse(asset, media, media.CopiesOf(asset));
+
+    private static MediaResponse ToResponse(MediaAsset asset, MediaOptions media, IReadOnlyList<VideoCopy> copies) => new(
+        asset.Id, asset.Kind, media.UrlOf(asset), copies.Count > 0 ? copies[0].Url : null,
+        [.. copies.Where(copy => copy.Url.EndsWith(".webm", StringComparison.Ordinal)).Select(copy => copy.Size)],
+        asset.Kind == MediaKind.Video && media.IsConversionFailed(asset));
 
     private sealed class UpdateSectionValidator : AbstractValidator<UpdateSectionRequest>
     {

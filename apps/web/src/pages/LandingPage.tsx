@@ -1,5 +1,5 @@
 ﻿import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { motion, useInView } from "framer-motion";
+import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import {
   MapPin, Phone, Mountain, Play,
   Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight,
@@ -300,6 +300,9 @@ export default function LandingPage() {
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const aboutSectionRef = useRef<HTMLElement>(null);
   const aboutVideoRef = useRef<HTMLVideoElement>(null);
+  // The waterfall is 30% taller than its section and drifts by that spare part, so it moves slower than the text.
+  const { scrollYProgress: aboutProgress } = useScroll({ target: aboutSectionRef, offset: ["start end", "end start"] });
+  const waterfallY = useTransform(aboutProgress, [0, 1], ["-11.5%", "11.5%"]);
   const [aboutSoundOn, setAboutSoundOn] = useState(false);
   const [aboutNear, setAboutNear] = useState(false);
 
@@ -840,7 +843,7 @@ export default function LandingPage() {
 
       {/* â”€â”€ About â”€â”€ */}
       <section id="about" ref={aboutSectionRef} className="scroll-mt-20 relative min-h-[100svh] py-16 sm:py-24 overflow-hidden">
-        <video
+        <motion.video
           ref={aboutVideoRef}
           src={aboutNear && (!reducedMotion || aboutSoundOn) ? content.about[0]?.url : undefined}
           poster={BACKDROP_URL}
@@ -849,8 +852,8 @@ export default function LandingPage() {
           loop
           playsInline
           preload="none"
-          className="absolute inset-0 h-full w-full object-cover"
-          style={{ objectPosition: "57% center" }}
+          className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
+          style={{ objectPosition: "57% center", y: reducedMotion ? 0 : waterfallY }}
           aria-hidden="true"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/40 sm:bg-none sm:bg-black/35" />

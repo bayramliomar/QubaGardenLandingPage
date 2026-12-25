@@ -1,0 +1,9 @@
+[Unit]
+Description=Quba Garden - notices uploaded videos
+
+[Path]
+PathChanged=/opt/qubagarden/media
+Unit=qubagarden-videos.service
+
+[Install]
+WantedBy=multi-user.target

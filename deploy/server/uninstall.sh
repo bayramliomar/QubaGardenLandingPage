@@ -27,8 +27,8 @@ for site in calendar.qubagarden.com admin.qubagarden.com; do
   fi
 done
 
-for unit in qubagarden-{worker,api,admin,bot}; do systemctl disable --now "$unit" 2>/dev/null || true; done
-rm -f /etc/systemd/system/qubagarden-{worker,api,admin,bot}.service
+for unit in qubagarden-videos.path qubagarden-{worker,api,admin,bot,videos}.service; do systemctl disable --now "$unit" 2>/dev/null || true; done
+rm -f /etc/systemd/system/qubagarden-{worker,api,admin,bot,videos}.service /etc/systemd/system/qubagarden-videos.path
 systemctl daemon-reload
 
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -Xq \

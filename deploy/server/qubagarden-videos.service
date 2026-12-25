@@ -1,0 +1,35 @@
+[Unit]
+Description=Quba Garden - smaller copies of uploaded videos
+# Every finished copy changes the folder and may call this again.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+User=qubagarden-admin
+Group=qubagarden-admin
+ExecStart=/opt/qubagarden/convert-videos.sh /opt/qubagarden/media
+TimeoutStartSec=infinity
+
+# Other systems live on this server: the conversion takes only what they leave.
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+CPUQuota=200%
+MemoryMax=2G
+
+# It opens files that came from outside, so it has no network, no settings and no database.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/media
+InaccessiblePaths=/opt/qubagarden/config /opt/qubagarden/admin-keys /opt/qubagarden/errors /run/postgresql
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0022
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=

@@ -13,6 +13,8 @@ release=${1:?release id is required}
 [[ $EUID -eq 0 ]] || { echo "run as root" >&2; exit 1; }
 [[ -s $root/config/worker.env ]] || { echo "$root/config/worker.env is missing" >&2; exit 1; }
 
+command -v ffmpeg >/dev/null || { echo "ffmpeg is missing: apt-get install --no-install-recommends ffmpeg" >&2; exit 1; }
+
 id "$name" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$name"
 for user in "$name-admin" "$name-bot"; do
   id "$user" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$user"
@@ -87,6 +89,7 @@ chmod 755 "$root/releases/$release/worker/QubaGarden.Worker" "$root/releases/$re
 install -m 644 "$here/README.md" "$root/README.md"
 install -m 644 "$here"/nginx-{calendar,admin}.qubagarden.com.conf "$root/"
 install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot}.sh "$root/"
+install -m 755 "$here/convert-videos.sh" "$root/"
 
 (cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq -d "$name") < "$here/schema.sql"
 for part in admin bot; do
@@ -94,8 +97,10 @@ for part in admin bot; do
 done
 
 ln -sfn "$root/releases/$release" "$root/current"
-install -m 644 "$here/$name"-{worker,api,admin,bot}.service /etc/systemd/system/
+install -m 644 "$here/$name"-{worker,api,admin,bot,videos}.service "$here/$name-videos.path" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet "$name"-{worker,api,admin,bot}
-systemctl restart "$name"-{worker,api,admin,bot}
+systemctl enable --quiet "$name"-{worker,api,admin,bot} "$name-videos.path"
+systemctl restart "$name"-{worker,api,admin,bot} "$name-videos.path"
+# Videos uploaded before this version; the folder itself starts the rest.
+systemctl start --no-block "$name-videos.service"
 echo "installed $release"

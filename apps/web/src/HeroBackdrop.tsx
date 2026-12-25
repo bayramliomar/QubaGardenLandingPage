@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SiteMedia } from "@/media";
 import { firstFrame } from "@/firstFrames";
+import { VideoFiles } from "@/VideoFiles";
 
 const FADE_MS = 700;
 /** How long the old video may cover for a slow new one before its first frame is shown instead. */
@@ -46,20 +47,20 @@ export function HeroBackdrop({ slides, index, play, muted, onBlocked }: {
           className={`absolute inset-0 transition-opacity ease-in-out ${ready ? "opacity-100" : "opacity-0"}`} style={{ transitionDuration: `${FADE_MS}ms` }}>
           {media.kind === "image"
             ? <img src={media.url} alt="" decoding="async" onLoad={() => reveal(media.url)} className="absolute inset-0 h-full w-full object-cover" />
-            : <VideoLayer url={media.url} play={play} muted={muted || media.url !== slide.url} onReady={() => reveal(media.url)} onBlocked={onBlocked} />}
+            : <VideoLayer media={media} play={play} muted={muted || media.url !== slide.url} onReady={() => reveal(media.url)} onBlocked={onBlocked} />}
         </div>
       ))}
     </div>
   );
 }
 
-function VideoLayer({ url, play, muted, onReady, onBlocked }: {
-  url: string; play: boolean; muted: boolean; onReady: () => void; onBlocked: () => void;
+function VideoLayer({ media, play, muted, onReady, onBlocked }: {
+  media: SiteMedia; play: boolean; muted: boolean; onReady: () => void; onBlocked: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const [wanted, setWanted] = useState(play);
   const [moving, setMoving] = useState(false);
-  const frame = firstFrame(url);
+  const frame = firstFrame(media.url);
 
   // Nothing is downloaded before the first play; after that a pause keeps its place.
   useEffect(() => { if (play) setWanted(true); }, [play]);
@@ -79,9 +80,11 @@ function VideoLayer({ url, play, muted, onReady, onBlocked }: {
     <>
       {frame && <img src={frame} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
       {wanted && (
-        <video ref={video} src={url} muted={muted} loop playsInline preload="auto" aria-hidden="true"
-          onPlaying={() => { setMoving(true); onReady(); }} onError={onReady}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`} />
+        <video ref={video} muted={muted} loop playsInline preload="auto" aria-hidden="true"
+          onPlaying={() => { setMoving(true); onReady(); }}
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`}>
+          <VideoFiles video={media} onFail={onReady} />
+        </video>
       )}
     </>
   );

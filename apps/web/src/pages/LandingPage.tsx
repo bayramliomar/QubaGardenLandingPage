@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY } from "@/i18n";
-import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
+import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat, type SiteMedia } from "@/media";
 import { translate } from "@/siteTexts";
 import {
   formatDateKey, parseDateKey, startOfMonth, isSameDay, isBeforeDay, isAfterDay,
@@ -22,6 +22,7 @@ import { HouseMap } from "@/HouseMap";
 import { HouseModel } from "@/HouseModel";
 import { coverFirst, roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
+import { VideoFiles } from "@/VideoFiles";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
@@ -91,14 +92,6 @@ function mergeUniqueStrings(...groups: string[][]): string[] {
   return merged;
 }
 
-/* â”€â”€â”€ video embed â”€â”€â”€ */
-function VideoEmbed({ url, autoPlay = false, muted = true, controls = false, className = "" }: {
-  url: string; autoPlay?: boolean; muted?: boolean; controls?: boolean; className?: string;
-}) {
-  if (!url) return null;
-  return <video src={url} autoPlay={autoPlay} muted={muted} controls={controls} loop={!controls} playsInline preload="none" className={className} />;
-}
-
 /* â”€â”€â”€ scroll reveal â”€â”€â”€ */
 function Reveal({ children, delay = 0, className = "", y = 14 }: {
   children: React.ReactNode; delay?: number; className?: string; y?: number;
@@ -147,12 +140,12 @@ function FloorCarousel({ images, testId }: { images: string[]; testId: string })
 }
 
 /* â”€â”€â”€ video slot â”€â”€â”€ */
-function VideoSlot({ url, label, poster }: { url: string; label: string; poster?: string }) {
+function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; poster?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <div data-action={url ? "video" : undefined} onClick={() => url && setOpen(true)}
-        className={`relative aspect-video md:aspect-auto md:h-full md:min-h-72 rounded-2xl overflow-hidden group ${url ? 'cursor-pointer' : 'cursor-default'}`}>
+      <div data-action="video" onClick={() => setOpen(true)}
+        className="relative aspect-video md:aspect-auto md:h-full md:min-h-72 rounded-2xl overflow-hidden group cursor-pointer">
         {poster && <img src={poster} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale" />}
         <div className="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors" />
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -162,13 +155,13 @@ function VideoSlot({ url, label, poster }: { url: string; label: string; poster?
           <span className="text-white text-sm font-medium">{label}</span>
         </div>
       </div>
-      {open && url && (
+      {open && (
         <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4">
           <button onClick={() => setOpen(false)} className="absolute top-4 right-4 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-colors">
             <X className="w-5 h-5" />
           </button>
           <div className="w-full max-w-4xl aspect-video">
-            <VideoEmbed url={url} autoPlay muted={false} controls className="w-full h-full rounded-2xl" />
+            <video autoPlay controls playsInline className="w-full h-full rounded-2xl"><VideoFiles video={video} /></video>
           </div>
         </div>
       )}
@@ -228,10 +221,14 @@ export default function LandingPage() {
   const { scrollYProgress: aboutProgress } = useScroll({ target: aboutSectionRef, offset: ["start end", "end start"] });
   const waterfallY = useTransform(aboutProgress, [0, 1], ["-11.5%", "11.5%"]);
   const [aboutSoundOn, setAboutSoundOn] = useState(false);
-  const [aboutNear, setAboutNear] = useState(false);
+  const [aboutVisible, setAboutVisible] = useState(false);
+  // Downloaded when the guest first reaches it, then kept: leaving and coming back must not start again.
+  const [aboutWanted, setAboutWanted] = useState(false);
 
   const heroSlides = content.hero;
   const heroShouldPlay = heroVisible && pageVisible && heroPlaying && (!reducedMotion || heroManualPlay);
+  const aboutVideo = content.about[0];
+  const aboutShouldPlay = aboutVisible && pageVisible && (!reducedMotion || aboutSoundOn);
   const sliderLabels = {
     az: { previous: 'Əvvəlki video', next: 'Növbəti video', play: 'Videonu oynat', pause: 'Videonu dayandır', mute: 'Səsi bağla', unmute: 'Səsi aç', slide: 'Video' },
     en: { previous: 'Previous video', next: 'Next video', play: 'Play video', pause: 'Pause video', mute: 'Mute video', unmute: 'Unmute video', slide: 'Video' },
@@ -250,7 +247,7 @@ export default function LandingPage() {
     const about = aboutSectionRef.current;
     if (!hero || !about) return;
     const heroObserver = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), { threshold: 0.05 });
-    const aboutObserver = new IntersectionObserver(([entry]) => setAboutNear(entry.isIntersecting), { rootMargin: '200px 0px' });
+    const aboutObserver = new IntersectionObserver(([entry]) => setAboutVisible(entry.isIntersecting));
     heroObserver.observe(hero);
     aboutObserver.observe(about);
     return () => { heroObserver.disconnect(); aboutObserver.disconnect(); };
@@ -271,9 +268,10 @@ export default function LandingPage() {
   useEffect(() => {
     const video = aboutVideoRef.current;
     if (!video) return;
-    if (aboutNear && pageVisible && (!reducedMotion || aboutSoundOn)) video.play().catch(() => setAboutSoundOn(false));
-    else video.pause();
-  }, [aboutNear, pageVisible, reducedMotion, aboutSoundOn]);
+    if (!aboutShouldPlay) { video.pause(); return; }
+    if (!aboutWanted) { setAboutWanted(true); return; }
+    video.play().catch(() => setAboutSoundOn(false));
+  }, [aboutShouldPlay, aboutWanted, aboutVideo?.url]);
 
   /* booking form state */
   const [checkin, setCheckin] = useState('');
@@ -400,8 +398,8 @@ export default function LandingPage() {
 
   const floor1Imgs = content.floor1Gallery.map(image => image.url);
   const floor2Imgs = content.floor2Gallery.map(image => image.url);
-  const floor1Video = content.floor1Video[0]?.url;
-  const floor2Video = content.floor2Video[0]?.url;
+  const floor1Video = content.floor1Video[0];
+  const floor2Video = content.floor2Video[0];
 
   const currentBlockedDates = blockedDatesByFloor[selectedFloor];
   const monthCells = buildMonthCells(visibleMonth);
@@ -783,7 +781,7 @@ export default function LandingPage() {
                   </Reveal>
                   {video && (
                     <Reveal className={`md:row-start-2 ${mediaColumn}`} delay={0.1}>
-                      <VideoSlot url={video} label={t.floors[id].videoLabel} poster={images[0]} />
+                      <VideoSlot video={video} label={t.floors[id].videoLabel} poster={images[0]} />
                     </Reveal>
                   )}
                 </div>
@@ -799,11 +797,9 @@ export default function LandingPage() {
 
       {/* â”€â”€ About â”€â”€ */}
       <section id="about" ref={aboutSectionRef} className="relative min-h-[100svh] pt-10 pb-16 sm:pt-14 sm:pb-24 overflow-hidden">
-        <motion.video
+        <motion.video key={aboutVideo?.url}
           ref={aboutVideoRef}
-          src={aboutNear && (!reducedMotion || aboutSoundOn) ? content.about[0]?.url : undefined}
           poster={BACKDROP_URL}
-          autoPlay={aboutNear && pageVisible && !reducedMotion}
           muted={!aboutSoundOn}
           loop
           playsInline
@@ -811,7 +807,9 @@ export default function LandingPage() {
           className="absolute inset-x-0 -top-[15%] h-[130%] w-full object-cover"
           style={{ objectPosition: "57% center", y: reducedMotion ? 0 : waterfallY }}
           aria-hidden="true"
-        />
+        >
+          {aboutWanted && aboutVideo && <VideoFiles video={aboutVideo} />}
+        </motion.video>
         <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/40 sm:bg-none sm:bg-black/35" />
         <button
           type="button"

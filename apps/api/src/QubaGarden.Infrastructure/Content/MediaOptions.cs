@@ -16,6 +16,22 @@ public sealed class MediaOptions
     /// <summary>Bütün faylların ümumi həddi: panel serverin diskini doldura bilməz.</summary>
     public long MaxTotalBytes { get; set; } = 20L * 1024 * 1024 * 1024;
 
+    // Adları deploy/server/convert-videos.sh verir.
+    private static readonly (int Size, string Format)[] VideoCopies = [(480, "webm"), (720, "webm"), (1080, "webm"), (720, "mp4")];
+
+    /// <summary>Videonun hazır olan kiçik nüsxələri. Çevrilmə bitməyibsə, boşdur.</summary>
+    public IReadOnlyList<VideoCopy> CopiesOf(MediaAsset asset)
+    {
+        ArgumentNullException.ThrowIfNull(asset);
+
+        return asset.Kind != MediaKind.Video
+            ? []
+            : [.. VideoCopies
+                .Select(copy => (copy.Size, Name: $"{asset.Id:N}-{copy.Size}.{copy.Format}"))
+                .Where(copy => File.Exists(Path.Combine(LocalPath, copy.Name)))
+                .Select(copy => new VideoCopy(copy.Size, PublicBaseUrl + copy.Name))];
+    }
+
     public string UrlOf(MediaAsset asset)
     {
         ArgumentNullException.ThrowIfNull(asset);
@@ -23,3 +39,8 @@ public sealed class MediaOptions
         return asset.Location.StartsWith("https://", StringComparison.Ordinal) ? asset.Location : PublicBaseUrl + asset.Location;
     }
 }
+
+/// <summary>Videonun kiçik nüsxəsi.</summary>
+/// <param name="Size">Şəklin qısa tərəfi, piksellə.</param>
+/// <param name="Url">Brauzerin gördüyü ünvan.</param>
+public sealed record VideoCopy(int Size, string Url);

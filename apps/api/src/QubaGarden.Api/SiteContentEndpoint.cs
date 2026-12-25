@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Domain.Content;
@@ -26,14 +27,24 @@ internal static class SiteContentEndpoint
         response.Headers.CacheControl = "no-cache";
         var content = sections.ToDictionary(
             section => Name(section.Key),
-            object (section) => section.Media.Select(asset => new
-            {
-                Kind = asset.Kind == MediaKind.Video ? "video" : "image",
-                Url = media.Value.UrlOf(asset),
-            }));
+            object (section) => section.Media.Select(asset => Describe(asset, media.Value)));
         content["texts"] = texts;
         return Results.Ok(content);
     }
+
+    private static SiteMedia Describe(MediaAsset asset, MediaOptions media)
+    {
+        var copies = media.CopiesOf(asset);
+        return new SiteMedia(
+            asset.Kind == MediaKind.Video ? "video" : "image", media.UrlOf(asset), copies.Count > 0 ? copies : null);
+    }
+
+    /// <param name="Kind"><c>image</c> və ya <c>video</c>.</param>
+    /// <param name="Url">Orijinal fayl.</param>
+    /// <param name="Sources">Videonun kiçik nüsxələri; yoxdursa, sahə cavabda olmur.</param>
+    private sealed record SiteMedia(
+        string Kind, string Url,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<VideoCopy>? Sources);
 
     private static string Name(SectionKey key) => key switch
     {

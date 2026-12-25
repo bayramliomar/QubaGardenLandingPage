@@ -8,7 +8,9 @@ export const FLOOR_COLOR = { floor1: "#7c56c4", floor2: "#c98a12" } as const;
 const FIRST = { line: hex(0x7c56c4), wall: hex(0x9a78dc), pillar: hex(0xe6dcfb), door: hex(0x5b35a6) };
 const SECOND = { line: hex(0xd9991c), wall: hex(0xf0b63a), pillar: hex(0xffefc9), door: hex(0xb06f00) };
 type Tone = typeof FIRST;
-const GLASS = hex(0xbfe0ee), GRASS = hex(0xbccfa9), SOIL = hex(0x9fb48b), STONE = hex(0xe9e7e1);
+const GLASS = hex(0xbfe0ee), STONE = hex(0xe9e7e1);
+/** The yard: these two change with the season. */
+export const LAWN = hex(0xbccfa9), SOIL = hex(0x9fb48b);
 const PARQUET = hex(0xc98d52), TILE = hex(0xf1ece4), MARBLE = hex(0x9fb0b4), PINE = hex(0xe0b981), LEAF = hex(0xfaf7f1);
 
 /** Floor levels: the ground is 0. */
@@ -104,7 +106,7 @@ function partition(x0: number, z0: number, x1: number, z1: number, bottom: numbe
 }
 
 function ground() {
-  box(-7, -0.35, -7, 7, -0.02, 7, GRASS);
+  box(-7, -0.35, -7, 7, -0.02, 7, LAWN);
   box(-7, -0.5, -7, 7, -0.35, 7, SOIL);
   // Stone path along the left side, to the first floor's door and round to the outside stairs.
   box(-6.7, -0.02, -6.7, -5.9, 0.03, 7, STONE);

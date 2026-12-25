@@ -26,10 +26,10 @@ export const FLOW_TURN = 1.297;
 export const alongFlow = (down: number, aside: number): Spot =>
   [GAZEBO[0] + down * Math.cos(FLOW_TURN) + aside * Math.sin(FLOW_TURN), GAZEBO[1] - down * Math.sin(FLOW_TURN) + aside * Math.cos(FLOW_TURN)];
 /** Between the gazebo and the open table: where the kebab is grilled and the tea is made. */
-export const GRILL = alongFlow(4.5, 0.5);
-export const SAMOVAR = alongFlow(5.1, -1);
-/** The same table and benches without a roof, five metres on, so that each floor has its own place to sit. */
-export const OPEN_TABLE = alongFlow(8.6, 0);
+export const GRILL = alongFlow(5.9, 0);
+export const SAMOVAR = alongFlow(7.5, -0.2);
+/** The same table and benches without a roof, eight metres on, so that each floor has its own place to sit. */
+export const OPEN_TABLE = alongFlow(11.5, 0);
 /** How far a spot is from this whole row. */
 export const awayFromSeats = (spot: Spot) => distanceTo([GAZEBO, OPEN_TABLE], spot);
 /** The yard between the road's wall and the stream, from the wire at the back to the street in front. */

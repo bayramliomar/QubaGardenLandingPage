@@ -35,7 +35,7 @@ const TILT = { lowest: 0.14, highest: 0.48 };
 const STOPS: Record<StopId, Gaze> = {
   house: { x: 0, z: 0, yaw: -0.5, pitch: 0.3, zoom: 0.88 },
   yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.42, zoom: 0.42 },
-  gazebo: { x: GAZEBO[0] - 5, z: GAZEBO[1] - 4, yaw: 1.2, pitch: 0.24, zoom: 0.85 },
+  gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.24, zoom: 0.85 },
   gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.26, zoom: 1.3 },
 };
 const STOP_IDS = Object.keys(STOPS) as StopId[];

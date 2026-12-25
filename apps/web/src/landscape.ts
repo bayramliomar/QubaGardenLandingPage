@@ -308,7 +308,7 @@ export function buildLandscape(): Float32Array {
   }
   // The grill on its four thin legs, with skewers over the coals.
   {
-    const [x, z] = GRILL, y = surface(x, z), turn = FLOW_TURN + Math.PI / 2, [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+    const [x, z] = GRILL, y = surface(x, z), turn = FLOW_TURN, [cos, sin] = [Math.cos(turn), Math.sin(turn)];
     const on = (u: number, v: number, up: number): Point => [x + u * cos + v * sin, y + up, z + v * cos - u * sin];
     for (const u of [-0.7, 0.7]) for (const v of [-0.2, 0.2]) block(on(u, v, -0.4), [0.035, 0.035], 1.2, "redBrick", turn);
     block(on(0, 0, 0.78), [0.8, 0.26], 0.2, "darkWood", turn);

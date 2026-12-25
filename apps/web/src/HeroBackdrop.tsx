@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { SiteMedia } from "@/media";
-import { firstFrame } from "@/firstFrames";
+import { firstFrame, isShownWhole } from "@/firstFrames";
 import { VideoFiles } from "@/VideoFiles";
 
 const FADE_MS = 700;
+/** On a wide screen an upright video stands whole in the middle, and its edges melt into the blurred picture behind it. */
+const WHOLE = "landscape:object-contain landscape:[mask-image:linear-gradient(to_right,transparent_calc(50%-28.1svh),black_calc(50%-18svh),black_calc(50%+18svh),transparent_calc(50%+28.1svh))]";
 /** How long the old video may cover for a slow new one before its first frame is shown instead. */
 const PATIENCE_MS = 2500;
 
@@ -60,7 +62,7 @@ function VideoLayer({ media, play, muted, onReady, onBlocked }: {
   const video = useRef<HTMLVideoElement>(null);
   const [wanted, setWanted] = useState(play);
   const [moving, setMoving] = useState(false);
-  const frame = firstFrame(media.url);
+  const frame = firstFrame(media.url), whole = isShownWhole(media.url), fit = whole ? WHOLE : "";
 
   // Nothing is downloaded before the first play; after that a pause keeps its place.
   useEffect(() => { if (play) setWanted(true); }, [play]);
@@ -78,12 +80,13 @@ function VideoLayer({ media, play, muted, onReady, onBlocked }: {
 
   return (
     <>
-      {frame && <img src={frame} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />}
+      {frame && whole && <img src={frame} alt="" className="absolute inset-0 hidden h-full w-full scale-110 object-cover blur-2xl landscape:block" />}
+      {frame && <img src={frame} alt="" fetchPriority="high" className={`absolute inset-0 h-full w-full object-cover ${fit}`} />}
       {wanted && (
         <video ref={video} muted={muted} loop playsInline preload="auto" aria-hidden="true"
           onPlaying={() => { setMoving(true); onReady(); }}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`}>
-          <VideoFiles video={media} onFail={onReady} />
+          className={`absolute inset-0 h-full w-full object-cover ${fit} transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`}>
+          <VideoFiles video={media} whole={whole} onFail={onReady} />
         </video>
       )}
     </>

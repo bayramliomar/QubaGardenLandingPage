@@ -40,3 +40,9 @@ test("an answer kept from before the copies existed still gets the small ones", 
   const old = { ...media, hero: media.hero.map(({ kind, url }) => ({ kind, url })), texts: {} };
   assert.deepEqual(parseContent(old)?.hero, defaultContent.hero);
 });
+
+test("a video shown whole on a wide screen needs a smaller copy than one that fills it", () => {
+  const video = defaultContent.hero[0], screen = { width: 1536, height: 730, density: 1.25, saving: false };
+  assert.match(videoSources(video, screen)[0], /-1080\.webm$/);
+  assert.match(videoSources(video, { ...screen, whole: true })[0], /-480\.webm$/);
+});

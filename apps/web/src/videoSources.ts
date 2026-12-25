@@ -10,6 +10,8 @@ export interface Screen {
   density: number;
   /** A slow connection, or a guest who asked the browser to save data. */
   saving: boolean;
+  /** The video is shown from top to bottom instead of filling the width. */
+  whole?: boolean;
 }
 
 /** The videos are filmed upright: 9 wide, 16 high. */
@@ -25,7 +27,7 @@ const isWebm = (copy: VideoCopy) => copy.url.endsWith(".webm");
 export function videoSources(video: SiteMedia, screen: Screen): string[] {
   const copies = [...video.sources ?? []].sort((a, b) => a.size - b.size);
   const webm = copies.filter(isWebm);
-  const needed = Math.max(screen.width, screen.height * UPRIGHT) * Math.min(screen.density, MAX_DENSITY) * STRETCH;
+  const needed = (screen.whole ? Math.min : Math.max)(screen.width, screen.height * UPRIGHT) * Math.min(screen.density, MAX_DENSITY) * STRETCH;
   const chosen = screen.saving ? webm[0] : webm.find(copy => copy.size >= needed) ?? webm.at(-1);
   const others = copies.filter(copy => !isWebm(copy));
   return [...new Set([...chosen ? [chosen.url] : [], ...others.map(copy => copy.url), video.url])];

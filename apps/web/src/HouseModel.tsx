@@ -37,11 +37,14 @@ const STOPS: Record<StopId, Gaze> = {
 };
 /** A wide picture has room for the whole yard: the house, the wall, the gazebo and the stream. */
 const WIDE_YARD: Gaze = { x: 15, z: 14, yaw: 0.3, pitch: 0.42, zoom: 0.36 };
+/** On a phone the waterfall stands whole between the buttons above the roof. */
+const PHONE_HOUSE: Gaze = { x: -1, z: 1, yaw: -0.64, pitch: 0.14, zoom: 0.7 };
+const stopFor = (id: StopId, phone: boolean) => id === "house" && phone ? PHONE_HOUSE : id === "yard" && !phone ? WIDE_YARD : STOPS[id];
 const BUTTON_IDS = ["house", "yard", "gazebo"] as const;
 const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo" } as const;
 /** A floor's card leads to its entrance first, and from there to its rooms on the page. */
 const ENTRANCE = { floor1: "door1", floor2: "door2" } as const satisfies Record<FloorId, StopId>;
-/** The floors' colours, dark enough for small letters on white. */
+/** The floors' colours, dark enough for small white letters. */
 const FLOOR_INK: Record<FloorId, string> = { floor1: "#5b35a8", floor2: "#8a5a06" };
 /** How far from the house one can walk. */
 const REACH = { left: -16, right: 34, back: -18, front: 32 };
@@ -109,7 +112,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
-  const angle = useRef({ ...STOPS.house, goal: STOPS.house, speed: 0, tilt: STOPS.house.pitch, walked: false, fling: [0, 0], touchedAt: -Infinity, dragging: false });
+  const [firstLook] = useState(() => stopFor("house", window.innerWidth < 640));
+  const angle = useRef({ ...firstLook, goal: firstLook, speed: 0, tilt: firstLook.pitch, walked: false, fling: [0, 0], touchedAt: -Infinity, dragging: false });
   const signs = useRef<(HTMLElement | null)[]>([]);
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
@@ -119,7 +123,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const [touched, setTouched] = useState(false);
   /** The floor whose entrance the guest was led to and still looks at. */
   const [door, setDoor] = useState<FloorId>();
-  const [zoom, setZoom] = useState(STOPS.house.zoom);
+  const [zoom, setZoom] = useState(firstLook.zoom);
   /** On a touch screen one finger always turns and two walk, so there is nothing to choose. */
   const [walking, setWalking] = useState(!TOUCH);
   /** Until the guest takes hold of the model, a finger going up or down over it scrolls the page. */
@@ -444,7 +448,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     setHeld(true);
     const state = angle.current;
     // The shorter way round.
-    const phone = (canvasRef.current?.clientWidth ?? 0) < 600, stop = id === "yard" && !phone ? WIDE_YARD : STOPS[id];
+    const phone = (canvasRef.current?.clientWidth ?? 0) < 600, stop = stopFor(id, phone);
     const yaw = state.yaw + Math.atan2(Math.sin(stop.yaw - state.yaw), Math.cos(stop.yaw - state.yaw));
     // A narrow picture shows the same width from farther away.
     const narrow = id !== "house" && id !== "gazebo" && phone ? 0.75 : 1, next = keptZoom(stop.zoom * narrow);
@@ -544,17 +548,17 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         })}
       </div>
       {/* The upper floor's name stands above the lower one's, clear of the house. */}
-      <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-4 sm:inset-x-auto sm:bottom-auto sm:left-7 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-6">
+      <div className="absolute inset-x-3 bottom-3 grid grid-cols-2 gap-2 sm:inset-x-auto sm:bottom-auto sm:left-7 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-6">
         {(["floor2", "floor1"] as const).map(id => {
           const there = door === id, Arrow = there ? ArrowDown : ArrowRight;
           return (
             <button key={id} type="button" data-action="floor" data-testid={`house-model-${id}`}
               onClick={() => !there ? goTo(ENTRANCE[id]) : full ? closeFull(() => onSelect(id)) : onSelect(id)}
-              className="cursor-pointer rounded-lg border-l-[6px] bg-white/90 py-1.5 pl-2.5 pr-2.5 text-left shadow-md transition hover:bg-white hover:shadow-lg active:scale-[0.98] sm:min-w-40 sm:pl-3" style={{ borderColor: FLOOR_COLOR[id] }}>
+              className="cursor-pointer rounded-lg border-l-[6px] bg-white/90 py-1.5 pl-2 pr-1.5 text-left shadow-md transition hover:bg-white hover:shadow-lg active:scale-[0.98] sm:min-w-40 sm:pl-3" style={{ borderColor: FLOOR_COLOR[id] }}>
               <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>
-              <span className="flex items-center justify-between gap-2 text-xs text-foreground/70">
+              <span className="mt-0.5 flex items-center justify-between gap-1 whitespace-nowrap text-xs text-foreground/70">
                 {floors[id].guests}
-                <span className="flex items-center gap-0.5 font-medium" style={{ color: FLOOR_INK[id] }}>{there ? names.toRooms : names.entrance}<Arrow aria-hidden className="h-3.5 w-3.5" /></span>
+                <span className="flex items-center gap-1 rounded-full px-2 py-0.5 font-medium sm:pl-2.5 sm:pr-1.5 text-white" style={{ backgroundColor: FLOOR_INK[id] }}>{there ? names.toRooms : names.entrance}<Arrow aria-hidden className="hidden h-3.5 w-3.5 min-[400px]:block" /></span>
               </span>
             </button>
           );

@@ -5,7 +5,7 @@ using QubaGarden.Infrastructure.Content;
 
 namespace QubaGarden.Api;
 
-/// <summary><c>GET /v1/site</c> — saytın və qonaq tətbiqinin göstərdiyi şəkil və videolar.</summary>
+/// <summary><c>GET /v1/site</c> — saytın və qonaq tətbiqinin göstərdiyi şəkil, video və dəyişdirilmiş mətnlər.</summary>
 /// <remarks>
 /// Açıqdır və yalnız oxuyur. Ünvan versiyalıdır: telefondakı köhnə tətbiq yenilənməyə bilər,
 /// ona görə cavabdakı sahələr silinmir və adı dəyişmir.
@@ -15,19 +15,24 @@ internal static class SiteContentEndpoint
     public static void MapSiteContent(this IEndpointRouteBuilder app) => app.MapGet("/v1/site", HandleAsync);
 
     private static async Task<IResult> HandleAsync(
-        ISiteContentReader reader, TimeProvider timeProvider, IOptions<MediaOptions> media, HttpResponse response, CancellationToken cancellationToken)
+        ISiteContentReader reader, ISiteTextReader textReader, TimeProvider timeProvider, IOptions<MediaOptions> media,
+        HttpResponse response, CancellationToken cancellationToken)
     {
-        var sections = await reader.GetPublishedAsync(timeProvider.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+        var now = timeProvider.GetUtcNow();
+        var sections = await reader.GetPublishedAsync(now, cancellationToken).ConfigureAwait(false);
+        var texts = await textReader.GetPublishedAsync(now, cancellationToken).ConfigureAwait(false);
 
         // Gözləmə bitəndə dəyişiklik səhifə yenilənən kimi görünməlidir.
         response.Headers.CacheControl = "no-cache";
-        return Results.Ok(sections.ToDictionary(
+        var content = sections.ToDictionary(
             section => Name(section.Key),
-            section => section.Media.Select(asset => new
+            object (section) => section.Media.Select(asset => new
             {
                 Kind = asset.Kind == MediaKind.Video ? "video" : "image",
                 Url = media.Value.UrlOf(asset),
-            })));
+            }));
+        content["texts"] = texts;
+        return Results.Ok(content);
     }
 
     private static string Name(SectionKey key) => key switch

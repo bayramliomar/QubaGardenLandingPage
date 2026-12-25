@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, ChartLine, History, Images, LogOut } from "lucide-react";
+import { CalendarDays, ChartLine, History, Images, LogOut, Type } from "lucide-react";
 import { api, ApiError, setSignedOutHandler } from "./api";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ContentPage } from "./pages/ContentPage";
@@ -7,10 +7,12 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { SetupPage } from "./pages/SetupPage";
 import { SignInPage } from "./pages/SignInPage";
 import { StatsPage } from "./pages/StatsPage";
+import { TextsPage } from "./pages/TextsPage";
 import { Button, Notice } from "./ui";
 
 const TABS = [
   { id: "content", label: "Şəkil və video", icon: Images },
+  { id: "texts", label: "Mətnlər", icon: Type },
   { id: "calendar", label: "Təqvim", icon: CalendarDays },
   { id: "stats", label: "Statistika", icon: ChartLine },
   { id: "history", label: "Tarixçə", icon: History },
@@ -73,6 +75,7 @@ export function App() {
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6">
         {tab === "content" && <ContentPage onUnsavedChange={setUnsaved} />}
+        {tab === "texts" && <TextsPage onUnsavedChange={setUnsaved} />}
         {tab === "calendar" && <CalendarPage />}
         {tab === "stats" && <StatsPage />}
         {tab === "history" && (

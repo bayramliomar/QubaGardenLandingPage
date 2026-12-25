@@ -31,6 +31,9 @@ internal static class DefaultSiteContent
         Section(SectionKey.Floor2Video, Cover),
     ];
 
+    /// <summary>Boşdur: ilkin mətnlər saytın kodundadır.</summary>
+    public static IEnumerable<SiteTexts> Texts => Enum.GetValues<TextGroup>().Select(group => SiteTexts.Create(group, SeededAt));
+
     private static MediaAsset Video(int id, string name) =>
         MediaAsset.Create(IdOf(id), MediaKind.Video, $"{BaseUrl}/videos/{name}.mp4", 0, SeededAt);
 

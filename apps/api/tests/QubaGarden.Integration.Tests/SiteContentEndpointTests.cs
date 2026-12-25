@@ -24,16 +24,25 @@ public sealed class SiteContentEndpointTests(ApiFactory factory) : IClassFixture
             ]);
     }
 
+    private sealed class TextReader : ISiteTextReader
+    {
+        public Task<IReadOnlyDictionary<string, string>> GetPublishedAsync(DateTimeOffset now, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string> { ["az.whyUs.title"] = "Salam" });
+    }
+
     [Fact]
-    public async Task Yalniz_nov_ve_unvan_verilir()
+    public async Task Media_ve_deyisdirilmis_metnler_verilir()
     {
         await using var host = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services.AddScoped<ISiteContentReader, Reader>()));
+            builder.ConfigureTestServices(services => services
+                .AddScoped<ISiteContentReader, Reader>()
+                .AddScoped<ISiteTextReader, TextReader>()));
         using var client = host.CreateClient();
 
-        var hero = (await client.GetFromJsonAsync<JsonElement>(new Uri("/v1/site", UriKind.Relative))).GetProperty("hero");
+        var site = await client.GetFromJsonAsync<JsonElement>(new Uri("/v1/site", UriKind.Relative));
 
-        hero.GetRawText().ShouldBe(
+        site.GetProperty("texts").GetRawText().ShouldBe("""{"az.whyUs.title":"Salam"}""");
+        site.GetProperty("hero").GetRawText().ShouldBe(
             """[{"kind":"video","url":"https://misal.az/a.mp4"},{"kind":"image","url":"http://localhost:5127/media/b.jpg"}]""");
     }
 }

@@ -24,6 +24,10 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
 
     public DbSet<SectionRevision> SectionRevisions => Set<SectionRevision>();
 
+    public DbSet<SiteTexts> SiteTexts => Set<SiteTexts>();
+
+    public DbSet<TextRevision> TextRevisions => Set<TextRevision>();
+
     public DbSet<AdminAccount> AdminAccounts => Set<AdminAccount>();
 
     public DbSet<AdminSession> AdminSessions => Set<AdminSession>();

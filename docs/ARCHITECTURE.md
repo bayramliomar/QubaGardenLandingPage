@@ -289,6 +289,7 @@ Ayrı proses: `QubaGarden.Admin` + `apps/admin` ([ADR-0009](adr/0009-admin-panel
 | Funksiya | Təsvir |
 |---|---|
 | Şəkil və video | Yuxarı karusel, mərtəbələrin karuseli və videosu; əvvəlki hala qaytarma |
+| Mətnlər | Saytın yazıları üç dildə; əvvəlki hala və ilkin mətnə qaytarma |
 | Təqvim | Bölmə seçilir, günlər mənbəyə görə rəngli |
 | Blok əlavə et | Bölmə + aralıq + qeyd, **təsir önizləməsi ilə** |
 | Blok sil | Yalnız `Manual`; platforma blokları yalnız platformada silinir |

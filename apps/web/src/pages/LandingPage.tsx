@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect, useCallback } from "react";
+﻿import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, useInView } from "framer-motion";
 import {
   MapPin, Phone, Users, BedDouble, Bath, Mountain, Play,
@@ -8,8 +8,9 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { type Language, LANG_KEY, translations } from "@/i18n";
+import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
+import { translate } from "@/siteTexts";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
@@ -26,7 +27,7 @@ function useLang() {
     return s === 'az' || s === 'en' || s === 'ru' ? s : 'az';
   });
   const setLang = useCallback((l: Language) => { localStorage.setItem(LANG_KEY, l); setLangState(l); }, []);
-  return { lang, setLang, t: translations[lang] };
+  return { lang, setLang };
 }
 
 function useSiteContent() {
@@ -256,34 +257,35 @@ function AmenityIcon({ name }: { name: string }) {
   if (n.includes('wi-fi') || n.includes('wifi')) return <Wifi className="w-6 h-6" />;
   if (n.includes('tv') || n.includes('smart')) return <Tv className="w-6 h-6" />;
   if (n.includes('kondi') || n.includes('air')) return <Wind className="w-6 h-6" />;
-  if (n.includes('soyudu') || n.includes('refrig') || n.includes('Ñ…Ð¾Ð»Ð¾Ð´Ð¸Ð»')) return <Refrigerator className="w-6 h-6" />;
-  if (n.includes('mikrodalÄŸa') || n.includes('micro') || n.includes('Ð¼Ð¸ÐºÑ€Ð¾')) return <Microwave className="w-6 h-6" />;
-  if (n.includes('parkinq') || n.includes('parking') || n.includes('Ð¿Ð°Ñ€ÐºÐ¾Ð²')) return <Car className="w-6 h-6" />;
+  if (n.includes('soyudu') || n.includes('refrig') || n.includes('холодил')) return <Refrigerator className="w-6 h-6" />;
+  if (n.includes('mikrodalğa') || n.includes('micro') || n.includes('микро')) return <Microwave className="w-6 h-6" />;
+  if (n.includes('parkinq') || n.includes('parking') || n.includes('парков')) return <Car className="w-6 h-6" />;
   if (n.includes('balkon') || n.includes('balc')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('mÉ™nzÉ™rÉ™') || n.includes('view') || n.includes('Ð²Ð¸Ð´')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('hÉ™yÉ™t') || n.includes('yard') || n.includes('Ð´Ð²Ð¾Ñ€')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('Ã§aydanÄ±') || n.includes('kettle') || n.includes('Ñ‡Ð°Ð¹Ð½')) return <Coffee className="w-6 h-6" />;
-  if (n.includes('su') || n.includes('water') || n.includes('Ð²Ð¾Ð´')) return <Check className="w-6 h-6" />;
-  if (n.includes('mÉ™tbÉ™x') || n.includes('kitchen') || n.includes('ÐºÑƒÑ…Ð½')) return <Utensils className="w-6 h-6" />;
+  if (n.includes('mənzərə') || n.includes('view') || n.includes('вид')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('həyət') || n.includes('yard') || n.includes('двор')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('çaydanı') || n.includes('kettle') || n.includes('чайн')) return <Coffee className="w-6 h-6" />;
+  if (n.includes('su') || n.includes('water') || n.includes('вод')) return <Check className="w-6 h-6" />;
+  if (n.includes('mətbəx') || n.includes('kitchen') || n.includes('кухн')) return <Utensils className="w-6 h-6" />;
   return <Utensils className="w-6 h-6" />;
 }
 
 /* â”€â”€â”€ floor amenity icon â”€â”€â”€ */
 function FloorAmenityIcon({ text }: { text: string }) {
   const l = text.toLowerCase();
-  if (l.includes('yataq') || l.includes('bed') || l.includes('ÑÐ¿Ð°Ð»ÑŒÐ½')) return <BedDouble className="w-4 h-4 text-secondary" />;
-  if (l.includes('hamam') || l.includes('bath') || l.includes('Ð²Ð°Ð½Ð½')) return <Bath className="w-4 h-4 text-secondary" />;
-  if (l.includes('mÉ™tbÉ™x') || l.includes('kitchen') || l.includes('ÐºÑƒÑ…Ð½')) return <Coffee className="w-4 h-4 text-secondary" />;
+  if (l.includes('yataq') || l.includes('bed') || l.includes('спальн')) return <BedDouble className="w-4 h-4 text-secondary" />;
+  if (l.includes('hamam') || l.includes('bath') || l.includes('ванн')) return <Bath className="w-4 h-4 text-secondary" />;
+  if (l.includes('mətbəx') || l.includes('kitchen') || l.includes('кухн')) return <Coffee className="w-4 h-4 text-secondary" />;
   if (l.includes('wi-fi') || l.includes('wifi')) return <Wifi className="w-4 h-4 text-secondary" />;
   if (l.includes('balkon') || l.includes('panoram')) return <Mountain className="w-4 h-4 text-secondary" />;
-  if (l.includes('hÉ™yÉ™t') || l.includes('yard') || l.includes('Ð´Ð²Ð¾Ñ€')) return <Car className="w-4 h-4 text-secondary" />;
+  if (l.includes('həyət') || l.includes('yard') || l.includes('двор')) return <Car className="w-4 h-4 text-secondary" />;
   return <Mountain className="w-4 h-4 text-secondary" />;
 }
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LANDING PAGE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 export default function LandingPage() {
-  const { lang, setLang, t } = useLang();
+  const { lang, setLang } = useLang();
   const content = useSiteContent();
+  const t = useMemo(() => translate(lang, content.texts), [lang, content.texts]);
   const scrolled = useScrolled(80);
   const [blockedDatesByFloor, setBlockedDatesByFloor] = useState<Record<FloorId, Set<string>>>({
     floor1: new Set(),
@@ -824,7 +826,7 @@ export default function LandingPage() {
                   <p className="text-xs text-muted-foreground">{t.booking.calendarOnly}</p>
 
                   <div className={`rounded-2xl border px-4 py-3 text-sm font-sans ${selectedRangeInvalid ? "border-amber-300 bg-amber-50 text-amber-900" : "border-border bg-muted text-foreground"}`}>
-                    <p className="font-medium mb-1 break-words">{checkin && checkout ? `${checkin} to ${checkout} (${selectedNights} nights)` : t.booking.selectDates}</p>
+                    <p className="font-medium mb-1 break-words">{checkin && checkout ? `${formatSelectedDate(checkin)} – ${formatSelectedDate(checkout)} (${t.booking.whatsappNights}: ${selectedNights})` : t.booking.selectDates}</p>
                     <p>{selectedRangeInvalid ? t.booking.invalidRange : t.booking.requestReady}</p>
                   </div>
 

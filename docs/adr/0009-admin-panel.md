@@ -19,6 +19,7 @@ Sahibkar saytın şəkil və videolarını, karusellərin sırasını və təqvi
 8. **Gizli link.** Panel yalnız `/e/{açar}` ünvanını bir dəfə açmış brauzerə görünür, qalanlarına adi 404 səhifəsi verir. Addakı `admin` sözünü dəyişmək qoruma deyil: sertifikat alınan adlar açıq siyahıdadır (Certificate Transparency). Açar şifrə və Authenticator-un əvəzi deyil, onlardan əvvəlki qatdır. Sızsa — `admin.sh new-key`.
 9. **Panel bazaya məhdud istifadəçi ilə girir** (`admin-access.sql`): platforma bloklarını silə, tarixçəni dəyişə bilmir. Bunu PostgreSQL məcbur edir, kod yox.
 10. **Ünvan bloku.** Bir IP-dən 24 saatda 3 səhv cəhd olsa, panel həmin IP-yə həmişəlik 404 qaytarır, açıq giriş də kəsilir. Sayta aid deyil. Vəziyyət `audit_log`-dan oxunur, ayrıca cədvəl yoxdur. Eyni internetdən istifadə edənlərin IP-si birdir, ona görə sahibkar özü də bloklana bilər; bloku bot (`/blocked`) və ya `admin.sh unblock` açır.
+11. **Mətnlər.** İlkin mətnlər saytın kodunda (`i18n.ts`) qalır, bazada yalnız paneldən dəyişdirilənlər saxlanılır (`site_texts`): server cavab verməsə belə, sayt boş qalmır. Hansı mətnin dəyişə bildiyi `apps/admin/src/siteTexts.ts`-dədir. Ay və gün adları, telefon və linklər dəyişmir. Mətn HTML kimi yox, adi yazı kimi göstərilir.
 
 ## Nəticələr
 

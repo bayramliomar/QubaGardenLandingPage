@@ -157,6 +157,9 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     [InlineData("GET", "content")]
     [InlineData("GET", "content/hero/previous")]
     [InlineData("PUT", "content/hero")]
+    [InlineData("GET", "texts")]
+    [InlineData("GET", "texts/hero/previous")]
+    [InlineData("PUT", "texts/hero")]
     [InlineData("POST", "media")]
     [InlineData("GET", "calendar?from=2027-01-01&to=2027-02-01")]
     [InlineData("POST", "calendar/preview")]
@@ -623,6 +626,43 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         (await PublishedAsync(TimeSpan.Zero)).ShouldBe(before);
         (await PublishedAsync(TimeSpan.FromSeconds(59))).ShouldBe(before);
         (await PublishedAsync(TimeSpan.FromSeconds(61))).ShouldBe(before);
+    }
+
+    [Fact]
+    public async Task Metn_deyisir_sayta_bir_deqiqe_sonra_cixir_ve_evvelki_hal_qalir()
+    {
+        await SignInAsync();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var reader = scope.ServiceProvider.GetRequiredService<ISiteTextReader>();
+        const string key = "az.hero.title";
+
+        async Task<HttpStatusCode> SaveAsync(int version, object values)
+        {
+            using var saved = await _client.PutAsJsonAsync(Api("texts/hero"), new { version, values });
+            return saved.StatusCode;
+        }
+
+        async Task<JsonElement> HeroAsync() =>
+            (await GetJsonAsync("texts")).EnumerateArray().Single(t => t.GetProperty("group").GetString() == "hero");
+
+        var version = (await HeroAsync()).GetProperty("version").GetInt32();
+        var title = new Dictionary<string, string> { [key] = "Yeni başlıq <b>" };
+
+        (await SaveAsync(version, title)).ShouldBe(HttpStatusCode.NoContent);
+        (await SaveAsync(version, title)).ShouldBe(HttpStatusCode.Conflict);
+        (await SaveAsync(version + 1, new Dictionary<string, string> { ["az.footer.rights"] = "x" })).ShouldBe(HttpStatusCode.BadRequest);
+        (await SaveAsync(version + 1, new Dictionary<string, string?> { [key] = null })).ShouldBe(HttpStatusCode.BadRequest);
+
+        (await HeroAsync()).GetProperty("values").GetProperty(key).GetString().ShouldBe(title[key]);
+        (await reader.GetPublishedAsync(DateTimeOffset.UtcNow, CancellationToken.None)).ShouldNotContainKey(key);
+        (await reader.GetPublishedAsync(DateTimeOffset.UtcNow.AddSeconds(61), CancellationToken.None))[key].ShouldBe(title[key]);
+
+        (await SaveAsync(version + 1, new Dictionary<string, string>())).ShouldBe(HttpStatusCode.NoContent);
+        (await reader.GetPublishedAsync(DateTimeOffset.UtcNow.AddSeconds(61), CancellationToken.None)).ShouldNotContainKey(key);
+        (await GetJsonAsync("texts/hero/previous"))[0].GetProperty("values").GetProperty(key).GetString().ShouldBe(title[key]);
+        (await GetJsonAsync("history")).EnumerateArray()
+            .Count(e => e.GetProperty("action").GetString() == "texts.updated" && e.GetProperty("details").GetString() == "Hero: 1 mətn")
+            .ShouldBe(2);
     }
 
     [Fact]

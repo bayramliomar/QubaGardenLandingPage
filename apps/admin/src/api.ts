@@ -5,6 +5,11 @@ export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | 
 export interface Media { id: string; kind: "image" | "video"; url: string }
 export interface Section { key: SectionKey; version: number; media: Media[] }
 export interface PreviousSection { replacedAt: string; media: Media[] }
+export type TextGroup = "nav" | "hero" | "booking" | "about" | "floors" | "amenities" | "whyUs" | "location" | "footer";
+/** `az.hero.title` → text; only texts that differ from the site's built-in ones. */
+export type TextValues = Record<string, string>;
+export interface Texts { group: TextGroup; version: number; values: TextValues }
+export interface PreviousTexts { replacedAt: string; values: TextValues }
 export interface Block { start: string; end: string; manual: boolean; channel: Channel | null; from: Unit; note: string | null }
 export interface UnitCalendar { unit: Unit; blocks: Block[] }
 export interface Dates { unit: Unit; start: string; end: string; confirmed?: boolean; note?: string }
@@ -117,6 +122,9 @@ export const api = {
   saveSection: (key: SectionKey, version: number, mediaIds: string[]) =>
     send<void>("PUT", `content/${key}`, { version, mediaIds }),
   upload,
+  texts: () => send<Texts[]>("GET", "texts"),
+  previousTexts: (group: TextGroup) => send<PreviousTexts[]>("GET", `texts/${group}/previous`),
+  saveTexts: (group: TextGroup, version: number, values: TextValues) => send<void>("PUT", `texts/${group}`, { version, values }),
   calendar: (from: string, to: string) => send<UnitCalendar[]>("GET", `calendar?from=${from}&to=${to}`),
   preview: (dates: Dates) => send<Impact>("POST", "calendar/preview", dates),
   close: (dates: Dates) => send<void>("POST", "calendar/close", dates),

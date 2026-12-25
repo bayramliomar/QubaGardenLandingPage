@@ -807,6 +807,129 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QubaGarden.Domain.Content.SiteTexts", b =>
+                {
+                    b.Property<int>("Group")
+                        .HasColumnType("integer")
+                        .HasColumnName("text_group");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Values")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("texts");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Group");
+
+                    b.ToTable("site_texts", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Group = 1,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 2,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 3,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 4,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 5,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 6,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 7,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 8,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 9,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        });
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Content.TextRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Group")
+                        .HasColumnType("integer")
+                        .HasColumnName("text_group");
+
+                    b.Property<DateTimeOffset>("ReplacedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("replaced_at");
+
+                    b.Property<string>("ReplacedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("replaced_by");
+
+                    b.Property<string>("Values")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("texts");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Group", "ReplacedAt")
+                        .HasDatabaseName("ix_site_text_revisions_group_at");
+
+                    b.ToTable("site_text_revisions", (string)null);
+                });
+
             modelBuilder.Entity("QubaGarden.Domain.Visits.SiteVisit", b =>
                 {
                     b.Property<Guid>("Id")

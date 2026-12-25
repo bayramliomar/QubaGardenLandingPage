@@ -66,31 +66,10 @@ public sealed class SiteSection
         return previous;
     }
 
-    /// <summary>
-    /// Saytda görünən hal: <see cref="ChangeHold.Delay"/> qədər dəyişmədən qalmış sonuncu məzmun.
-    /// Bu müddətdə geri alınan dəyişiklik saytda heç vaxt görünmür.
-    /// </summary>
+    /// <summary>Saytda görünən hal — bax <see cref="ChangeHold"/>.</summary>
     /// <param name="revisions">Bu bölmənin əvvəlki halları.</param>
-    public IReadOnlyList<Guid> PublishedMediaIds(IEnumerable<SectionRevision> revisions, DateTimeOffset now)
-    {
-        if (now - UpdatedAt >= ChangeHold.Delay)
-        {
-            return MediaIds;
-        }
-
-        var newestFirst = revisions.OrderByDescending(revision => revision.ReplacedAt).ToList();
-
-        for (var i = 0; i < newestFirst.Count; i++)
-        {
-            var isOldest = i == newestFirst.Count - 1;
-            if (isOldest || newestFirst[i].ReplacedAt - newestFirst[i + 1].ReplacedAt >= ChangeHold.Delay)
-            {
-                return newestFirst[i].MediaIds;
-            }
-        }
-
-        return MediaIds;
-    }
+    public IReadOnlyList<Guid> PublishedMediaIds(IEnumerable<SectionRevision> revisions, DateTimeOffset now) =>
+        ChangeHold.Published(MediaIds, UpdatedAt, revisions.Select(r => (r.ReplacedAt, r.MediaIds)), now);
 
     private static (int Min, int Max, bool Images, bool Videos) Rules(SectionKey key) => key switch
     {

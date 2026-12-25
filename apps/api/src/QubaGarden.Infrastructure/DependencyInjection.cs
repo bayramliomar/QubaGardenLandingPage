@@ -48,7 +48,7 @@ public static class DependencyInjection
         return services;
     }
 
-    /// <summary>Saytın şəkil və videolarını oxumaq, girişlərini saymaq — açıq API üçün.</summary>
+    /// <summary>Saytın şəkil, video və mətnlərini oxumaq, girişlərini saymaq — açıq API üçün.</summary>
     public static IServiceCollection AddSiteContent(this IServiceCollection services)
     {
         services.AddOptions<MediaOptions>()
@@ -58,6 +58,7 @@ public static class DependencyInjection
                 "Media:LocalPath və Media:PublicBaseUrl ('/' ilə bitən) təyin edilməlidir.")
             .ValidateOnStart();
         services.AddScoped<ISiteContentReader, SiteContentStore>();
+        services.AddScoped<ISiteTextReader, SiteTextStore>();
         services.AddScoped<IVisitStore, VisitStore>();
 
         return services;
@@ -68,6 +69,7 @@ public static class DependencyInjection
     {
         services.AddSiteContent();
         services.AddScoped<ISiteContentStore, SiteContentStore>();
+        services.AddScoped<ISiteTextStore, SiteTextStore>();
         services.AddSingleton<IMediaStorage, LocalMediaStorage>();
         services.AddScoped<IManualBlockWriter, ManualBlockWriter>();
         services.AddScoped<IAdminStore, AdminStore>();

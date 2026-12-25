@@ -70,6 +70,7 @@ public sealed class AdminHost
         services.AddScoped<AdminAccess>();
         services.AddScoped<AdminSetup>();
         services.AddScoped<UpdateSection>();
+        services.AddScoped<UpdateTexts>();
         services.AddScoped<UploadMedia>();
         services.AddScoped<ManualBlocks>();
         services.AddSingleton<PendingOpenings>();
@@ -133,6 +134,7 @@ public sealed class AdminHost
         var api = app.MapGroup("/api/v1").AddEndpointFilter<SameSiteFilter>();
         api.MapAccess();
         api.MapContent();
+        api.MapTexts();
         api.MapCalendar();
         api.MapHistory();
         api.MapStats();

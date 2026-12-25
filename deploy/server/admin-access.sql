@@ -3,10 +3,10 @@
 revoke all on all tables in schema public from "qubagarden-admin";
 
 grant select on calendar_blocks, channel_listings, audit_log, media_assets,
-  site_sections, site_section_revisions, admin_accounts, admin_sessions, site_visits to "qubagarden-admin";
+  site_sections, site_section_revisions, site_texts, site_text_revisions, admin_accounts, admin_sessions, site_visits to "qubagarden-admin";
 grant insert on calendar_blocks, audit_log, media_assets,
-  site_section_revisions, admin_accounts, admin_sessions to "qubagarden-admin";
-grant update on site_sections, admin_accounts, admin_sessions to "qubagarden-admin";
+  site_section_revisions, site_text_revisions, admin_accounts, admin_sessions to "qubagarden-admin";
+grant update on site_sections, site_texts, admin_accounts, admin_sessions to "qubagarden-admin";
 grant delete on calendar_blocks, admin_sessions to "qubagarden-admin";
 
 -- The bot may add one kind of row here (bot-access.sql); the panel adds any, nobody changes or deletes.

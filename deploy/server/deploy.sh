@@ -7,7 +7,7 @@ set -euo pipefail
 host=${1:?ssh host is required}; shift
 repo=$(git rev-parse --show-toplevel)
 cd "$repo"
-[[ -z $(git status --porcelain -- apps/api apps/admin deploy) ]] || { echo "commit apps/api, apps/admin and deploy first" >&2; exit 1; }
+[[ -z $(git status --porcelain -- apps/api apps/admin apps/web/src deploy) ]] || { echo "commit apps/api, apps/admin, apps/web/src and deploy first" >&2; exit 1; }
 release=$(date +%Y%m%d)-$(git rev-parse --short HEAD)
 
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT

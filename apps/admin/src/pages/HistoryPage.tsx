@@ -8,6 +8,7 @@ const ACTIONS: Record<string, string> = {
   "block.created": "Gün bağlandı",
   "block.removed": "Gün açıldı",
   "content.updated": "Saytın məzmunu dəyişdi",
+  "texts.updated": "Saytın mətni dəyişdi",
   "media.uploaded": "Fayl yükləndi",
   "admin.signed_in": "Panelə giriş",
   "block.undone": "Bağlama geri alındı",

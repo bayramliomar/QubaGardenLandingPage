@@ -1,4 +1,5 @@
 import type { SyntheticEvent } from "react";
+import { parseTexts, type TextChanges } from "./siteTexts";
 
 export interface SiteMedia { kind: "image" | "video"; url: string }
 
@@ -6,7 +7,7 @@ export interface SiteMedia { kind: "image" | "video"; url: string }
 export type SiteContent = Record<
   "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video",
   SiteMedia[]
->;
+> & { texts: TextChanges };
 
 const MEDIA_BASE_URL = "https://pub-86580cd82f124d3082f47fd3d2a40d59.r2.dev";
 const CACHE_KEY = "qgr_site_content";
@@ -27,6 +28,7 @@ export const defaultContent: SiteContent = {
   floor2Gallery: gallery("floor2", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]),
   floor1Video: [video("cover")],
   floor2Video: [video("cover")],
+  texts: {},
 };
 
 const isMedia = (item: SiteMedia) => (item?.kind === "image" || item?.kind === "video") && /^https?:\/\//.test(item.url);
@@ -34,9 +36,10 @@ const isMedia = (item: SiteMedia) => (item?.kind === "image" || item?.kind === "
 /** `null` when any section is missing or malformed: half a site is worse than the default one. */
 function parseContent(value: unknown): SiteContent | null {
   const content = value as SiteContent | null;
-  const keys = Object.keys(defaultContent) as (keyof SiteContent)[];
+  const { texts: _, ...media } = defaultContent;
+  const keys = Object.keys(media) as (keyof typeof media)[];
   return content && keys.every(key => Array.isArray(content[key]) && content[key].every(isMedia)) && content.hero.length > 0
-    ? content
+    ? { ...content, texts: parseTexts(content.texts) }
     : null;
 }
 

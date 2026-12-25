@@ -11,6 +11,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { translate } from "@/siteTexts";
+import {
+  formatDateKey, parseDateKey, startOfMonth, isSameDay, isBeforeDay, isAfterDay,
+  diffInNights, shiftMonth, buildMonthCells, isBlockedOrPast, isPastDate, rangeContainsBlockedDates, canCheckIn, canCheckOut,
+} from "@/calendarDates";
 import { DateField } from "@/DateField";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
 import { roomPhotos } from "@/roomPhotos";
@@ -57,79 +61,8 @@ function useScrolled(threshold = 60) {
   return scrolled;
 }
 
-function formatDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function parseDateKey(key: string): Date {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function addDays(date: Date, days: number): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-function startOfMonth(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-function endOfMonth(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth() + 1, 0);
-}
-
-function isSameDay(left: Date, right: Date): boolean {
-  return formatDateKey(left) === formatDateKey(right);
-}
-
-function isBeforeDay(left: Date, right: Date): boolean {
-  return formatDateKey(left) < formatDateKey(right);
-}
-
-function isAfterDay(left: Date, right: Date): boolean {
-  return formatDateKey(left) > formatDateKey(right);
-}
-
-function diffInNights(checkinKey: string, checkoutKey: string): number {
-  const start = parseDateKey(checkinKey);
-  const end = parseDateKey(checkoutKey);
-  return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000));
-}
-
 function getLocale(lang: Language): string {
   return lang === "az" ? "az-AZ" : lang === "ru" ? "ru-RU" : "en-US";
-}
-
-function shiftMonth(month: Date, delta: number): Date {
-  return new Date(month.getFullYear(), month.getMonth() + delta, 1);
-}
-
-function buildMonthCells(month: Date): Array<Date | null> {
-  const firstDay = startOfMonth(month).getDay();
-  const daysInMonth = endOfMonth(month).getDate();
-  const cells: Array<Date | null> = [];
-
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let day = 1; day <= daysInMonth; day++) {
-    cells.push(new Date(month.getFullYear(), month.getMonth(), day));
-  }
-
-  return cells;
-}
-
-function isBlockedOrPast(date: Date, blockedDates: Set<string>): boolean {
-  const today = new Date();
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return isBeforeDay(date, todayStart) || blockedDates.has(formatDateKey(date));
-}
-
-function isPastDate(date: Date): boolean {
-  const today = new Date();
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  return isBeforeDay(date, todayStart);
 }
 
 function mergeDateSets(...sets: Set<string>[]): Set<string> {
@@ -153,18 +86,6 @@ function mergeUniqueStrings(...groups: string[][]): string[] {
   }
 
   return merged;
-}
-
-function rangeContainsBlockedDates(startKey: string, endKey: string, blockedDates: Set<string>): boolean {
-  const start = parseDateKey(startKey);
-  const end = parseDateKey(endKey);
-  if (end <= start) return true;
-
-  for (let current = start; isBeforeDay(current, end); current = addDays(current, 1)) {
-    if (blockedDates.has(formatDateKey(current))) return true;
-  }
-
-  return false;
 }
 
 /* â”€â”€â”€ video embed â”€â”€â”€ */
@@ -509,6 +430,13 @@ export default function LandingPage() {
     set(key);
     if (key) setVisibleMonth(startOfMonth(parseDateKey(key)));
   };
+  const pickCheckin = (key: string) => {
+    typeDate(setCheckin)(key);
+    if (checkout && rangeContainsBlockedDates(key, checkout, currentBlockedDates)) setCheckout("");
+  };
+  const fieldCalendar = {
+    months: t.booking.months, weekdays: t.booking.weekdays, previous: t.booking.previousMonth, next: t.booking.nextMonth,
+  };
   const sendDisabled = !checkin || !checkout || selectedRangeInvalid;
   const handleCalendarDayClick = (date: Date) => {
     if (isBlockedOrPast(date, currentBlockedDates)) return;
@@ -803,8 +731,12 @@ export default function LandingPage() {
 
                   <div className="grid gap-3">
                     <div className="grid grid-cols-2 gap-3">
-                      <DateField label={t.booking.checkin} value={checkin} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder} testId="input-checkin" onChange={typeDate(setCheckin)} />
-                      <DateField label={t.booking.checkout} value={checkout} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder} testId="input-checkout" onChange={typeDate(setCheckout)} />
+                      <DateField label={t.booking.checkin} value={checkin} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder}
+                        testId="input-checkin" onChange={typeDate(setCheckin)} onPick={pickCheckin} calendar={fieldCalendar}
+                        opensAt={checkin || firstDate} canPick={day => canCheckIn(day, currentBlockedDates)} />
+                      <DateField label={t.booking.checkout} value={checkout} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder}
+                        testId="input-checkout" onChange={typeDate(setCheckout)} onPick={typeDate(setCheckout)} calendar={fieldCalendar} alignRight
+                        opensAt={checkout || checkin || firstDate} canPick={day => canCheckOut(day, checkin, currentBlockedDates)} />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-muted-foreground">{t.booking.guests}</label>

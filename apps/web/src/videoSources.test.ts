@@ -34,3 +34,9 @@ test("broken copies in the answer are dropped, the video stays", () => {
   const content = parseContent({ ...media, hero, texts: {} });
   assert.deepEqual(content?.hero, [{ kind: "video", url: original, sources: [copy(480, "webm")] }, { kind: "video", url: original }]);
 });
+
+test("an answer kept from before the copies existed still gets the small ones", () => {
+  const { texts: _, rooms: __, ...media } = defaultContent;
+  const old = { ...media, hero: media.hero.map(({ kind, url }) => ({ kind, url })), texts: {} };
+  assert.deepEqual(parseContent(old)?.hero, defaultContent.hero);
+});

@@ -57,9 +57,12 @@ const isMedia = (item: SiteMedia) => (item?.kind === "image" || item?.kind === "
 
 const isCopy = (copy: VideoCopy | null) => typeof copy?.size === "number" && /^https?:\/\//.test(copy.url);
 
+/** Copies of the videos the site was built with, for an answer this browser kept from before the copies existed. */
+const builtInCopies = (url: string) => [...defaultContent.hero, ...defaultContent.about].find(item => item.url === url)?.sources;
+
 /** The copies only save traffic, so a broken one is left out instead of refusing the whole answer. */
 function parseMedia({ kind, url, sources }: SiteMedia): SiteMedia {
-  const copies = Array.isArray(sources) ? sources.filter(isCopy) : [];
+  const copies = Array.isArray(sources) ? sources.filter(isCopy) : builtInCopies(url) ?? [];
   return copies.length > 0 ? { kind, url, sources: copies } : { kind, url };
 }
 

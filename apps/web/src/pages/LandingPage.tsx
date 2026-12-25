@@ -175,15 +175,15 @@ function VideoEmbed({ url, autoPlay = false, muted = true, controls = false, cla
 }
 
 /* â”€â”€â”€ scroll reveal â”€â”€â”€ */
-function Reveal({ children, delay = 0, className = "", y = 36 }: {
+function Reveal({ children, delay = 0, className = "", y = 14 }: {
   children: React.ReactNode; delay?: number; className?: string; y?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: false, amount: 0.12 });
+  const inView = useInView(ref, { once: true, amount: 0.12 });
   return (
     <motion.div ref={ref} className={className}
       animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y }}
-      transition={{ duration: 0.65, delay, ease: "easeOut" }}
+      transition={{ duration: 1.1, delay, ease: [0.25, 0.1, 0.25, 1] }}
       initial={{ opacity: 0, y }}>
       {children}
     </motion.div>
@@ -227,7 +227,7 @@ function VideoSlot({ url, label, poster }: { url: string; label: string; poster?
   return (
     <>
       <div data-action={url ? "video" : undefined} onClick={() => url && setOpen(true)}
-        className={`relative aspect-video rounded-2xl overflow-hidden group ${url ? 'cursor-pointer' : 'cursor-default'}`}>
+        className={`relative aspect-video md:aspect-auto md:h-full md:min-h-72 rounded-2xl overflow-hidden group ${url ? 'cursor-pointer' : 'cursor-default'}`}>
         {poster && <img src={poster} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale" />}
         <div className="absolute inset-0 bg-black/30 group-hover:bg-black/45 transition-colors" />
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
@@ -903,34 +903,26 @@ export default function LandingPage() {
             <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
           </Reveal>
           <div className="space-y-16 sm:space-y-20">
-            {/* Floor 1 */}
-            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-start">
-              <Reveal className="order-2 md:order-1 space-y-5" delay={0.1}>
-                <FloorDetails floor={t.floors.floor1} photos={roomPhotos("floor1", floor1Imgs)} />
-                {floor1Video && (
-                  <div className="pt-4 border-t border-border">
-                    <VideoSlot url={floor1Video} label={t.floors.floor1.videoLabel} poster={floor1Imgs[0]} />
-                  </div>
-                )}
-              </Reveal>
-              <Reveal className="order-1 md:order-2">
-                <FloorCarousel images={floor1Imgs} testId="carousel-floor-1" />
-              </Reveal>
-            </div>
-            {/* Floor 2 */}
-            <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-start">
-              <Reveal>
-                <FloorCarousel images={floor2Imgs} testId="carousel-floor-2" />
-              </Reveal>
-              <Reveal className="space-y-5" delay={0.1}>
-                <FloorDetails floor={t.floors.floor2} photos={roomPhotos("floor2", floor2Imgs)} />
-                {floor2Video && (
-                  <div className="pt-4 border-t border-border">
-                    <VideoSlot url={floor2Video} label={t.floors.floor2.videoLabel} poster={floor2Imgs[0]} />
-                  </div>
-                )}
-              </Reveal>
-            </div>
+            {/* The video fills the space under the photos, so both columns end on the same line. */}
+            {([["floor1", floor1Imgs, floor1Video], ["floor2", floor2Imgs, floor2Video]] as const).map(([id, images, video], index) => {
+              const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
+              const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
+              return (
+                <div key={id} className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
+                  <Reveal className={`md:row-start-1 ${mediaColumn}`}>
+                    <FloorCarousel images={images} testId={`carousel-floor-${index + 1}`} />
+                  </Reveal>
+                  <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
+                    <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images)} />
+                  </Reveal>
+                  {video && (
+                    <Reveal className={`md:row-start-2 ${mediaColumn}`} delay={0.1}>
+                      <VideoSlot url={video} label={t.floors[id].videoLabel} poster={images[0]} />
+                    </Reveal>
+                  )}
+                </div>
+              );
+            })}
             {/* Whole house */}
             <Reveal>
               <WholeHouse whole={t.floors.whole} floors={[t.floors.floor1, t.floors.floor2]} />

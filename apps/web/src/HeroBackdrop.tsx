@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { SiteMedia } from "@/media";
-import { firstFrame, isShownWhole } from "@/firstFrames";
+import { firstFrame, houseClip, isShownWhole } from "@/firstFrames";
 import { VideoFiles } from "@/VideoFiles";
 
 const FADE_MS = 700;
 /** On a wide screen an upright video stands whole in the middle, and its edges melt into the blurred picture behind it. */
 const WHOLE = "landscape:object-contain landscape:[mask-image:linear-gradient(to_right,transparent_calc(50%-28.1svh),black_calc(50%-18svh),black_calc(50%+18svh),transparent_calc(50%+28.1svh))]";
+/** The same for the house cut out of its video, three wide and two high. */
+const HOUSE = "[@media(min-aspect-ratio:3/2)]:object-contain [@media(min-aspect-ratio:3/2)]:[mask-image:linear-gradient(to_right,transparent_calc(50%-75svh),black_calc(50%-50svh),black_calc(50%+50svh),transparent_calc(50%+75svh))]";
 /** How long the old video may cover for a slow new one before its first frame is shown instead. */
 const PATIENCE_MS = 2500;
 
@@ -37,7 +39,7 @@ export function HeroBackdrop({ slides, index, play, muted, onBlocked }: {
 
   // Small files; having them at hand makes every change look immediate.
   useEffect(() => {
-    for (const { url } of slides) { const frame = firstFrame(url); if (frame) new Image().src = frame; }
+    for (const { url } of slides) { const frame = houseClip(url, window.innerWidth > window.innerHeight)?.frame ?? firstFrame(url); if (frame) new Image().src = frame; }
   }, [slides]);
 
   const reveal = (url: string) => setLayers(old => old.map(layer => layer.media.url === url && !layer.ready ? { ...layer, ready: true } : layer));
@@ -62,7 +64,10 @@ function VideoLayer({ media, play, muted, onReady, onBlocked }: {
   const video = useRef<HTMLVideoElement>(null);
   const [wanted, setWanted] = useState(play);
   const [moving, setMoving] = useState(false);
-  const frame = firstFrame(media.url), whole = isShownWhole(media.url), fit = whole ? WHOLE : "";
+  // Chosen once: turning the phone must not download another video.
+  const [clip] = useState(() => houseClip(media.url, window.innerWidth > window.innerHeight));
+  const frame = clip?.frame ?? firstFrame(media.url), whole = isShownWhole(media.url), blurred = whole || clip !== undefined;
+  const fit = whole ? WHOLE : clip ? HOUSE : "";
 
   // Nothing is downloaded before the first play; after that a pause keeps its place.
   useEffect(() => { if (play) setWanted(true); }, [play]);
@@ -80,13 +85,13 @@ function VideoLayer({ media, play, muted, onReady, onBlocked }: {
 
   return (
     <>
-      {frame && whole && <img src={frame} alt="" className="absolute inset-0 hidden h-full w-full scale-110 object-cover blur-2xl landscape:block" />}
+      {frame && blurred && <img src={clip?.sides ?? frame} alt="" className="absolute inset-0 hidden h-full w-full scale-110 object-cover blur-2xl landscape:block" />}
       {frame && <img src={frame} alt="" fetchPriority="high" className={`absolute inset-0 h-full w-full object-cover ${fit}`} />}
       {wanted && (
         <video ref={video} muted={muted} loop playsInline preload="auto" aria-hidden="true"
           onPlaying={() => { setMoving(true); onReady(); }}
           className={`absolute inset-0 h-full w-full object-cover ${fit} transition-opacity duration-300 ${moving ? "opacity-100" : "opacity-0"}`}>
-          <VideoFiles video={media} whole={whole} onFail={onReady} />
+          <VideoFiles video={clip?.video ?? media} whole={whole} onFail={onReady} />
         </video>
       )}
     </>

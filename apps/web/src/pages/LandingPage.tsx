@@ -19,6 +19,7 @@ import { DateField } from "@/DateField";
 import { HeroBackdrop } from "@/HeroBackdrop";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
 import { HouseMap } from "@/HouseMap";
+import { HouseModel } from "@/HouseModel";
 import { coverFirst, roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
@@ -281,6 +282,7 @@ export default function LandingPage() {
   const [bookingNote, setBookingNote] = useState('');
 
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+  const goToFloor = (id: "floor1" | "floor2") => { setSelectedFloor(id); scrollTo(id); };
 
   const toggleAboutSound = () => {
     const video = aboutVideoRef.current;
@@ -763,7 +765,8 @@ export default function LandingPage() {
             <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
           </Reveal>
           <Reveal className="mb-16 sm:mb-20">
-            <HouseMap floors={t.floors} onSelect={id => { setSelectedFloor(id); scrollTo(id); }} />
+            <HouseModel lang={lang} floors={t.floors} onSelect={goToFloor} still={Boolean(reducedMotion)}
+              fallback={<HouseMap floors={t.floors} onSelect={goToFloor} />} />
           </Reveal>
           <div className="space-y-16 sm:space-y-20">
             {/* The video fills the space under the photos, so both columns end on the same line. */}

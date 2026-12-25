@@ -14,15 +14,25 @@ export const ROADS: readonly { kind: Kind; width: number; line: readonly Spot[] 
   { kind: "road", width: 5, line: [[-20.4, 37.5], [-21.5, 44], [-21, 50]] },
   { kind: "road", width: 4, line: [[-42, 45], [-46, 40], [-48, 36]] },
   { kind: "dirt", width: 3.6, line: [[-19, -19], [-10, -25], [4, -27], [18, -29], [37, -31], [51, -35], [58, -42]] },
-  { kind: "dirt", width: 2.6, line: [[14, 46], [28, 40], [40, 36], [52, 28]] },
+  { kind: "dirt", width: 2.6, line: [[21.4, 47], [28, 46.6], [36, 43], [46, 34], [54, 26]] },
 ];
 
 /** The stream at the foot of the yard comes out of a pipe under the village street and runs on behind the gazebo. */
-export const STREAM: readonly Spot[] = [[23, 30], [21.5, 20], [20.5, 9], [20, -2], [20.8, -11], [25, -18], [35, -19], [46, -14], [60, -10]];
-export const GAZEBO: Spot = [14.6, -2.5];
+export const STREAM: readonly Spot[] = [[22.5, 43.6], [25, 37.5], [28, 30], [30.5, 21], [33.5, 11], [36, 0], [37, -10], [39, -17], [45, -17], [54, -13], [64, -12]];
+export const GAZEBO: Spot = [23, 25];
+/** The yard between the road's wall and the stream, from the wire at the back to the street in front. */
+export const PLOT = { left: -7.6, right: 33, back: -14, front: 36 } as const;
+/** The wall of sandstone blocks from the car gate along the road, round the corner and down the village street. */
+export const YARD_WALL: readonly Spot[] = [[-7.9, 15], [-8.6, 20], [-10.5, 25.5], [-8.5, 32], [-2, 36.5], [7, 38.6], [17, 40]];
+/** The low wall with pillars around the field across the road. */
+export const FIELD_WALL: readonly Spot[] = [[-26, 24.5], [-20.5, 17], [-19.2, 8], [-19.2, -2], [-22.5, -13], [-30, -26]];
+export const HAY: readonly Spot[] = [[13, 9], [17, 12.5], [18.5, 9.5]];
+/** The dark container at the edge of the lawn. */
+export const CONTAINER: Spot = [18, 3.5];
 /** Trees of the yard itself, by the stream and behind the house. */
 export const YARD_TREES: readonly { at: Spot; height: number }[] = [
-  { at: [24, -8], height: 2.8 }, { at: [23.6, 13], height: 2.3 }, { at: [16, -19], height: 2.6 }, { at: [10, -20], height: 3 },
+  { at: [40, -7], height: 2.8 }, { at: [41, 14], height: 2.3 }, { at: [30, -10], height: 2.4 }, { at: [17, -18], height: 2.6 }, { at: [10, -20], height: 3 },
+  { at: [26, 3], height: 2 }, { at: [24, -5], height: 2.5 }, { at: [29, -2], height: 2.2 }, { at: [21, -10.5], height: 2.3 }, { at: [28, 9], height: 1.7 },
 ];
 
 /** The white arched fence of the park: on both sides of its stone gate. */
@@ -41,8 +51,8 @@ export const WATERFALLS: readonly { degrees: number; from: number; to: number; w
 
 export const HOUSES: readonly { at: Spot; size: number; roof: Kind; wall: Kind }[] = [
   // Behind the house, along the dirt road.
-  { at: [21, -43], size: 1.5, roof: "slate", wall: "stone" }, { at: [47, -23], size: 1.2, roof: "roof", wall: "wall" },
-  { at: [55, -20], size: 1, roof: "roof", wall: "sand" }, { at: [44, -40], size: 1, roof: "roof", wall: "wall" },
+  { at: [21, -43], size: 1.5, roof: "slate", wall: "stone" }, { at: [50, -28.5], size: 1.1, roof: "roof", wall: "wall" },
+  { at: [60, -26], size: 1, roof: "roof", wall: "sand" }, { at: [44, -40], size: 1, roof: "roof", wall: "wall" },
   { at: [33, -55], size: 1.1, roof: "roof", wall: "wall" }, { at: [24, -58], size: 0.9, roof: "greenRoof", wall: "sand" },
   { at: [8, -47], size: 1, roof: "roof", wall: "sand" }, { at: [-12, -45], size: 1.2, roof: "slate", wall: "sand" },
   // The upper village beyond the road.
@@ -50,15 +60,15 @@ export const HOUSES: readonly { at: Spot; size: number; roof: Kind; wall: Kind }
   // Across the junction: the red wooden cottage and the one beside the resort's lane.
   { at: [-45, 17], size: 0.9, roof: "greenRoof", wall: "redWood" }, { at: [-50, 11], size: 0.9, roof: "greenRoof", wall: "redWood" },
   // In front of the balconies and on the boulder hill.
-  { at: [13, 53], size: 1.1, roof: "slate", wall: "redBrick" }, { at: [2, 56], size: 1, roof: "slate", wall: "wall" },
-  { at: [33, 50], size: 1, roof: "slate", wall: "wall" }, { at: [27, 47], size: 0.9, roof: "roof", wall: "wall" }, { at: [43, 45], size: 0.9, roof: "roof", wall: "sand" },
+  { at: [31.5, 37], size: 1.1, roof: "roof", wall: "redBrick" }, { at: [2, 56], size: 1, roof: "slate", wall: "wall" },
+  { at: [33, 50], size: 1, roof: "slate", wall: "wall" }, { at: [27, 53], size: 0.9, roof: "roof", wall: "wall" }, { at: [43, 45], size: 0.9, roof: "roof", wall: "sand" },
   { at: [46, 6], size: 1.2, roof: "greenRoof", wall: "redBrick" }, { at: [55, 0], size: 1, roof: "roof", wall: "wall" },
   { at: [52, 14], size: 1, roof: "slate", wall: "stone" }, { at: [58, 22], size: 1, roof: "roof", wall: "wall" },
 ];
 /** The dark wooden tower on a stone foot, on the corner of the road. */
 export const TOWER: Spot = [-36, 21];
 /** The grassy hill full of boulders to the left of the balconies' view. */
-export const HILL = { at: [36, 40] as Spot, height: 6, reach: 13 };
+export const HILL = { at: [43, 50] as Spot, height: 7, reach: 12 };
 
 /** How far a spot is from a chain of straight pieces. */
 export function distanceTo(line: readonly Spot[], [x, z]: Spot): number {
@@ -99,7 +109,7 @@ export function smoothLine(line: readonly Spot[], pieces = 6): Spot[] {
 export const PLACES = {
   yard: { at: [-7.6, 7.5], height: 2.6 },
   gazebo: { at: GAZEBO, height: 4.4 },
-  stream: { at: [20.5, 9], height: 0.7 },
+  stream: { at: [33.5, 11], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },
   waterfall: { at: [-56.6, 41], height: 13 },
@@ -107,3 +117,6 @@ export const PLACES = {
 /** The road's name goes to the first of these that is in the picture. */
 export const ROAD_SIGNS: readonly Spot[] = [[-13, 3], [-13, -3], [-15, -9], [-18, -15], [-13.5, 10], [-23, -25], [-22, 32], [-32, 37.5]];
 export type PlaceId = keyof typeof PLACES;
+
+/** The grid of the ground's heights: `side` numbers in a row, `step` metres apart, the house in the middle. */
+export const GRID = { side: 49, middle: 24, step: 4 };

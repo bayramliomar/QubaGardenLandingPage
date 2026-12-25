@@ -103,7 +103,7 @@ function partition(x0: number, z0: number, x1: number, z1: number, bottom: numbe
 }
 
 /** The yard's wall along the road, as z: the gate for people stands before the balcony, the wide one for cars after it. */
-export const YARD = { wall: -7.6, right: 9, back: -11, front: 11.6, gate: [6.9, 8.1], carGate: [8.7, 11.4] } as const;
+export const YARD = { wall: -7.6, right: 10, back: -13, front: 14.6, gate: [6.9, 8.1], carGate: [8.7, 12.4] } as const;
 
 /** A white wall with iron bars on it, and two dark gates to the road. */
 function yardWall() {
@@ -112,15 +112,15 @@ function yardWall() {
     box(wall - 0.2, -0.1, z - 0.2, wall + 0.2, 1.65, z + 0.2, PLASTER);
     box(wall - 0.25, 1.65, z - 0.25, wall + 0.25, 1.72, z + 0.25, IRON);
   };
-  const bars = (from: number, to: number, bottom: number, top: number) => {
+  const bars = (from: number, to: number, bottom: number, top: number, arch = 0) => {
     for (const y of [bottom + 0.08, top - 0.12]) beam([wall, y, from], [wall, y, to], IRON, 0.05);
     const count = Math.round((to - from) / 0.28);
     for (let i = 1; i < count; i++) {
       const z = from + (to - from) * i / count;
-      beam([wall, bottom, z], [wall, top, z], IRON, 0.035);
+      beam([wall, bottom, z], [wall, top + arch * Math.sin(Math.PI * i / count), z], IRON, 0.035);
     }
   };
-  const spans = 7, step = (gate[0] - 0.2 - back) / spans;
+  const spans = 8, step = (gate[0] - 0.2 - back) / spans;
   for (let i = 0; i < spans; i++) {
     const from = back + step * i;
     pillar(from);
@@ -130,25 +130,27 @@ function yardWall() {
   for (const z of [gate[0] - 0.2, (gate[1] + carGate[0]) / 2, carGate[1] + 0.2]) pillar(z);
   for (const [from, to] of [gate, carGate]) {
     box(wall - 0.04, 0.05, from, wall + 0.04, 0.75, to, IRON);
-    bars(from, to, 0.75, 1.6);
+    bars(from, to, 0.75, 1.6, to - from > 2 ? 0.55 : 0);
   }
-  // The low wall at the front of the yard.
-  box(wall + 0.2, -0.1, front - 0.15, YARD.right, 0.45, front, STONE);
+  // One more panel closes the wall after the car gate.
+  box(wall - 0.1, -0.1, carGate[1] + 0.4, wall + 0.1, 0.75, front, PLASTER);
+  bars(carGate[1] + 0.4, front, 0.75, 1.45);
+  pillar(front + 0.2);
 }
 
 /** The gravel by the car gate, the steps from it to the balcony, the grill and the shed behind the house. */
 function yardThings() {
   const { wall, gate, front } = YARD, edge = gate[1] + 0.35;
-  box(wall + 0.2, -0.02, edge, 4.2, 0.04, front - 0.15, GRAVEL);
-  box(-3.4, -0.02, edge - 0.25, 4.2, 0.3, edge, STONE);
+  box(wall + 0.2, -0.02, edge, 7.5, 0.04, front, GRAVEL);
+  box(-3.4, -0.02, edge - 0.25, 5.2, 0.3, edge, STONE);
   for (let i = 0; i < 4; i++) box(-3.1 - i * 0.75, -0.02, 5.95 + i * 0.62, -2.1 - i * 0.75, 0.04, 6.4 + i * 0.62, STONE);
   const [x, z] = [1.6, 7.6];
   box(x, 0.75, z, x + 1.5, 0.95, z + 0.42, RUST);
   box(x + 0.06, 0.95, z + 0.06, x + 1.44, 0.97, z + 0.36, COAL);
   for (const u of [0.05, 1.45]) for (const v of [0.05, 0.37]) beam([x + u, 0, z + v], [x + u, 0.75, z + v], RUST, 0.06);
   for (let i = 0; i < 5; i++) beam([x + 0.25 + i * 0.25, 1, z - 0.1], [x + 0.25 + i * 0.25, 1, z + 0.5], COAL, 0.025);
-  box(6.3, -0.1, -10, 8.4, 1.9, -8.4, SHED);
-  box(6.15, 1.9, -10.15, 8.55, 2.05, -8.25, SHED_ROOF);
+  box(6.3, -0.1, -11.5, 8.4, 1.9, -9.9, SHED);
+  box(6.15, 1.9, -11.65, 8.55, 2.05, -9.75, SHED_ROOF);
 }
 
 function ground() {

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { distanceTo, GAZEBO, HOUSES, isTaken, MONUMENT, PLACES, RESORT, ROAD_SIGNS, ROADS, STREAM } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
-import { buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
+import { above, buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
+import { viewOf } from "./housePainter.ts";
 import { buildScene, HOUSE_FLOATS, SECTORS } from "./houseScene.ts";
 import { KIND_COUNT, palette, seasonOf, SEASONS } from "./seasons.ts";
 
@@ -51,8 +52,8 @@ test("the park, the resort and the waterfall lie where the map shows them: beyon
 });
 
 test("the stream runs behind the gazebo, away from the house, and crosses no road", () => {
-  assert.ok(GAZEBO[0] > YARD.right + 2 && distanceTo(STREAM, GAZEBO) > 3.5 && distanceTo(STREAM, GAZEBO) < 8);
-  assert.ok(distanceTo(STREAM, [0, 0]) > 18);
+  assert.ok(distanceTo(STREAM, GAZEBO) > 3.5 && distanceTo(STREAM, GAZEBO) < 8);
+  assert.ok(distanceTo(STREAM, [0, 0]) > 30 && Math.hypot(...GAZEBO) > 25);
   for (const { line, width } of ROADS) assert.ok(STREAM.every(spot => distanceTo(line, spot) > width / 2 + 1));
 });
 
@@ -62,4 +63,14 @@ test("the prepared scene holds every triangle once and only finite numbers", () 
   assert.equal(ranges.reduce((sum, range) => sum + range.count, 0), land.length / LANDSCAPE_FLOATS);
   assert.equal(solid.length % (3 * HOUSE_FLOATS), 0);
   for (const list of [solid, yard, land, ...clear.map(face => face.data), ...Object.values(places), ...road]) assert.ok(list.every(Number.isFinite));
+});
+
+test("the viewer stays above the ground, wherever one walks, turns and zooms", () => {
+  const { heights } = buildScene();
+  for (const [width, height] of [[327, 392], [896, 597]]) for (const x of [-14, 0, 17, 38]) for (const z of [-17, 0, 18, 36])
+    for (const zoom of [0.3, 0.8, 2]) for (let yaw = 0; yaw < 6.2; yaw += 0.3) {
+      const [eyeX, eyeY, eyeZ] = viewOf({ x, z, yaw, zoom, pitch: 0.14 }, width, height, heights).stand;
+      const ground = above([eyeX, eyeZ], 0)[1];
+      assert.ok(eyeY > ground, `${[width, x, z, zoom, yaw]}: ${eyeY} is under ${ground}`);
+    }
 });

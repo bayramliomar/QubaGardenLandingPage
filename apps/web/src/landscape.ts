@@ -1,7 +1,10 @@
 /** The valley around the house as the photos show it: meadow, woods, grey cliffs above them, a few roofs. */
 import type { Point } from "./houseSolids.ts";
 import { kindIndex, type Kind } from "./seasons.ts";
-import { GAZEBO, HILL, HOUSES, isTaken, MONUMENT, PARK_FENCES, PARK_GATE, RESORT, ROADS, smoothLine, STREAM, TOWER, WATERFALLS, YARD_TREES, type Spot } from "./neighbourhood.ts";
+import {
+  CONTAINER, distanceTo, FIELD_WALL, GAZEBO, GRID, HAY, HILL, HOUSES, isTaken, MONUMENT, PARK_FENCES, PARK_GATE, PLOT, RESORT, ROADS, smoothLine, STREAM, TOWER, WATERFALLS,
+  YARD_TREES, YARD_WALL, type Spot,
+} from "./neighbourhood.ts";
 
 /**
  * The skyline by direction from the house, in degrees: 0 is what the balconies look at, 180 what stands behind the outside stairs.
@@ -60,14 +63,14 @@ function ground(angle: number, radius: number) {
   const meadow = 5 * smooth(20, 52, radius) + 0.7 * smooth(18, 34, radius) * Math.sin(radius * 0.24 + 3 * ripple(angle, 5, 1))
     + HILL.height * Math.exp(-(((x - HILL.at[0]) ** 2 + (z - HILL.at[1]) ** 2) / HILL.reach ** 2))
     // The yard goes down to the stream.
-    - 1.7 * smooth(9.5, 19, x) * (1 - smooth(26, 40, x)) * (1 - smooth(22, 38, Math.abs(z)));
+    - 5 * smooth(10, 36, x) * (1 - smooth(40, 58, x)) * (1 - smooth(24, 42, Math.abs(z)));
   const slope = (top * 0.5 - 5) * smooth(42, foot, radius);
   // A cliff climbs within a few metres, a grassy mountain over a long way.
   const wall = top * 0.5 * smooth(foot, foot + 5 + 34 * (1 - rock), radius);
   return { y: meadow + slope + wall - 0.12, foot, rock, woods, climb: wall / (top * 0.5) };
 }
 
-const PARTS = 200, RINGS = [0, 9, 13, 15.5, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 42, 46, 50, 54, 58, 62, 68, 72, 75, 77, 79, 81, 84, 89, 97, 107, EDGE];
+const PARTS = 200, RINGS = [0, 9, 13, 15.5, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 54, 58, 62, 68, 72, 75, 77, 79, 81, 84, 89, 97, 107, EDGE];
 
 /** The height of every corner of the drawn ground, ring by ring. */
 let heights: Float32Array | undefined;
@@ -83,6 +86,10 @@ function surface(x: number, z: number): number {
   const [near, far] = [RINGS[ring - 1], RINGS[ring]], t = part - side, u = (radius - near) / (far - near);
   return (heightAt(side, ring - 1) * (1 - t) + heightAt(side + 1, ring - 1) * t) * (1 - u) + (heightAt(side, ring) * (1 - t) + heightAt(side + 1, ring) * t) * u;
 }
+
+/** The ground's height every four metres, row by row, so that the viewer can be kept above it. */
+export const heightGrid = (): Float32Array =>
+  Float32Array.from({ length: GRID.side ** 2 }, (_, i) => surface((i % GRID.side - GRID.middle) * GRID.step, (Math.floor(i / GRID.side) - GRID.middle) * GRID.step));
 
 /** A point above the drawn ground, for a name on the picture. */
 export const above = ([x, z]: Spot, height: number): Point => [x, surface(x, z) + height, z];
@@ -286,6 +293,37 @@ export function buildLandscape(): Float32Array {
     for (const u of [-1, 1]) block([x + u, y - 0.5, z], [0.1, 0.3], 1.2, "wood");
     for (const v of [-0.85, 0.85]) block([x, y - 0.4, z + v], [1.2, 0.17], 0.85, "darkWood");
     crown([x + 0.2, y + 0.77, z], 0.13, 0.42, "sand", 6);
+  }
+  /** A stone wall along a line, with or without pillars standing out of it. */
+  const stoneWall = (line: readonly Spot[], height: number, pillars: number) => {
+    const points = smoothLine(line, 4);
+    for (let i = 1; i < points.length; i++) {
+      const [[ax, az], [bx, bz]] = [points[i - 1], points[i]], turn = Math.atan2(ax - bx, az - bz) + Math.PI / 2;
+      const low = Math.min(surface(ax, az), surface(bx, bz));
+      block([(ax + bx) / 2, low - 0.4, (az + bz) / 2], [Math.hypot(bx - ax, bz - az) / 2 + 0.05, 0.14], height + 0.4, "sand", turn);
+      if (pillars) block([bx, surface(bx, bz) - 0.2, bz], [0.22, 0.22], pillars + 0.2, "sand", turn);
+    }
+  };
+  stoneWall(YARD_WALL, 1.5, 0);
+  stoneWall(FIELD_WALL, 0.7, 1.5);
+  // Posts and wire at the back of the yard.
+  for (let x = PLOT.left + 3; x < PLOT.right; x += 3) {
+    const y = surface(x, PLOT.back), next = surface(x + 3, PLOT.back);
+    block([x, y - 0.2, PLOT.back], [0.05, 0.05], 1.4, "darkWood");
+    if (x + 3 < PLOT.right) for (const level of [0.45, 0.95]) {
+      const wire = (at: number, up: number): Point => [at, up + level, PLOT.back];
+      quad(wire(x, y), wire(x + 3, next), wire(x + 3, next + 0.04), wire(x, y + 0.04), "darkWood", 1, [x, y, 0]);
+    }
+  }
+  for (const [x, z] of HAY) crown([x, surface(x, z) - 0.15, z], 0.9, 1.15, "dirt", 7, 0.7);
+  block([CONTAINER[0], surface(...CONTAINER) - 0.6, CONTAINER[1]], [1.3, 0.7], 2.1, "darkWood", 0.15);
+  block([CONTAINER[0], surface(...CONTAINER) + 1.5, CONTAINER[1]], [1.38, 0.78], 0.1, "slate", 0.15);
+  const behindStream = ([x, z]: Spot) => x > 24 && Math.hypot(x, z) > 40;
+  // Wild grass and flowers between the lawn and the stream.
+  for (let i = 0; i < 230; i++) {
+    const x = -6 + 38 * random(), z = PLOT.back + 1 + (PLOT.front - PLOT.back - 2) * random(), size = 0.1 + 0.15 * random();
+    if ((x < 11 && z < 16) || distanceTo(YARD_WALL, [x, z]) < 0.8 || isTaken([x, z], 0.4) || behindStream([x, z]) || Math.hypot(x - GAZEBO[0], z - GAZEBO[1]) < 3.4) continue;
+    crown([x, surface(x, z) - 0.04, z], size, size * 1.9, random() < 0.08 ? "white" : random() < 0.12 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 3);
   }
   for (const { at: [x, z], height } of YARD_TREES) tree([x, surface(x, z), z], height, "leaf");
 

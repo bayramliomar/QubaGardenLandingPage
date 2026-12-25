@@ -1,9 +1,9 @@
 /** Everything the painter needs, as ready lists of numbers. It takes a moment to put together, so `houseWorker.ts` does it away from the page. */
 import { LAWN } from "./houseShape.ts";
 import { cross, faces, unit, type Face, type Point } from "./houseSolids.ts";
-import { above, buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
+import { above, buildLandscape, heightGrid, LANDSCAPE_FLOATS } from "./landscape.ts";
 import { PLACES, ROAD_SIGNS, type PlaceId } from "./neighbourhood.ts";
-import { kindIndex, type Kind } from "./seasons.ts";
+import { kindIndex } from "./seasons.ts";
 
 /** Ten numbers a corner of the house: place, normal, colour and how solid it is. */
 export const HOUSE_FLOATS = 10;
@@ -19,18 +19,18 @@ const isGround = ({ color }: Face) => color === LAWN;
 
 export const SECTORS = 24;
 
-const FLAT: readonly Kind[] = ["meadow", "road", "dirt", "stream"];
-const FLAT_KINDS = new Set(FLAT.map(kindIndex));
+/** The open ground reaches farther towards the viewer than anything that stands on it. */
+const FLAT = new Set([kindIndex("meadow"), kindIndex("road"), kindIndex("dirt"), kindIndex("stream"), kindIndex("sand"), kindIndex("woods"), kindIndex("rock"), kindIndex("heights")]);
 
 /** Puts the triangles of one direction side by side, so that what is behind the viewer need not be drawn. */
 function bySector(data: Float32Array) {
   const size = LANDSCAPE_FLOATS * 3;
-  // The last group is the ground around the house, which is always in sight.
+  // The last group is the yard and the ground around it, which are always in sight.
   const groups = Array.from({ length: SECTORS + 1 }, (): number[] => []);
   for (let i = 0; i < data.length; i += size) {
     const middle = (axis: number) => (data[i + axis] + data[i + LANDSCAPE_FLOATS + axis] + data[i + 2 * LANDSCAPE_FLOATS + axis]) / 3;
     const x = middle(0), z = middle(2), turn = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1;
-    groups[Math.hypot(x, z) < 42 && (FLAT_KINDS.has(data[i + 6]) || Math.hypot(x, z) < 27) ? SECTORS : Math.floor(turn * SECTORS) % SECTORS].push(i);
+    groups[Math.hypot(x, z) < (FLAT.has(data[i + 6]) ? 100 : 42) ? SECTORS : Math.floor(turn * SECTORS) % SECTORS].push(i);
   }
   const sorted = new Float32Array(data.length);
   let offset = 0;
@@ -51,6 +51,8 @@ export interface Scene {
   ranges: { first: number; count: number }[];
   places: Record<PlaceId, Point>;
   road: Point[];
+  /** The ground's heights on `GRID`. */
+  heights: Float32Array;
 }
 
 export function buildScene(): Scene {
@@ -70,5 +72,6 @@ export function buildScene(): Scene {
     ranges,
     places: Object.fromEntries(Object.entries(PLACES).map(([id, { at, height }]) => [id, above(at, height)])) as Record<PlaceId, Point>,
     road: ROAD_SIGNS.map(at => above(at, 0.5)),
+    heights: heightGrid(),
   };
 }

@@ -48,7 +48,7 @@ const MODEL_NAMES: [name: keyof typeof translations.az.floors.model, label: Text
   ["gazebo", "besedka"], ["table", "açıq oturacaq"], ["stream", "arx"], ["road", "yol"], ["yard", "həyətin girişi"],
   ["park", "park"], ["resort", "məstdərgah"], ["waterfall", "şəlalə"],
   ["winter", "qış"], ["spring", "yaz"], ["summer", "yay"], ["autumn", "payız"],
-  ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toGate", "girişə aparan düymə"],
+  ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toRooms", "otaqlara aparan düymə"],
   ["rotate", "fırladan düymə"], ["walk", "gəzdirən düymə"], ["mouseHint", "kompüterdə göstəriş"], ["touchHint", "telefonda göstəriş"],
   ["note", "modelin altındakı qeyd"],
 ];

@@ -68,8 +68,8 @@ export const translations = {
       model: {
         entrance: 'Giriş', spare: 'Əlavə qapı', kitchen: 'Mətbəx',
         gazebo: 'Besedka', table: 'Açıq oturacaq', stream: 'Arx', road: 'Xınalıq yolu', yard: 'Həyətin girişi',
-        park: 'Heydər Əliyev parkı', resort: 'Məstdərgah', waterfall: 'Afurca şəlaləsi',
-        toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toGate: 'Giriş',
+        park: 'Heydər Əliyev parkı', resort: 'Məstdərgah', waterfall: 'Afurca şəlaləsi · 28 km',
+        toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toRooms: 'Otaqlar',
         winter: 'Qış', spring: 'Yaz', summer: 'Yay', autumn: 'Payız', rotate: 'Fırlat', walk: 'Gəz',
         mouseHint: 'Sürüşdürüb gəzin · sağ düymə ilə fırladın', touchHint: '1 barmaq fırladır · 2 barmaq gəzdirir',
         note: '3D model evi və ətrafını ümumi şəkildə tanıtmaq üçündür. Ölçülər, məsafələr, rənglər, mebel və ətrafdakı obyektlər həqiqətdən fərqlənə bilər. Evin həqiqi görünüşü üçün foto və videolara baxın. Rezervasiyadan əvvəl sizin üçün vacib olan məqamları bizdən dəqiqləşdirin.',
@@ -226,8 +226,8 @@ export const translations = {
       model: {
         entrance: 'Entrance', spare: 'Side door', kitchen: 'Kitchen',
         gazebo: 'Gazebo', table: 'Open-air seating', stream: 'Stream', road: 'Khinalig road', yard: 'Yard gate',
-        park: 'Heydar Aliyev Park', resort: 'Mastdargah', waterfall: 'Afurja waterfall',
-        toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toGate: 'Gate',
+        park: 'Heydar Aliyev Park', resort: 'Mastdargah', waterfall: 'Afurja waterfall · 28 km',
+        toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toRooms: 'Rooms',
         winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', rotate: 'Turn', walk: 'Walk',
         mouseHint: 'Drag to move · right button turns', touchHint: '1 finger turns · 2 fingers move',
         note: 'The 3D model gives a general idea of the house and its surroundings. Sizes, distances, colours, furniture and nearby objects may differ from reality. For the real look of the house, see the photos and videos. Before booking, please check with us anything that is important to you.',
@@ -384,8 +384,8 @@ export const translations = {
       model: {
         entrance: 'Вход', spare: 'Запасная дверь', kitchen: 'Кухня',
         gazebo: 'Беседка', table: 'Стол на воздухе', stream: 'Ручей', road: 'Хыналыгская дорога', yard: 'Вход во двор',
-        park: 'Парк Гейдара Алиева', resort: 'Мастдаргях', waterfall: 'Водопад Афурджа',
-        toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toGate: 'Вход',
+        park: 'Парк Гейдара Алиева', resort: 'Мастдаргях', waterfall: 'Водопад Афурджа · 28 км',
+        toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toRooms: 'Комнаты',
         winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень', rotate: 'Вращать', walk: 'Гулять',
         mouseHint: 'Тяните, чтобы двигаться · правая кнопка вращает', touchHint: '1 палец вращает · 2 пальца двигают',
         note: '3D-модель даёт общее представление о доме и его окрестностях. Размеры, расстояния, цвета, мебель и объекты вокруг могут отличаться от реальных. Реальный вид дома смотрите на фото и видео. Перед бронированием уточните у нас всё, что для вас важно.',

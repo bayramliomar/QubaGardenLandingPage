@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bath, BedDouble, CookingPot, Flower2, Hand, Hotel, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, Bath, BedDouble, CookingPot, Flower2, Hand, Hotel, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
 import { clearPitch, createPainter, farthestZoom, groundUnder, heightAt, project, viewOf, type Gaze } from "@/housePainter";
@@ -13,7 +13,7 @@ import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
 
 interface Point2 { x: number; y: number }
 type FloorId = "floor1" | "floor2";
-type StopId = "house" | "yard" | "gazebo" | "gate";
+type StopId = "house" | "yard" | "gazebo" | "door1" | "door2";
 
 /** What only a screen reader or a resting mouse tells; the words on the picture are in `i18n.ts`, where the panel can change them. */
 const TEXT: Record<Language, { model: string; closer: string; farther: string; full: string; small: string }> = {
@@ -32,12 +32,17 @@ const STOPS: Record<StopId, Gaze> = {
   house: { x: -1, z: 1, yaw: -0.5, pitch: 0.19, zoom: 0.76 },
   yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.31, zoom: 0.48 },
   gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.2, zoom: 0.8 },
-  gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.2, zoom: 1.1 },
+  door1: { x: -2, z: 3.5, yaw: -0.6, pitch: 0.18, zoom: 1.3 },
+  door2: { x: 0, z: -4, yaw: 2.6, pitch: 0.22, zoom: 1.15 },
 };
 /** A wide picture has room for the whole yard: the house, the wall, the gazebo and the stream. */
 const WIDE_YARD: Gaze = { x: 15, z: 14, yaw: 0.3, pitch: 0.42, zoom: 0.36 };
-const STOP_IDS = Object.keys(STOPS) as StopId[];
-const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo", gate: "toGate" } as const;
+const BUTTON_IDS = ["house", "yard", "gazebo"] as const;
+const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo" } as const;
+/** A floor's card leads to its entrance first, and from there to its rooms on the page. */
+const ENTRANCE = { floor1: "door1", floor2: "door2" } as const satisfies Record<FloorId, StopId>;
+/** The floors' colours, dark enough for small letters on white. */
+const FLOOR_INK: Record<FloorId, string> = { floor1: "#5b35a8", floor2: "#8a5a06" };
 /** How far from the house one can walk. */
 const REACH = { left: -16, right: 34, back: -18, front: 32 };
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
@@ -112,6 +117,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const [start, setStart] = useState(0);
   const past3d = useRef<{ failures: number; startedAt: number; dots: number; scene?: Scene }>({ failures: 0, startedAt: 0, dots: PHONE_DOTS });
   const [touched, setTouched] = useState(false);
+  /** The floor whose entrance the guest was led to and still looks at. */
+  const [door, setDoor] = useState<FloorId>();
   const [zoom, setZoom] = useState(STOPS.house.zoom);
   /** On a touch screen one finger always turns and two walk, so there is nothing to choose. */
   const [walking, setWalking] = useState(!TOUCH);
@@ -433,6 +440,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   zoomRef.current = zoomTo;
 
   const goTo = (id: StopId) => {
+    setDoor(id === "door1" ? "floor1" : id === "door2" ? "floor2" : undefined);
     setHeld(true);
     const state = angle.current;
     // The shorter way round.
@@ -457,6 +465,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held || full ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
           onPointerDown={event => {
+            setDoor(undefined);
             event.currentTarget.setPointerCapture(event.pointerId);
             fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
             Object.assign(angle.current, { dragging: true, speed: 0, fling: [0, 0] });
@@ -536,13 +545,20 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       </div>
       {/* The upper floor's name stands above the lower one's, clear of the house. */}
       <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-4 sm:inset-x-auto sm:bottom-auto sm:left-7 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-6">
-        {(["floor2", "floor1"] as const).map(id => (
-          <button key={id} type="button" data-action="floor" onClick={() => full ? closeFull(() => onSelect(id)) : onSelect(id)} data-testid={`house-model-${id}`}
-            className={"rounded-r-lg border-l-2 bg-white/80 py-1 pl-3 pr-3 text-left transition hover:bg-white/90"} style={{ borderColor: FLOOR_COLOR[id] }}>
-            <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>
-            <span className="block text-xs text-foreground/70">{floors[id].guests}</span>
-          </button>
-        ))}
+        {(["floor2", "floor1"] as const).map(id => {
+          const there = door === id, Arrow = there ? ArrowDown : ArrowRight;
+          return (
+            <button key={id} type="button" data-action="floor" data-testid={`house-model-${id}`}
+              onClick={() => !there ? goTo(ENTRANCE[id]) : full ? closeFull(() => onSelect(id)) : onSelect(id)}
+              className="cursor-pointer rounded-lg border-l-[6px] bg-white/90 py-1.5 pl-2.5 pr-2.5 text-left shadow-md transition hover:bg-white hover:shadow-lg active:scale-[0.98] sm:min-w-40 sm:pl-3" style={{ borderColor: FLOOR_COLOR[id] }}>
+              <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>
+              <span className="flex items-center justify-between gap-2 text-xs text-foreground/70">
+                {floors[id].guests}
+                <span className="flex items-center gap-0.5 font-medium" style={{ color: FLOOR_INK[id] }}>{there ? names.toRooms : names.entrance}<Arrow aria-hidden className="h-3.5 w-3.5" /></span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <div className="absolute left-3 top-3 flex gap-0.5 rounded-full bg-white/80 p-1">
         {SEASONS.map(id => {
@@ -578,7 +594,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       </div>}
       </div>
       <div className="absolute bottom-20 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-full bg-white/80 p-1 sm:bottom-4">
-        {STOP_IDS.map(id => (
+        {BUTTON_IDS.map(id => (
           <button key={id} type="button" onClick={() => goTo(id)} data-testid={`house-stop-${id}`}
             className="h-7 whitespace-nowrap rounded-full px-2.5 text-xs text-foreground/80 transition-colors hover:bg-white sm:h-8 sm:px-3.5">
             {names[STOP_NAME[id]]}

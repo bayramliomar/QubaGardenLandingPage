@@ -265,7 +265,7 @@ export const MESSAGES = {
   "evə aparan düymə": m("button to the house", "кнопка к дому"),
   "həyətə aparan düymə": m("button to the yard", "кнопка во двор"),
   "besedkaya aparan düymə": m("button to the gazebo", "кнопка к беседке"),
-  "girişə aparan düymə": m("button to the gate", "кнопка ко входу"),
+  "otaqlara aparan düymə": m("button to the rooms", "кнопка к комнатам"),
   "qış": m("winter", "зима"),
   "yaz": m("spring", "весна"),
   "yay": m("summer", "лето"),

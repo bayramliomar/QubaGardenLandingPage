@@ -529,36 +529,23 @@ export default function LandingPage() {
         <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-black/30 backdrop-blur-sm text-white px-4 py-2 rounded-full mb-5 hover:bg-black/40 transition-colors">
+              className="inline-flex items-center gap-2 bg-black/30 backdrop-blur-sm text-white px-4 py-2 rounded-full mb-8 hover:bg-black/40 transition-colors">
               <MapPin className="w-4 h-4 text-secondary" />
               <span className="text-sm font-medium tracking-wider">{t.hero.location}</span>
             </a>
             <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif text-white mb-5 sm:mb-6 leading-tight drop-shadow-lg">{t.hero.title}</h1>
-            <p className="text-base sm:text-lg md:text-xl text-white/90 font-light mb-6 max-w-2xl mx-auto leading-relaxed">{t.hero.subtitle}</p>
-            <div className="mx-auto mb-3 grid max-w-sm gap-3 sm:mb-4 sm:max-w-2xl sm:grid-cols-2 sm:gap-4">
-              {([["floor1", floor1Imgs], ["floor2", floor2Imgs]] as const).map(([id, images]) => (
-                <button key={id} type="button" data-testid={`hero-${id}`} onClick={() => { setSelectedFloor(id); scrollTo(id); }}
-                  className="group flex items-center gap-3 rounded-2xl bg-white/90 p-2 text-left text-foreground shadow-lg transition-colors hover:bg-white">
-                  <img src={roomPhotos(id, images)[0][0] ?? images[0]} alt="" decoding="async" onError={tryAlternateImageFormat} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-medium">{t.floors[id].title}</span>
-                    <span className="block text-sm text-muted-foreground">{[t.floors[id].guests, t.floors[id].summary[0]].join(" · ")}</span>
-                  </span>
-                  <ChevronRight className="mr-1 h-5 w-5 shrink-0 text-primary/60 transition-transform group-hover:translate-x-0.5" aria-hidden />
-                </button>
-              ))}
-            </div>
-            <div className="mx-auto grid max-w-sm gap-3 sm:max-w-2xl sm:grid-cols-2 sm:gap-4">
-              <Button size="lg" onClick={() => scrollTo('booking')} className="text-base h-13 w-full px-4" data-testid="button-hero-book">
+            <p className="text-base sm:text-lg md:text-xl text-white/90 font-light mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">{t.hero.subtitle}</p>
+            <div className="mx-auto grid max-w-sm gap-3 sm:max-w-xl sm:grid-cols-2 sm:gap-4">
+              <Button size="lg" onClick={() => scrollTo('booking')} className="text-base w-full px-4 py-5" data-testid="button-hero-book">
                 {t.hero.book}
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base h-13 w-full px-4 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="button-hero-whatsapp">{t.hero.whatsapp}</a>
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base h-13 w-full px-4 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-airbnb">{t.hero.airbnb}</a>
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base h-13 w-full px-4 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-instagram">
                   <Instagram className="w-5 h-5" />{INSTAGRAM_HANDLE}
                 </a>
@@ -780,7 +767,7 @@ export default function LandingPage() {
               const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
               const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
               return (
-                <div key={id} id={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
+                <div key={id} className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
                   <Reveal className={`md:row-start-1 ${mediaColumn}`}>
                     <FloorCarousel images={images} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>

@@ -684,7 +684,7 @@ export default function LandingPage() {
 
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-center sm:text-left">
-                      <h3 className="font-serif text-xl min-[390px]:text-2xl sm:text-3xl text-foreground capitalize">{monthLabel}</h3>
+                      <h3 className="text-lg min-[390px]:text-xl sm:text-2xl text-foreground capitalize">{monthLabel}</h3>
                       <p className="mx-auto max-w-[250px] lg:max-w-none text-[11px] min-[390px]:text-xs sm:text-sm text-muted-foreground leading-relaxed">{t.booking.selectDates}</p>
                     </div>
                     <div className="flex items-center justify-center gap-2">
@@ -787,7 +787,7 @@ export default function LandingPage() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-muted-foreground">{t.booking.selectedFloor}</p>
-                      <h3 className="text-2xl sm:text-3xl text-foreground">
+                      <h3 className="text-xl sm:text-2xl text-foreground">
                         {selectedFloor === "floor1" ? t.booking.floor1 : selectedFloor === "floor2" ? t.booking.floor2 : t.booking.wholeHouse}
                       </h3>
                     </div>
@@ -908,7 +908,7 @@ export default function LandingPage() {
               <Reveal key={room.name} delay={i * 0.08}>
                 <Card className="h-full bg-white/78 backdrop-blur-md border-white/45 shadow-lg transition-shadow duration-300 hover:shadow-xl sm:bg-white/92 sm:backdrop-blur-sm">
                   <CardContent className="p-5 sm:p-6">
-                    <h3 className="font-serif text-xl text-foreground mb-4 pb-3 border-b border-border">{room.name}</h3>
+                    <h3 className="text-lg text-foreground mb-4 pb-3 border-b border-border">{room.name}</h3>
                     {'items' in room ? (
                       <ul className="space-y-2">
                         {(room.items as readonly string[]).map(item => (
@@ -963,7 +963,7 @@ export default function LandingPage() {
                 <Card className="text-center p-6 border-border/60 hover:shadow-lg transition-shadow duration-300 h-full">
                   <CardContent className="p-0 space-y-3">
                     <div className="text-4xl">{card.icon}</div>
-                    <h3 className="font-serif text-lg text-foreground">{card.title}</h3>
+                    <h3 className="text-lg text-foreground">{card.title}</h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">{card.text}</p>
                   </CardContent>
                 </Card>
@@ -1003,7 +1003,7 @@ export default function LandingPage() {
             <Reveal delay={0.1}>
               <div className="space-y-6">
                 <div>
-                  <h3 className="font-serif text-xl text-foreground mb-4 flex items-center gap-2">
+                  <h3 className="text-lg text-foreground mb-4 flex items-center gap-2">
                     <Car className="w-5 h-5 text-secondary" />{t.location.directions}
                   </h3>
                   <ul className="space-y-3">
@@ -1017,7 +1017,7 @@ export default function LandingPage() {
                   <p className="mt-4 text-xs text-muted-foreground italic">{t.location.note}</p>
                 </div>
                 <div className="border-t border-border pt-5">
-                  <h4 className="font-serif text-lg text-foreground mb-3">{t.location.nearby}</h4>
+                  <h4 className="text-lg text-foreground mb-3">{t.location.nearby}</h4>
                   <div className="flex flex-wrap gap-2">
                     {t.location.nearbyList.map(item => (
                       <span key={item} className="bg-muted text-muted-foreground text-xs px-3 py-1.5 rounded-full">{item}</span>

@@ -59,13 +59,13 @@ export function FloorDetails({ floor, photos }: { floor: Floor; photos: readonly
   return (
     <>
       <div>
-        <h3 className="lining-nums text-2xl sm:text-3xl font-serif">{floor.title}</h3>
+        <h3 className="text-xl sm:text-2xl">{floor.title}</h3>
         <p className="mt-2 font-medium text-primary">{summaryLine(floor)}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         {rooms.map((room, index) => (
           <div key={index} className={`flex flex-col gap-4 p-4 sm:odd:nth-last-2:col-span-2 md:odd:nth-last-2:col-span-1 lg:odd:nth-last-2:col-span-2 ${FRAME}`}>
-            <h4 className="font-sans font-semibold">{room.name}</h4>
+            <h4>{room.name}</h4>
             {sleeping.includes(room)
               ? <ul className="space-y-2">{room.items.map(item => <Item key={item} text={item} />)}</ul>
               : <Badges items={room.items} />}
@@ -88,18 +88,18 @@ interface Whole { title: string; total: string; guests: string; summary: readonl
 export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [Floor, Floor] }) {
   return (
     <div>
-      <h3 className="mb-6 text-center text-2xl sm:text-3xl font-serif">{whole.title}</h3>
+      <h3 className="mb-6 text-center text-xl sm:text-2xl">{whole.title}</h3>
       <div className="grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
         {floors.map((floor, index) => (
           <Fragment key={index}>
             {index > 0 && <Sign>+</Sign>}
             <div className={`p-5 sm:p-6 ${FRAME}`}>
-              <h4 className="font-sans text-lg font-semibold">{floor.title}</h4>
+              <h4 className="text-lg">{floor.title}</h4>
               <p className="mt-1 text-sm font-medium text-primary">{floor.guests}</p>
               <div className="mt-4 space-y-4">
                 {sleepingRooms(floor).map((room, roomIndex) => (
                   <div key={roomIndex}>
-                    <h5 className="font-sans mb-2 text-sm text-muted-foreground">{room.name}</h5>
+                    <h5 className="mb-2 text-sm text-muted-foreground">{room.name}</h5>
                     <ul className="space-y-2">{room.items.map(item => <Item key={item} text={item} />)}</ul>
                   </div>
                 ))}
@@ -110,7 +110,7 @@ export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [
       </div>
       <div className="py-3"><Sign>=</Sign></div>
       <div className="rounded-2xl bg-primary/10 p-5 text-center sm:p-6">
-        <h4 className="font-sans text-lg font-semibold">{whole.total}</h4>
+        <h4 className="text-lg">{whole.total}</h4>
         <p className="mt-1 font-medium text-primary">{summaryLine(whole)}</p>
         <ul className="mt-4 flex flex-col items-start gap-3 text-left sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">
           {whole.beds.map(item => <Item key={item} text={item} />)}

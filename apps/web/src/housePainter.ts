@@ -67,6 +67,12 @@ const distanceOf = (zoom: number, width: number, height: number) => {
   return Math.min(MOST_AWAY, Math.max(8 * height / (height - bottom), 9.4 * height / (width - left)) / Math.tan(FIELD / 2) / zoom);
 };
 
+/** Where on the picture, in pixels, the place looked at stands. */
+export const middleOf = (width: number, height: number) => {
+  const { left, bottom } = namesRoom(width);
+  return { x: (width + left) / 2, y: (height - bottom) / 2 };
+};
+
 /** Metres of the yard under one pixel in the middle of the picture. */
 export const metresPerPixel = (zoom: number, width: number, height: number) => 2 * Math.tan(FIELD / 2) * distanceOf(zoom, width, height) / height;
 
@@ -104,20 +110,23 @@ export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: 
   return { house: house.matrix, valley: valley.matrix, back: house.back, eye: valley.eye, stand: house.eye, toward: [Math.sin(yaw), Math.cos(yaw)] as const, passage: [x, z, 13 + 24 * wide + 14 * far, 58 + 14 * wide + 24 * far] as const };
 }
 
-/** Where a point lands before the division by its depth; the same as in the shader. */
-function placed({ house, valley, passage, toward }: View, x: number, y: number, z: number) {
+/** Where the last point given to `place` landed before the division by its depth. One place for all of them, so that no picture leaves rubbish behind. */
+const landed = { x: 0, y: 0, depth: 0 };
+
+/** The same as in the shader. */
+function place({ house: h, valley: v, passage, toward }: View, x: number, y: number, z: number) {
   const wayX = x - passage[0], wayZ = z - passage[1], nearer = Math.max(0, wayX * toward[0] + wayZ * toward[1]);
-  const far = between(passage[2], passage[3], Math.hypot(wayX - nearer * toward[0], wayZ - nearer * toward[1]));
-  const row = (i: number) => {
-    const of = (matrix: number[]) => matrix[i] * x + matrix[4 + i] * y + matrix[8 + i] * z + matrix[12 + i];
-    return of(house) * (1 - far) + of(valley) * far;
-  };
-  return [row(0), row(1), row(3)] as const;
+  const restX = wayX - nearer * toward[0], restZ = wayZ - nearer * toward[1];
+  const far = between(passage[2], passage[3], Math.sqrt(restX * restX + restZ * restZ)), near = 1 - far;
+  landed.x = (h[0] * x + h[4] * y + h[8] * z + h[12]) * near + (v[0] * x + v[4] * y + v[8] * z + v[12]) * far;
+  landed.y = (h[1] * x + h[5] * y + h[9] * z + h[13]) * near + (v[1] * x + v[5] * y + v[9] * z + v[13]) * far;
+  landed.depth = (h[3] * x + h[7] * y + h[11] * z + h[15]) * near + (v[3] * x + v[7] * y + v[11] * z + v[15]) * far;
 }
 
 /** Where a point is drawn, in hundredths of the picture. */
 export function project(view: View, [x, y, z]: Point) {
-  const [right, up, depth] = placed(view, x, y, z);
+  place(view, x, y, z);
+  const { x: right, y: up, depth } = landed;
   return { left: 50 + 50 * right / depth, top: 50 - 50 * up / depth, ahead: depth > 0 };
 }
 
@@ -146,11 +155,13 @@ export function inSight(view: View, { low, high, angle }: Chunk) {
   // Out of the picture only when the whole box lies beyond the same edge. The two pictures bend between its corners, so the edges are a bit wider.
   let left = true, right = true, below = true, above = true, behind = true;
   for (let i = 0; i < 27; i++) {
-    const at = (axis: 0 | 1 | 2, step: number) => low[axis] + (high[axis] - low[axis]) * step / 2;
-    const [x, y, depth] = placed(view, at(0, i % 3), at(1, Math.floor(i / 3) % 3), at(2, Math.floor(i / 9))), edge = Math.abs(depth) * 1.1 + 2;
-    left &&= x < -edge; right &&= x > edge; below &&= y < -edge; above &&= y > edge; behind &&= depth < 0;
+    const u = i % 3 / 2, v = Math.floor(i / 3) % 3 / 2, w = Math.floor(i / 9) / 2;
+    place(view, low[0] + (high[0] - low[0]) * u, low[1] + (high[1] - low[1]) * v, low[2] + (high[2] - low[2]) * w);
+    const edge = Math.abs(landed.depth) * 1.1 + 2;
+    left &&= landed.x < -edge; right &&= landed.x > edge; below &&= landed.y < -edge; above &&= landed.y > edge; behind &&= landed.depth < 0;
+    if (!(left || right || below || above || behind)) return true;
   }
-  return !(left || right || below || above || behind);
+  return false;
 }
 
 /** Prepares the drawing of the house, or answers `null` where the browser has no 3D. */
@@ -160,9 +171,21 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
   const program = createProgram(gl, VERTEX), valley = createProgram(gl, VALLEY_VERTEX);
   if (!program || !valley) return null;
 
-  const { solid, chunks } = scene, clear = scene.clear.map(face => ({ ...face, depth: 0 }));
-  const clearData = new Float32Array(clear.reduce((sum, face) => sum + face.data.length, 0));
-  const solidBuffer = gl.createBuffer(), clearBuffer = gl.createBuffer();
+  const { solid, chunks } = scene, corners = scene.clear.reduce((sum, face) => sum + face.data.length / FLOATS, 0);
+  // The see-through faces stay on the graphics card; only the order in which they are painted is sent again.
+  const clearData = new Float32Array(corners * FLOATS), order = new Uint16Array(corners);
+  let filled = 0;
+  const clear = scene.clear.map(({ data, middle }) => {
+    clearData.set(data, filled * FLOATS);
+    const first = filled, count = data.length / FLOATS;
+    filled += count;
+    return { first, count, middle, depth: 0 };
+  });
+  const solidBuffer = gl.createBuffer(), clearBuffer = gl.createBuffer(), orderBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, clearBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, clearData, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, orderBuffer);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.DYNAMIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
   gl.bufferData(gl.ARRAY_BUFFER, solid, gl.STATIC_DRAW);
   const landBuffer = gl.createBuffer();
@@ -206,6 +229,7 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     point();
     gl.drawArrays(gl.TRIANGLES, 0, solid.length / FLOATS);
 
+    gl.enable(gl.CULL_FACE);
     gl.useProgram(valley);
     gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
     gl.uniform3fv(uniforms.sky, colors.subarray(KIND_COUNT * 3 + 3));
@@ -224,6 +248,8 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     }
     if (count) gl.drawArrays(gl.TRIANGLES, first, count);
 
+    gl.disable(gl.CULL_FACE);
+
     gl.useProgram(program);
     // See-through faces go on top from the farthest to the nearest.
     // Their order hardly changes within two degrees.
@@ -232,15 +258,14 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
       for (const face of clear) face.depth = face.middle[0] * back[0] + face.middle[1] * back[1] + face.middle[2] * back[2];
       clear.sort((a, b) => a.depth - b.depth);
       let offset = 0;
-      for (const face of clear) { clearData.set(face.data, offset); offset += face.data.length; }
-      gl.bindBuffer(gl.ARRAY_BUFFER, clearBuffer);
-      gl.bufferData(gl.ARRAY_BUFFER, clearData, gl.DYNAMIC_DRAW);
+      for (const { first: from, count: size } of clear) for (let i = 0; i < size; i++) order[offset++] = from + i;
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, order);
     }
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     gl.bindBuffer(gl.ARRAY_BUFFER, clearBuffer);
     point();
-    gl.drawArrays(gl.TRIANGLES, 0, clearData.length / FLOATS);
+    gl.drawElements(gl.TRIANGLES, corners, gl.UNSIGNED_SHORT, 0);
     gl.depthMask(true);
   };
 }

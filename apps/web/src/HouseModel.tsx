@@ -2,25 +2,26 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
-import { clearPitch, createPainter, metresPerPixel, project, viewOf, type Gaze } from "@/housePainter";
+import { clearPitch, createPainter, metresPerPixel, middleOf, project, viewOf, type Gaze } from "@/housePainter";
 import type { Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
+import { followPair } from "@/houseTouch";
 import { GAZEBO, type PlaceId } from "@/neighbourhood";
 import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
 
 type FloorId = "floor1" | "floor2";
 type StopId = "house" | "yard" | "gazebo" | "gate";
 
-const TEXT: Record<Language, { model: string; turn: string; entrance: string; spare: string; kitchen: string; closer: string; farther: string; seasons: Record<Season, string>; places: Record<PlaceId | "road", string>; rotate: string; walk: string; stops: Record<StopId, string> }> = {
-  az: { model: "Evin fırlanan maketi", turn: "Evi fırladın", entrance: "Giriş", spare: "Əlavə qapı", kitchen: "Mətbəx", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır",
+const TEXT: Record<Language, { model: string; turn: string; touch: string; entrance: string; spare: string; kitchen: string; closer: string; farther: string; seasons: Record<Season, string>; places: Record<PlaceId | "road", string>; rotate: string; walk: string; stops: Record<StopId, string> }> = {
+  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq gəzdirir · 2 barmaq fırladır", entrance: "Giriş", spare: "Əlavə qapı", kitchen: "Mətbəx", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır",
     seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" },
     places: { gazebo: "Besedka", table: "Açıq oturacaq", stream: "Arx", road: "Xınalıq yolu", yard: "Həyətin girişi", park: "Heydər Əliyev parkı", resort: "Məstdərgah", waterfall: "Afurca şəlaləsi" },
     rotate: "Fırlat", walk: "Gəz", stops: { house: "Ev", yard: "Həyət", gazebo: "Besedka", gate: "Giriş" } },
-  en: { model: "Model of the house you can turn", turn: "Turn the house", entrance: "Entrance", spare: "Side door", kitchen: "Kitchen", closer: "Zoom in", farther: "Zoom out",
+  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger moves · 2 fingers turn", entrance: "Entrance", spare: "Side door", kitchen: "Kitchen", closer: "Zoom in", farther: "Zoom out",
     seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" },
     places: { gazebo: "Gazebo", table: "Open-air seating", stream: "Stream", road: "Khinalig road", yard: "Yard gate", park: "Heydar Aliyev Park", resort: "Mastdargah", waterfall: "Afurja waterfall" },
     rotate: "Turn", walk: "Walk", stops: { house: "House", yard: "Yard", gazebo: "Gazebo", gate: "Gate" } },
-  ru: { model: "Вращающийся макет дома", turn: "Поверните дом", entrance: "Вход", spare: "Запасная дверь", kitchen: "Кухня", closer: "Приблизить", farther: "Отдалить",
+  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец двигает · 2 пальца вращают", entrance: "Вход", spare: "Запасная дверь", kitchen: "Кухня", closer: "Приблизить", farther: "Отдалить",
     seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" },
     places: { gazebo: "Беседка", table: "Стол на воздухе", stream: "Ручей", road: "Хыналыгская дорога", yard: "Вход во двор", park: "Парк Гейдара Алиева", resort: "Мастдаргях", waterfall: "Водопад Афурджа" },
     rotate: "Вращать", walk: "Гулять", stops: { house: "Дом", yard: "Двор", gazebo: "Беседка", gate: "Вход" } },
@@ -41,19 +42,24 @@ const STOPS: Record<StopId, Gaze> = {
 const STOP_IDS = Object.keys(STOPS) as StopId[];
 /** How far from the house one can walk. */
 const REACH = { left: -14, right: 38, back: -17, front: 36 };
+/** Closer than this to its middle, in metres, a hand is on the house. */
+const HOUSE_REACH = 9;
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
 const TOP_SPEED = 0.006;
+/** How long the yard goes on after the hand lets go, at the speed it had. */
+const GLIDE_MS = 150;
 const CLOSEST = 2.2;
 const FARTHEST = 0.3;
 const SEASON_MS = 12_000;
 const SEASON_ICON: Record<Season, LucideIcon> = { winter: Snowflake, spring: Flower2, summer: Sun, autumn: Leaf };
 const PALETTES = Object.fromEntries(SEASONS.map(season => [season, palette(season)])) as Record<Season, Float32Array>;
 
+const TOUCH = window.matchMedia("(pointer: coarse)").matches;
 const DOOR_COUNT = Object.keys(DOORS).length;
 /** A device that needs longer than this for a frame gets a coarser picture while it moves, and the full one when it stops. */
 const SLOW_FRAME_MS = 21;
 const FADE_FRAME_MS = 30;
-const HANGING = "pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-300";
+const HANGING = "pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-300 will-change-transform";
 const LABELS: readonly Label[] = [...Object.values(DOORS), ...ROOMS];
 /** The attic is a bedroom too. */
 const ROOM_ICON: Record<FloorId, readonly LucideIcon[]> = { floor1: [BedDouble, Sofa, Bath], floor2: [BedDouble, BedDouble, Sofa, Bath] };
@@ -89,13 +95,16 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
-  const angle = useRef({ ...STOPS.house, goal: STOPS.house, speed: 0, tilt: STOPS.house.pitch, walked: false, touchedAt: -Infinity, dragging: false });
+  const angle = useRef({ ...STOPS.house, goal: STOPS.house, speed: 0, tilt: STOPS.house.pitch, walked: false, fling: [0, 0], touchedAt: -Infinity, dragging: false });
   const signs = useRef<(HTMLElement | null)[]>([]);
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
   const [touched, setTouched] = useState(false);
   const [zoom, setZoom] = useState(STOPS.house.zoom);
-  const [walking, setWalking] = useState(false);
+  const [walking, setWalking] = useState(true);
+  /** Until the guest takes hold of the model, a finger going up or down over it scrolls the page. */
+  const [held, setHeld] = useState(false);
+  const pair = useRef<ReturnType<typeof followPair>>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const [season, setSeason] = useState<Season>(() => seasonOf(new Date().getMonth()));
   const [picked, setPicked] = useState(false);
@@ -109,7 +118,10 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     let scene: Scene | undefined, stopLoading: (() => void) | undefined, roadSign = 0;
     let frame = 0, last = 0, visible = false, fading = false;
     let wide = canvas.clientWidth, high = canvas.clientHeight;
-    let paintedSky = "", detail = window.devicePixelRatio >= 2 ? 0.75 : 1, pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
+    let paintedSky = "", detail = 1, pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
+
+    /** Which names are showing; the hidden ones are left alone. */
+    const shown3d = new WeakMap<HTMLElement, boolean>();
 
     /** Draws once, and goes on only while something moves: a house left alone costs nothing. */
     const draw = (now: number) => {
@@ -149,14 +161,14 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         pace += (sinceLast - pace) * 0.15;
         if (pace > SLOW_FRAME_MS && detail > 0.5) { detail -= 0.25; pace = 18; }
       }
-      const ratio = Math.min(wide < 600 ? 1.75 : 2, window.devicePixelRatio || 1) * (moving ? detail : 1);
+      const ratio = Math.min(wide < 600 ? 1.5 : 2, window.devicePixelRatio || 1) * (moving ? detail : 1);
       const width = Math.round(wide * ratio), height = Math.round(high * ratio);
       // Coming back to the full picture waits until the hand rests, so that a slow drag does not flicker between the two.
       if (canvas.width !== width || canvas.height !== height) {
-        if (moving || detail === 1 || now - state.touchedAt > 200) { canvas.width = width; canvas.height = height; }
+        if (moving || detail === 1 || now - state.touchedAt > 380) { canvas.width = width; canvas.height = height; }
         else {
           clearTimeout(settle);
-          settle = setTimeout(() => redraw.current(), 220);
+          settle = setTimeout(() => redraw.current(), 400);
         }
       }
       if (width && height) {
@@ -164,8 +176,10 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         painter(view, shown);
         const taken: [number, number][] = [], phone = wide < 600;
         const put = (element: HTMLElement, left: number, top: number, shows: boolean) => {
+          const was = shown3d.get(element);
+          if (!shows && was === false) return;
           element.style.transform = `translate3d(${(left * wide / 100).toFixed(1)}px, ${(top * high / 100).toFixed(1)}px, 0)`;
-          element.style.opacity = shows ? "1" : "0";
+          if (was !== shows) { element.style.opacity = shows ? "1" : "0"; shown3d.set(element, shows); }
         };
         const walls = HOUSE_CORNERS.map(corner => project(view, corner));
         const [wallLeft, wallRight, wallTop, wallFoot] = [Math.min(...walls.map(w => w.left)), Math.max(...walls.map(w => w.left)), Math.min(...walls.map(w => w.top)), Math.max(...walls.map(w => w.top))];
@@ -220,9 +234,20 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         if (painter) redraw.current(); else setSupported(false);
       }, () => setSupported(false));
     }, { rootMargin: "800px" });
-    const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; redraw.current(); });
+    const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (!visible) setHeld(false); redraw.current(); });
     const resized = new ResizeObserver(() => { wide = canvas.clientWidth; high = canvas.clientHeight; redraw.current(); });
     const lost = () => setSupported(false);
+    // Two fingers always belong to the model, and so does the pinch of a laptop's touchpad.
+    const twoFingers = (event: TouchEvent) => { if (event.touches.length > 1 && event.cancelable) event.preventDefault(); };
+    const pinch = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      zoomRef.current(angle.current.goal.zoom * Math.exp(-event.deltaY * 0.01));
+    };
+    const outside = (event: PointerEvent) => { if (!frameRef.current?.contains(event.target as Node)) setHeld(false); };
+    canvas.addEventListener("touchmove", twoFingers, { passive: false });
+    canvas.addEventListener("wheel", pinch, { passive: false });
+    document.addEventListener("pointerdown", outside);
     near.observe(canvas);
     seen.observe(canvas);
     resized.observe(canvas);
@@ -235,6 +260,9 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
       seen.disconnect();
       resized.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("touchmove", twoFingers);
+      canvas.removeEventListener("wheel", pinch);
+      document.removeEventListener("pointerdown", outside);
       redraw.current = () => {};
     };
   }, []);
@@ -265,30 +293,62 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     moved();
   };
 
+  /** How far apart on the ground two places are that lie so many pixels apart on the picture. */
+  const onGround = (right: number, down: number): [number, number] => {
+    const { zoom: near, yaw, tilt } = angle.current, size = metresPerPixel(near, canvasRef.current?.clientWidth ?? 1, canvasRef.current?.clientHeight ?? 1);
+    const aside = right * size, towards = down * size / Math.max(0.4, Math.sin(tilt));
+    return [aside * Math.cos(yaw) + towards * Math.sin(yaw), towards * Math.cos(yaw) - aside * Math.sin(yaw)];
+  };
+
+  /** Two fingers: what lies between them stays between them while the yard turns and comes nearer. */
+  const pinchAndTurn = (factor: number, turned: number, at: { x: number; y: number }) => {
+    const state = angle.current, canvas = canvasRef.current;
+    if (!canvas) return;
+    const frame = canvas.getBoundingClientRect(), middle = middleOf(frame.width, frame.height), [right, down] = [at.x - frame.left - middle.x, at.y - frame.top - middle.y];
+    const [oldX, oldZ] = onGround(right, down);
+    // With the fingers on the house it turns around itself, elsewhere around the ground between them.
+    const onHouse = Math.hypot(state.x + oldX, state.z + oldZ) < HOUSE_REACH, [aroundX, aroundZ] = onHouse ? [0, 0] : [state.x + oldX, state.z + oldZ];
+    state.zoom = Math.min(CLOSEST, Math.max(FARTHEST, state.zoom * factor));
+    const [newX, newZ] = onGround(right, down), fromX = state.x + oldX - newX - aroundX, fromZ = state.z + oldZ - newZ - aroundZ;
+    const [sin, cos] = [Math.sin(turned), Math.cos(turned)];
+    state.yaw += turned;
+    state.x = Math.min(REACH.right, Math.max(REACH.left, aroundX + fromX * cos + fromZ * sin));
+    state.z = Math.min(REACH.front, Math.max(REACH.back, aroundZ + fromZ * cos - fromX * sin));
+    state.goal = { ...state.goal, x: state.x, z: state.z, yaw: state.yaw, zoom: state.zoom };
+    moved();
+  };
+
   /** Moves over the yard like a finger over a map: the ground follows the hand. */
   const walk = (right: number, down: number) => {
     const state = angle.current, canvas = canvasRef.current;
     if (!canvas) return;
-    const size = metresPerPixel(state.zoom, canvas.clientWidth, canvas.clientHeight), [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
-    const aside = -right * size, ahead = down * size / Math.max(0.4, Math.sin(state.tilt));
+    const [stepX, stepZ] = onGround(right, down), before = state.goal;
     // The hand moves the goal and the picture follows within a few frames, so that uneven touches do not show.
     state.goal = {
       ...state.goal,
-      x: Math.min(REACH.right, Math.max(REACH.left, state.goal.x + aside * cos - ahead * sin)),
-      z: Math.min(REACH.front, Math.max(REACH.back, state.goal.z - aside * sin - ahead * cos)),
+      x: Math.min(REACH.right, Math.max(REACH.left, state.goal.x - stepX)),
+      z: Math.min(REACH.front, Math.max(REACH.back, state.goal.z - stepZ)),
     };
     state.walked = true;
+    // How fast the hand goes, for the glide after it lets go.
+    const time = Math.max(8, performance.now() - state.touchedAt);
+    state.fling = [state.fling[0] * 0.7 + (state.goal.x - before.x) / time * 0.3, state.fling[1] * 0.7 + (state.goal.z - before.z) / time * 0.3];
     moved();
   };
 
   const zoomTo = (next: number) => {
+    setHeld(true);
     const kept = Math.min(CLOSEST, Math.max(FARTHEST, next));
     setZoom(kept);
     angle.current.goal = { ...angle.current.goal, zoom: kept };
     moved();
   };
 
+  const zoomRef = useRef(zoomTo);
+  zoomRef.current = zoomTo;
+
   const goTo = (id: StopId) => {
+    setHeld(true);
     const state = angle.current;
     // The shorter way round.
     const yaw = state.yaw + Math.atan2(Math.sin(STOPS[id].yaw - state.yaw), Math.cos(STOPS[id].yaw - state.yaw));
@@ -304,40 +364,52 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
   return (
     <div ref={frameRef} className="relative mx-auto aspect-[5/6] max-w-4xl select-none overflow-hidden rounded-2xl shadow-lg sm:aspect-[3/2]" data-testid="house-model">
       <div className="absolute inset-0">
-        {/* Sideways drags turn the house; up and down still scrolls the page on a phone. */}
+        {/* As on a map: one finger moves, two turn and bring nearer. With a mouse the right button does what the chosen button does not. */}
         <canvas ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
-          className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${walking ? "touch-none" : "touch-pan-y"}`}
+          className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
           onPointerDown={event => {
             event.currentTarget.setPointerCapture(event.pointerId);
             fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-            Object.assign(angle.current, { dragging: true, speed: 0 });
+            Object.assign(angle.current, { dragging: true, speed: 0, fling: [0, 0] });
+            const [first, second] = fingers.current.values();
+            pair.current = second && followPair(first, second);
           }}
           onPointerMove={event => {
             const state = angle.current, finger = fingers.current.get(event.pointerId);
             if (!finger) return;
             const right = event.clientX - finger.x, down = event.clientY - finger.y;
-            const other = [...fingers.current].find(([id]) => id !== event.pointerId)?.[1];
-            const before = other && Math.hypot(finger.x - other.x, finger.y - other.y);
             Object.assign(finger, { x: event.clientX, y: event.clientY });
-            // Two fingers: apart is nearer, together is farther.
-            if (other && before) {
-              const next = Math.min(CLOSEST, Math.max(FARTHEST, state.zoom * Math.hypot(finger.x - other.x, finger.y - other.y) / before));
-              state.zoom = next;
-              state.goal = { ...state.goal, zoom: next };
-              if (walking) walk(right / 2, down / 2); else moved();
+            const [first, second] = fingers.current.values();
+            if (second) {
+              const move = pair.current?.(first, second);
+              if (!move) return;
+              if (move.right || move.down) turn(-move.right * 0.008, move.down * 0.005);
+              else if (move.zoom !== 1 || move.turn) pinchAndTurn(move.zoom, move.turn, { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 });
               return;
             }
-            if (walking || event.shiftKey || event.buttons === 2) { walk(right, down); return; }
+            if (walking !== (event.shiftKey || event.buttons === 2)) { walk(right, down); return; }
             const yaw = -right * 0.008, speed = yaw / Math.max(8, performance.now() - state.touchedAt);
             state.speed = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, speed));
             turn(yaw, event.pointerType === "mouse" ? down * 0.005 : 0);
           }}
+          onPointerUp={() => setHeld(true)}
           onLostPointerCapture={event => {
             const state = angle.current;
             fingers.current.delete(event.pointerId);
+            pair.current = undefined;
             setZoom(state.goal.zoom);
             state.dragging = fingers.current.size > 0;
+            // Let go in the middle of a move, the yard glides on a little, as a map does.
+            if (!state.dragging && state.walked && performance.now() - state.touchedAt < 60) {
+              state.goal = {
+                ...state.goal,
+                x: Math.min(REACH.right, Math.max(REACH.left, state.goal.x + state.fling[0] * GLIDE_MS)),
+                z: Math.min(REACH.front, Math.max(REACH.back, state.goal.z + state.fling[1] * GLIDE_MS)),
+              };
+              state.walked = false;
+            }
+            state.fling = [0, 0];
             // Held still before letting go: the house stays where it was left.
             if (state.dragging || performance.now() - state.touchedAt > 60) state.speed = 0;
             redraw.current();
@@ -405,7 +477,7 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
       <div className="absolute right-3 top-24 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
         {([[false, Rotate3d, text.rotate], [true, Hand, text.walk]] as const).map(([value, Icon, label]) => (
           <button key={label} type="button" aria-label={label} aria-pressed={walking === value} data-testid={value ? "house-walk" : "house-turn"}
-            onClick={() => { setWalking(value); angle.current.speed = 0; }}
+            onClick={() => { setWalking(value); setHeld(true); angle.current.speed = 0; }}
             className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs transition-colors sm:justify-start sm:rounded-xl sm:px-2.5 ${walking === value ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:bg-white"}`}>
             <Icon className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{label}</span>
           </button>
@@ -419,8 +491,8 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
           </button>
         ))}
       </div>
-      <span aria-hidden className={`pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 sm:bottom-4 sm:left-auto sm:right-4 sm:translate-x-0 items-center gap-2 whitespace-nowrap rounded-full bg-black/45 px-3.5 py-1.5 text-sm text-white transition-opacity duration-500 ${touched ? "opacity-0" : ""}`}>
-        <Rotate3d className="h-5 w-5" />{text.turn}
+      <span aria-hidden className={`pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 items-center sm:bottom-16 gap-2 whitespace-nowrap rounded-full bg-black/45 px-3.5 py-1.5 text-xs text-white transition-opacity duration-500 sm:text-sm ${touched ? "opacity-0" : ""}`}>
+        <Hand className="h-4 w-4" />{TOUCH ? text.touch : text.turn}
       </span>
     </div>
   );

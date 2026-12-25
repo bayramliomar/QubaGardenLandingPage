@@ -26,6 +26,12 @@ test("the valley is whole triangles of known surfaces, and none of it stands ins
   for (let i = 0; i < data.length; i += LANDSCAPE_FLOATS) {
     assert.ok(data.subarray(i, i + LANDSCAPE_FLOATS).every(Number.isFinite));
     assert.ok(data[i + 6] >= 0 && data[i + 6] < KIND_COUNT);
+    if (i % (3 * LANDSCAPE_FLOATS) === 0) {
+      // Every triangle runs counterclockwise around its own normal, or it would vanish.
+      const at = (corner: number, axis: number) => data[i + corner * LANDSCAPE_FLOATS + axis] - data[i + axis];
+      const [ux, uy, uz, vx, vy, vz] = [at(1, 0), at(1, 1), at(1, 2), at(2, 0), at(2, 1), at(2, 2)];
+      assert.ok((uy * vz - uz * vy) * data[i + 3] + (uz * vx - ux * vz) * data[i + 4] + (ux * vy - uy * vx) * data[i + 5] > -1e-4);
+    }
     if (Math.hypot(data[i], data[i + 2]) < 9) assert.ok(data[i + 1] < 0);
   }
 });

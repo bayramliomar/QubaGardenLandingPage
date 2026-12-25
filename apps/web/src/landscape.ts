@@ -126,7 +126,8 @@ export function buildLandscape(): Float32Array {
       data = wider;
     }
     const paint = kindIndex(kind);
-    for (const point of [a, b, c]) {
+    // The outer side runs counterclockwise, so that the graphics card can leave out what faces away.
+    for (const point of outward > 0 ? [a, b, c] : [a, c, b]) {
       data[length++] = point[0]; data[length++] = point[1]; data[length++] = point[2];
       data[length++] = x * scale; data[length++] = y * scale; data[length++] = z * scale;
       data[length++] = paint; data[length++] = shade;
@@ -158,17 +159,17 @@ export function buildLandscape(): Float32Array {
   }
 
   const spot = (angle: number, radius: number): Spot => [Math.sin(angle) * radius, Math.cos(angle) * radius];
-  /** A crown of leaves: two rings between a top and a bottom point. */
-  const crown = ([x, y, z]: Point, width: number, height: number, kind: Kind, sides: number, waist = 0.62) => {
+  /** A crown of leaves: two rings under a top. One on a trunk also narrows downwards; the others stand on the ground, where nobody sees their underside. */
+  const crown = ([x, y, z]: Point, width: number, height: number, kind: Kind, sides: number, waist = 0.62, onTrunk = false) => {
     const turn = random() * 6, shade = 0.86 + 0.24 * random();
     const ring = (size: number, level: number) => Array.from({ length: sides }, (_, i): Point => {
       const angle = turn + i / sides * 2 * Math.PI, reach = width * size * (0.88 + 0.24 * random());
       return [x + Math.sin(angle) * reach, y + height * level, z + Math.cos(angle) * reach];
     });
-    const low = ring(1, 0.32), high = ring(waist, 0.76), middle: Point = [x, y + height * 0.45, z];
+    const low = ring(1, onTrunk ? 0.32 : 0.04), high = ring(waist, 0.76), middle: Point = [x, y + height * 0.45, z];
     for (let i = 0; i < sides; i++) {
       const next = (i + 1) % sides;
-      triangle([x, y, z], low[i], low[next], kind, shade * 0.84, middle);
+      if (onTrunk) triangle([x, y, z], low[i], low[next], kind, shade * 0.84, middle);
       triangle(low[i], low[next], high[next], kind, shade, middle);
       triangle(low[i], high[next], high[i], kind, shade, middle);
       triangle(high[i], high[next], [x, y + height, z], kind, shade * 1.06, middle);
@@ -185,8 +186,8 @@ export function buildLandscape(): Float32Array {
 
   const tree = (root: Point, height: number, kind: Kind) => {
     trunk(root, height);
-    crown([root[0], root[1] + height * 0.4, root[2]], height * 0.55, height * 1.1, kind, 7);
-    crown([root[0] + 0.5, root[1] + height * 0.75, root[2] + 0.3], height * 0.38, height * 0.8, kind, 6);
+    crown([root[0], root[1] + height * 0.4, root[2]], height * 0.55, height * 1.1, kind, 7, 0.62, true);
+    crown([root[0] + 0.5, root[1] + height * 0.75, root[2] + 0.3], height * 0.38, height * 0.8, kind, 6, 0.62, true);
   };
 
   // The forest under the cliffs.
@@ -215,6 +216,11 @@ export function buildLandscape(): Float32Array {
   const quad = (a: Point, b: Point, c: Point, d: Point, kind: Kind, shade: number, inside: Point) => {
     triangle(a, b, c, kind, shade, inside);
     triangle(a, c, d, kind, shade, inside);
+  };
+  /** A thin strip seen from both sides. */
+  const strip = (a: Point, b: Point, c: Point, d: Point, kind: Kind, inside: Point) => {
+    quad(a, b, c, d, kind, 1, inside);
+    quad(a, b, c, d, kind, 1, [2 * a[0] - inside[0], 2 * a[1] - inside[1], 2 * a[2] - inside[2]]);
   };
   /** An upright block, turned by `turn`; its top may be narrower than its foot. */
   const block = ([x, y, z]: Point, half: Spot, height: number, kind: Kind, turn = 0, top = 1) => {
@@ -266,11 +272,11 @@ export function buildLandscape(): Float32Array {
   const flow = smoothLine(STREAM, 10);
   for (let i = 1; i < flow.length; i++) {
     const [[ax, az], [bx, bz]] = [flow[i - 1], flow[i]], length = Math.hypot(bx - ax, bz - az), side: Spot = [(bz - az) / length, -(bx - ax) / length];
-    const strip = (off: number, wide: number) => {
+    const foam = (off: number, wide: number) => {
       const corner = (x: number, z: number, o: number): Point => [x + side[0] * o, surface(x + side[0] * o, z + side[1] * o) + 0.17, z + side[1] * o];
       quad(corner(ax, az, off), corner(ax, az, off + wide), corner(bx, bz, off + wide * 0.4), corner(bx, bz, off), "water", 1, [ax, -500, az]);
     };
-    if (random() < 0.6) strip(-0.9 + 1.5 * random(), 0.12 + 0.14 * random());
+    if (random() < 0.6) foam(-0.9 + 1.5 * random(), 0.12 + 0.14 * random());
     if (random() < 0.35) {
       const off = (random() < 0.5 ? -1 : 1) * (1.7 + 0.8 * random()), x = ax + side[0] * off, z = az + side[1] * off, size = 0.25 + 0.3 * random();
       crown([x, surface(x, z) - 0.05, z], size, size * 1.7, random() < 0.25 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 5);
@@ -302,7 +308,7 @@ export function buildLandscape(): Float32Array {
       put(-w, 0, level, [0.04, d], 0.09, "darkWood");
     }
     for (const v of [-d, d]) for (const u of [-w, 0]) for (const from of [0, w])
-      quad(on(u + from, v, 0.45), on(u + from, v, 0.52), on(u + w / 2, v, 0.95), on(u + w / 2, v, 0.88), "darkWood", 1, on(0, 0, 0));
+      strip(on(u + from, v, 0.45), on(u + from, v, 0.52), on(u + w / 2, v, 0.95), on(u + w / 2, v, 0.88), "darkWood", on(0, 0, 0));
     put(0, 0, 2.52, [w + 0.35, d + 0.35], 0.08, "wood");
     put(0, 0, 2.6, [w + 0.45, d + 0.45], 0.95, "slate", 0.12);
   }
@@ -363,7 +369,7 @@ export function buildLandscape(): Float32Array {
     block([x, y - 0.2, PLOT.back], [0.05, 0.05], 1.4, "darkWood");
     if (x + 3 < PLOT.right) for (const level of [0.45, 0.95]) {
       const wire = (at: number, up: number): Point => [at, up + level, PLOT.back];
-      quad(wire(x, y), wire(x + 3, next), wire(x + 3, next + 0.04), wire(x, y + 0.04), "darkWood", 1, [x, y, 0]);
+      strip(wire(x, y), wire(x + 3, next), wire(x + 3, next + 0.04), wire(x, y + 0.04), "darkWood", [x, y, 0]);
     }
   }
   const behindStream = ([x, z]: Spot) => x > 24 && Math.hypot(x, z) > 40;
@@ -404,7 +410,7 @@ export function buildLandscape(): Float32Array {
         // Seen from this far, a bar is a flat strip.
         const [x, y, z] = [ax + (bx - ax) * t, ay + (by - ay) * t + 0.3, az + (bz - az) * t], wide = 0.04 / (half * 2), height = 1.05 + 0.35 * Math.sin(Math.PI * t);
         const [u, v] = [(bx - ax) * wide, (bz - az) * wide];
-        quad([x - u, y, z - v], [x + u, y, z + v], [x + u, y + height, z + v], [x - u, y + height, z - v], "white", 1, [x * 2, y, z * 2]);
+        strip([x - u, y, z - v], [x + u, y, z + v], [x + u, y + height, z + v], [x - u, y + height, z - v], "white", [x * 2, y, z * 2]);
       }
       // Cypresses on the park's side, away from the house.
       if (line !== PARK_GATE && i % 2 === 0) {

@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { translate } from "@/siteTexts";
+import { DateField } from "@/DateField";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
 import { roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
@@ -492,13 +493,22 @@ export default function LandingPage() {
     const date = parseDateKey(key);
     return `${String(date.getDate()).padStart(2, "0")} ${t.booking.months[date.getMonth()]} ${date.getFullYear()}`;
   };
+  // Typed dates can be past or taken, which the calendar itself never lets anyone click.
   const selectedRangeInvalid = Boolean(
-    checkin && checkout && (
+    (checkin && isBlockedOrPast(parseDateKey(checkin), currentBlockedDates)) ||
+    (checkout && isPastDate(parseDateKey(checkout))) ||
+    (checkin && checkout && (
       !isBeforeDay(parseDateKey(checkin), parseDateKey(checkout)) ||
       rangeContainsBlockedDates(checkin, checkout, currentBlockedDates)
-    )
+    ))
   );
-  const selectedNights = checkin && checkout ? diffInNights(checkin, checkout) : 0;
+  const today = new Date();
+  const firstDate = formatDateKey(today);
+  const lastDate = formatDateKey(new Date(today.getFullYear() + 2, today.getMonth(), today.getDate()));
+  const typeDate = (set: (key: string) => void) => (key: string) => {
+    set(key);
+    if (key) setVisibleMonth(startOfMonth(parseDateKey(key)));
+  };
   const sendDisabled = !checkin || !checkout || selectedRangeInvalid;
   const handleCalendarDayClick = (date: Date) => {
     if (isBlockedOrPast(date, currentBlockedDates)) return;
@@ -516,13 +526,15 @@ export default function LandingPage() {
       return;
     }
 
-    if (isBeforeDay(date, start)) {
-      setCheckout(checkin);
+    const [from, to] = isBeforeDay(date, start) ? [key, checkin] : [checkin, key];
+    // A stay cannot run over someone else's days, so the click starts a new one instead.
+    if (rangeContainsBlockedDates(from, to, currentBlockedDates)) {
       setCheckin(key);
       return;
     }
 
-    setCheckout(key);
+    setCheckin(from);
+    setCheckout(to);
   };
 
   const menu: [string, string][] = [
@@ -659,47 +671,27 @@ export default function LandingPage() {
           </Reveal>
           <div className="grid min-w-0 justify-items-center gap-5 sm:gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:items-start lg:justify-items-stretch">
             <Reveal delay={0.05} className="min-w-0 w-full max-w-[320px] min-[390px]:max-w-[360px] sm:max-w-2xl lg:max-w-none mx-auto">
-              <Card className="h-full min-w-0 shadow-lg sm:overflow-hidden sm:shadow-xl border-border/60">
+              <Card className="min-w-0 rounded-3xl border-0 shadow-[0_4px_30px_rgb(0_0_0/0.05)]">
                 <CardContent className="min-w-0 p-2.5 min-[390px]:p-3 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="grid min-w-0 grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFloor("floor1")}
-                        className={`min-w-0 px-3 sm:px-4 py-2 rounded-full text-[11px] min-[360px]:text-xs sm:text-sm font-medium leading-tight transition-colors ${selectedFloor === "floor1" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"}`}
-                      >
-                        {t.booking.floor1}
+                  <div className="grid grid-cols-3 gap-1 rounded-full bg-muted/70 p-1">
+                    {([["floor1", t.booking.floor1], ["floor2", t.booking.floor2], ["whole", t.booking.wholeHouse]] as [FloorId, string][]).map(([id, label]) => (
+                      <button key={id} type="button" onClick={() => setSelectedFloor(id)} aria-pressed={selectedFloor === id}
+                        className={`min-w-0 rounded-full px-2 py-2 text-xs font-medium leading-tight transition-colors sm:text-sm ${selectedFloor === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                        {label}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFloor("floor2")}
-                        className={`min-w-0 px-3 sm:px-4 py-2 rounded-full text-[11px] min-[360px]:text-xs sm:text-sm font-medium leading-tight transition-colors ${selectedFloor === "floor2" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"}`}
-                      >
-                        {t.booking.floor2}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFloor("whole")}
-                        className={`min-w-0 min-[360px]:col-span-2 sm:col-span-1 px-3 sm:px-4 py-2 rounded-full text-[11px] min-[360px]:text-xs sm:text-sm font-medium leading-tight transition-colors ${selectedFloor === "whole" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-accent"}`}
-                      >
-                        {t.booking.wholeHouse}
-                      </button>
-                    </div>
-                    <div className="text-xs text-muted-foreground sm:text-right">
-                      {calendarLoading ? t.booking.refreshing : calendarRefreshedAt ? `${t.booking.updated} ${new Date(calendarRefreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : t.booking.waiting}
-                    </div>
+                    ))}
                   </div>
 
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-center sm:text-left">
                       <h3 className="font-serif text-xl min-[390px]:text-2xl sm:text-3xl text-foreground capitalize">{monthLabel}</h3>
-                      <p className="mx-auto max-w-[250px] lg:max-w-none text-[11px] min-[390px]:text-xs sm:text-sm text-muted-foreground leading-relaxed">{t.booking.monthHint}</p>
+                      <p className="mx-auto max-w-[250px] lg:max-w-none text-[11px] min-[390px]:text-xs sm:text-sm text-muted-foreground leading-relaxed">{t.booking.selectDates}</p>
                     </div>
                     <div className="flex items-center justify-center gap-2">
                       <button
                         type="button"
                         onClick={() => setVisibleMonth(month => shiftMonth(month, -1))}
-                        className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full border border-border text-foreground hover:bg-accent transition-colors"
+                        className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full bg-muted/70 text-foreground hover:bg-accent transition-colors"
                         aria-label={t.booking.previousMonth}
                       >
                         <ChevronLeft className="w-4 h-4 mx-auto" />
@@ -707,7 +699,7 @@ export default function LandingPage() {
                       <button
                         type="button"
                         onClick={() => setVisibleMonth(month => shiftMonth(month, 1))}
-                        className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full border border-border text-foreground hover:bg-accent transition-colors"
+                        className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full bg-muted/70 text-foreground hover:bg-accent transition-colors"
                         aria-label={t.booking.nextMonth}
                       >
                         <ChevronRight className="w-4 h-4 mx-auto" />
@@ -724,7 +716,7 @@ export default function LandingPage() {
                       <div className="grid grid-cols-[repeat(7,36px)] min-[390px]:grid-cols-[repeat(7,38px)] lg:grid-cols-7 gap-1 lg:gap-2 mt-1 lg:mt-2">
                         {monthCells.map((cell, index) => {
                           if (!cell) {
-                            return <div key={`empty-${index}`} className="h-[38px] min-[390px]:h-[40px] lg:aspect-square lg:h-auto rounded-md lg:rounded-xl bg-transparent" />;
+                            return <div key={`empty-${index}`} className="h-[38px] min-[390px]:h-[40px] lg:aspect-square lg:h-auto" />;
                           }
 
                           const key = formatDateKey(cell);
@@ -743,13 +735,13 @@ export default function LandingPage() {
                               onClick={() => handleCalendarDayClick(cell)}
                               className={`relative h-[38px] min-[390px]:h-[40px] min-w-0 lg:aspect-square lg:h-auto rounded-[0.55rem] min-[390px]:rounded-md lg:rounded-xl border text-[9px] min-[390px]:text-[10px] lg:text-sm font-medium transition-all ${isBlocked
                                 ? isPast
-                                  ? "bg-zinc-100 text-zinc-400 border-zinc-200 line-through cursor-not-allowed"
-                                  : "bg-red-100 text-red-500 border-red-200 line-through cursor-not-allowed"
+                                  ? "bg-zinc-100 text-zinc-400 border-zinc-200/60 line-through cursor-not-allowed"
+                                  : "bg-red-100 text-red-500 border-red-200/60 line-through cursor-not-allowed"
                                 : isStart || isEnd
-                                  ? "bg-green-600 text-white border-green-700 shadow-sm"
+                                  ? "bg-green-600 text-white border-green-600 shadow-sm"
                                   : isBetween
-                                    ? "bg-green-100 text-green-800 border-green-300"
-                                    : "bg-green-50 text-foreground border-green-200 hover:border-green-500 hover:bg-green-100"
+                                    ? "bg-green-100 text-green-800 border-green-200"
+                                    : "bg-green-50 text-foreground border-green-200/60 hover:border-green-400 hover:bg-green-100"
                                 } ${isToday ? "ring-2 ring-secondary/60" : ""}`}
                               disabled={isBlocked}
                               aria-label={key}
@@ -764,8 +756,11 @@ export default function LandingPage() {
 
                   <div className="mx-auto flex w-full max-w-[250px] lg:max-w-none flex-wrap items-center gap-1.5 min-[390px]:gap-2 lg:gap-3 text-[9px] min-[390px]:text-[10px] lg:text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full border border-green-200 bg-green-50" /> {t.booking.available}</span>
-                    <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full border border-green-700 bg-green-600" /> {t.booking.selected}</span>
+                    <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full bg-green-600" /> {t.booking.selected}</span>
                     <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full border border-red-200 bg-red-100" /> {t.booking.blocked}</span>
+                    <span className="lg:ml-auto">
+                      {calendarLoading ? t.booking.refreshing : calendarRefreshedAt ? `${t.booking.updated} ${new Date(calendarRefreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : t.booking.waiting}
+                    </span>
                   </div>
 
                   {calendarErrors.length > 0 && (
@@ -787,7 +782,7 @@ export default function LandingPage() {
             </Reveal>
 
             <Reveal delay={0.1} className="min-w-0 w-full max-w-[320px] min-[390px]:max-w-[360px] sm:max-w-2xl lg:max-w-none mx-auto">
-              <Card className="shadow-xl border-border/60 h-full bg-card/95">
+              <Card className="rounded-3xl border-0 shadow-[0_4px_30px_rgb(0_0_0/0.05)]">
                 <CardContent className="p-4 sm:p-6 md:p-8 space-y-5 font-sans">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
@@ -798,6 +793,7 @@ export default function LandingPage() {
                     </div>
                     <button
                       type="button"
+                      hidden={!checkin && !checkout}
                       onClick={() => { setCheckin(""); setCheckout(""); }}
                       className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
@@ -806,46 +802,32 @@ export default function LandingPage() {
                   </div>
 
                   <div className="grid gap-3">
-                    <div className="rounded-2xl border border-border bg-background/80 px-4 py-3">
-                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t.booking.checkin}</div>
-                      <div className="mt-1 text-sm sm:text-base font-medium text-foreground break-words">{checkin ? formatSelectedDate(checkin) : t.booking.selectDates}</div>
-                    </div>
-                    <div className="rounded-2xl border border-border bg-background/80 px-4 py-3">
-                      <div className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{t.booking.checkout}</div>
-                      <div className="mt-1 text-sm sm:text-base font-medium text-foreground break-words">{checkout ? formatSelectedDate(checkout) : t.booking.selectDates}</div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <DateField label={t.booking.checkin} value={checkin} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder} testId="input-checkin" onChange={typeDate(setCheckin)} />
+                      <DateField label={t.booking.checkout} value={checkout} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder} testId="input-checkout" onChange={typeDate(setCheckout)} />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-muted-foreground">{t.booking.guests}</label>
                       <input type="number" min="1" max="14" value={guests} onChange={e => setGuests(e.target.value)}
                         data-testid="input-guests"
-                        className="w-full border border-border rounded-2xl px-4 py-3 bg-background focus:outline-none focus:ring-2 focus:ring-primary text-sm font-sans" />
+                        className="w-full rounded-2xl px-4 py-3 bg-background focus:outline-none focus:ring-2 focus:ring-primary text-sm font-sans" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-muted-foreground">{t.booking.note}</label>
                       <input type="text" value={bookingNote} onChange={e => setBookingNote(e.target.value)}
                         placeholder={t.booking.notePlaceholder}
                         data-testid="input-note"
-                        className="w-full border border-border rounded-2xl px-4 py-3 bg-background focus:outline-none focus:ring-2 focus:ring-primary text-sm font-sans" />
+                        className="w-full rounded-2xl px-4 py-3 bg-background focus:outline-none focus:ring-2 focus:ring-primary text-sm font-sans" />
                     </div>
                   </div>
 
-                  <p className="text-xs text-muted-foreground">{t.booking.calendarOnly}</p>
+                  {selectedRangeInvalid && (
+                    <p role="alert" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">{t.booking.invalidRange}</p>
+                  )}
 
-                  <div className={`rounded-2xl border px-4 py-3 text-sm font-sans ${selectedRangeInvalid ? "border-amber-300 bg-amber-50 text-amber-900" : "border-border bg-muted text-foreground"}`}>
-                    <p className="font-medium mb-1 break-words">{checkin && checkout ? `${formatSelectedDate(checkin)} – ${formatSelectedDate(checkout)} (${t.booking.whatsappNights}: ${selectedNights})` : t.booking.selectDates}</p>
-                    <p>{selectedRangeInvalid ? t.booking.invalidRange : t.booking.requestReady}</p>
-                  </div>
-
-                  <div className="flex flex-col gap-3">
-                    <Button size="lg" className="w-full py-5 sm:py-6 text-sm sm:text-base" disabled={sendDisabled} data-action="bookingRequest" onClick={() => window.open(buildWhatsAppUrl(), "_blank", "noopener,noreferrer")}>
-                      {t.booking.sendRequest}
-                    </Button>
-                    <Button size="lg" variant="outline" className="w-full py-4 sm:py-5 text-sm sm:text-base border-secondary/40 text-secondary hover:bg-secondary/5" asChild>
-                      <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" data-testid="button-book-airbnb">
-                        {t.booking.airbnbBtn}
-                      </a>
-                    </Button>
-                  </div>
+                  <Button size="lg" className="w-full whitespace-normal py-5 sm:py-6 text-sm sm:text-base" disabled={sendDisabled} data-action="bookingRequest" onClick={() => window.open(buildWhatsAppUrl(), "_blank", "noopener,noreferrer")}>
+                    {t.booking.sendRequest}
+                  </Button>
                 </CardContent>
               </Card>
             </Reveal>

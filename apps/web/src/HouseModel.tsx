@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Rotate3d } from "lucide-react";
-import { cross, FLOOR_COLOR, faces, LABELS, unit, type Face, type Point } from "@/houseShape";
+import { Bath, BedDouble, CookingPot, Minus, Plus, Rotate3d, Sofa, type LucideIcon } from "lucide-react";
+import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseShape";
+import { cross, faces, unit, type Face, type Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
 
 type FloorId = "floor1" | "floor2";
-type LabelId = keyof typeof LABELS;
 
-const TEXT: Record<Language, { model: string; turn: string; entrance: string }> = {
-  az: { model: "Evin fırlanan maketi", turn: "Evi fırladın", entrance: "Giriş" },
-  en: { model: "Model of the house you can turn", turn: "Turn the house", entrance: "Entrance" },
-  ru: { model: "Вращающийся макет дома", turn: "Поверните дом", entrance: "Вход" },
+const TEXT: Record<Language, { model: string; turn: string; entrance: string; spare: string; kitchen: string; closer: string; farther: string }> = {
+  az: { model: "Evin fırlanan maketi", turn: "Evi fırladın", entrance: "Giriş", spare: "Əlavə qapı", kitchen: "Mətbəx", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır" },
+  en: { model: "Model of the house you can turn", turn: "Turn the house", entrance: "Entrance", spare: "Side door", kitchen: "Kitchen", closer: "Zoom in", farther: "Zoom out" },
+  ru: { model: "Вращающийся макет дома", turn: "Поверните дом", entrance: "Вход", spare: "Запасная дверь", kitchen: "Кухня", closer: "Приблизить", farther: "Отдалить" },
 };
 
 const VERTEX = `
@@ -30,10 +30,22 @@ const FULL_TURN_MS = 32_000;
 const REST_MS = 5_000;
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
 const TOP_SPEED = 0.006;
+const CLOSEST = 2.2;
+
+const DOOR_COUNT = Object.keys(DOORS).length;
+const HANGING = "pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-300";
+const LABELS: readonly Label[] = [...Object.values(DOORS), ...ROOMS];
+/** The attic is a bedroom too. */
+const ROOM_ICON: Record<FloorId, readonly LucideIcon[]> = { floor1: [BedDouble, Sofa, Bath], floor2: [BedDouble, BedDouble, Sofa, Bath] };
+
+/** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
+const namesRoom = (width: number) => width >= 600 ? { left: width * 0.16, bottom: 0 } : { left: 0, bottom: 72 };
 
 /** Turns the world to the camera: `yaw` 0 looks at the front, half a turn at the outside stairs. */
-function camera(yaw: number, pitch: number, aspect: number) {
-  const distance = Math.max(8, 9.4 / aspect) / Math.tan(FIELD / 2);
+function camera(yaw: number, pitch: number, zoom: number, width: number, height: number) {
+  const { left, bottom } = namesRoom(width);
+  const aspect = width / height;
+  const distance = Math.max(8 * height / (height - bottom), 9.4 * height / (width - left)) / Math.tan(FIELD / 2) / zoom;
   const back: Point = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const right = unit(cross([0, 1, 0], back));
   const up = cross(back, right);
@@ -41,10 +53,11 @@ function camera(yaw: number, pitch: number, aspect: number) {
   const shift = (axis: Point) => -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2]);
   const scale = 1 / Math.tan(FIELD / 2), near = 4, far = distance + 30;
   const depth = (far + near) / (near - far), offset = 2 * far * near / (near - far);
-  const column = (i: 0 | 1 | 2) => [right[i] * scale / aspect, up[i] * scale, back[i] * depth, -back[i]];
+  const column = (i: 0 | 1 | 2) =>
+    [right[i] * scale / aspect - back[i] * left / width, up[i] * scale - back[i] * bottom / height, back[i] * depth, -back[i]];
   const matrix = [
     ...column(0), ...column(1), ...column(2),
-    shift(right) * scale / aspect, shift(up) * scale, shift(back) * depth + offset, -shift(back),
+    shift(right) * scale / aspect - shift(back) * left / width, shift(up) * scale - shift(back) * bottom / height, shift(back) * depth + offset, -shift(back),
   ];
   return { matrix, back };
 }
@@ -124,18 +137,19 @@ function createPainter(canvas: HTMLCanvasElement) {
 /** The house as a see-through model: dragging turns it, each floor has its colour, and pressing a floor's name leads to it. */
 export function HouseModel({ lang, floors, onSelect, still, fallback }: {
   lang: Language;
-  floors: Record<FloorId, { title: string; guests: string }>;
+  floors: Record<FloorId, { title: string; guests: string; rooms: readonly { name: string }[] }>;
   onSelect: (id: FloorId) => void;
   /** No turning on its own, for people who asked their device for less motion. */
   still: boolean;
   fallback: ReactNode;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const labels = useRef<Partial<Record<LabelId, HTMLElement | null>>>({});
-  const angle = useRef({ ...START, speed: 0, touchedAt: -Infinity, dragging: false, x: 0, y: 0 });
+  const labels = useRef<(HTMLElement | null)[]>([]);
+  const angle = useRef({ ...START, speed: 0, touchedAt: -Infinity, dragging: false, x: 0, y: 0, zoom: 1, zoomTo: 1 });
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
   const [touched, setTouched] = useState(false);
+  const [zoom, setZoom] = useState(1);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -155,22 +169,24 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
         state.speed *= Math.exp(-passed / 350);
         if (!still && resting) state.yaw -= passed * 2 * Math.PI / FULL_TURN_MS;
       }
+      state.zoom += (state.zoomTo - state.zoom) * (1 - Math.exp(-passed / 120));
+      const zooming = Math.abs(state.zoomTo - state.zoom) > 0.002;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const width = Math.round(canvas.clientWidth * ratio), height = Math.round(canvas.clientHeight * ratio);
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       if (width && height) {
-        const { matrix, back } = camera(state.yaw, state.pitch, width / height);
+        const { matrix, back } = camera(state.yaw, state.pitch, state.zoom, canvas.clientWidth, canvas.clientHeight);
         painter(matrix, back);
-        for (const [id, label] of Object.entries(LABELS) as [LabelId, { at: Point; faces: Point }][]) {
-          const element = labels.current[id];
-          if (!element) continue;
-          const { left, top } = project(matrix, label.at);
+        LABELS.forEach(({ at, faces: side }, index) => {
+          const element = labels.current[index];
+          if (!element) return;
+          const { left, top } = project(matrix, at);
           element.style.left = `${left}%`;
           element.style.top = `${top}%`;
-          element.style.opacity = label.faces[0] * back[0] + label.faces[2] * back[2] > 0.15 ? "1" : "0";
-        }
+          element.style.opacity = !side || side[0] * back[0] + side[2] * back[2] > 0.2 ? "1" : "0";
+        });
       }
-      if (visible && (state.dragging || Math.abs(state.speed) > 1e-5 || !still)) frame = requestAnimationFrame(draw);
+      if (visible && (state.dragging || zooming || Math.abs(state.speed) > 1e-5 || !still)) frame = requestAnimationFrame(draw);
       else last = 0;
     };
     redraw.current = () => { if (visible && !frame) frame = requestAnimationFrame(draw); };
@@ -199,11 +215,18 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
     redraw.current();
   };
 
+  const zoomBy = (factor: number) => {
+    const next = Math.min(CLOSEST, Math.max(1, zoom * factor));
+    setZoom(next);
+    Object.assign(angle.current, { zoomTo: next, touchedAt: performance.now() });
+    redraw.current();
+  };
+
   if (!supported) return fallback;
   const text = TEXT[lang];
   return (
     <div className="relative mx-auto aspect-[5/6] max-w-4xl select-none overflow-hidden rounded-2xl bg-gradient-to-b from-[#e3edf1] to-[#f6f3ec] shadow-lg sm:aspect-[3/2]" data-testid="house-model">
-      <div className="absolute inset-x-0 top-0 h-[calc(100%-4.5rem)] sm:left-[16%] sm:h-full">
+      <div className="absolute inset-0">
         {/* Sideways drags turn the house; up and down still scrolls the page on a phone. */}
         <canvas ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
           className="h-full w-full cursor-grab touch-pan-y outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing"
@@ -232,22 +255,39 @@ export function HouseModel({ lang, floors, onSelect, still, fallback }: {
             event.preventDefault();
             turn(step[0], step[1]);
           }} />
-        {(["door1", "door2"] as const).map((id, i) => (
-          <span key={id} ref={element => { labels.current[id] = element; }} aria-hidden
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium text-white shadow-md transition-opacity duration-300 sm:text-sm"
-            style={{ backgroundColor: FLOOR_COLOR[i === 0 ? "floor1" : "floor2"] }}>
-            {text.entrance}
+        {([["entrance1", "floor1"], ["spare", "floor1"], ["entrance2", "floor2"]] as const).map(([id, floor], index) => (
+          <span key={id} ref={element => { labels.current[index] = element; }} aria-hidden
+            className={`${HANGING} z-10 rounded-full px-2.5 py-1 text-xs font-medium shadow-md ${id === "spare" ? "bg-white/90" : "text-white"}`}
+            style={id === "spare" ? { color: FLOOR_COLOR[floor] } : { backgroundColor: FLOOR_COLOR[floor] }}>
+            {id === "spare" ? text.spare : text.entrance}
           </span>
         ))}
+        {ROOMS.map(({ floor, room }, index) => {
+          const Icon = room === "kitchen" ? CookingPot : ROOM_ICON[floor][room];
+          return (
+            <span key={index} ref={element => { labels.current[DOOR_COUNT + index] = element; }} aria-hidden
+              className={`${HANGING} flex items-center gap-1.5 rounded-full bg-white/85 p-1 text-xs text-foreground/80 shadow-sm sm:px-2.5`}>
+              <Icon className="h-3.5 w-3.5" style={{ color: FLOOR_COLOR[floor] }} />
+              <span className="hidden sm:inline">{room === "kitchen" ? text.kitchen : floors[floor].rooms[room]?.name}</span>
+            </span>
+          );
+        })}
       </div>
       {/* The upper floor's name stands above the lower one's, clear of the house. */}
-      <div className="absolute inset-x-3 bottom-3 grid grid-cols-2 gap-2 sm:inset-x-auto sm:bottom-auto sm:left-5 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-3">
+      <div className="absolute inset-x-4 bottom-4 grid grid-cols-2 gap-4 sm:inset-x-auto sm:bottom-auto sm:left-7 sm:top-1/2 sm:-translate-y-1/2 sm:grid-cols-1 sm:gap-6">
         {(["floor2", "floor1"] as const).map(id => (
           <button key={id} type="button" onClick={() => onSelect(id)} data-testid={`house-model-${id}`}
-            className="rounded-xl px-3 py-2 text-center text-white shadow-md transition-[filter] hover:brightness-110 sm:px-5 sm:py-3"
-            style={{ backgroundColor: FLOOR_COLOR[id] }}>
-            <span className="block font-serif text-xl leading-tight lining-nums sm:text-3xl">{floors[id].title}</span>
-            <span className="block text-xs sm:text-sm">{floors[id].guests}</span>
+            className={`border-l-2 pl-3 pr-2 text-left transition hover:opacity-70 ${zoom > 1 ? "bg-white/80" : ""}`} style={{ borderColor: FLOOR_COLOR[id] }}>
+            <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>
+            <span className="block text-xs text-muted-foreground">{floors[id].guests}</span>
+          </button>
+        ))}
+      </div>
+      <div className="absolute right-3 top-3 flex flex-col gap-1.5">
+        {([[Plus, text.closer, 1.3, zoom >= CLOSEST], [Minus, text.farther, 1 / 1.3, zoom <= 1]] as const).map(([Icon, label, factor, disabled]) => (
+          <button key={label} type="button" aria-label={label} disabled={disabled} onClick={() => zoomBy(factor)}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-foreground/70 shadow-sm transition-colors hover:bg-white disabled:opacity-40">
+            <Icon className="h-4 w-4" />
           </button>
         ))}
       </div>

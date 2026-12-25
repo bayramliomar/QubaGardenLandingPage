@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cross, faces, LEVEL, STAIRS, type Point } from "./houseShape.ts";
+import { LEVEL, ROOMS, STAIRS } from "./houseShape.ts";
+import { cross, faces, type Point } from "./houseSolids.ts";
+import { translations } from "./i18n.ts";
 
 const minus = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
@@ -23,4 +25,14 @@ test("the outside stairs lead from the ground to the second floor, behind the ho
   assert.equal(STAIRS.turn[1], STAIRS.turnBack[1]);
   assert.equal(STAIRS.top[1], LEVEL.floor2);
   assert.ok(Object.values(STAIRS).every(point => point[2] < -3.5));
+});
+
+test("every room of the text has a place in the house, except the balcony", () => {
+  for (const floor of ["floor1", "floor2"] as const) {
+    const placed = ROOMS.filter(room => room.floor === floor);
+    // The kitchen is the one before the balcony.
+    assert.deepEqual(placed.map(room => room.room).filter(room => room !== "kitchen"),
+      translations.az.floors[floor].rooms.slice(0, -2).map((_, index) => index));
+    assert.equal(placed.filter(room => room.room === "kitchen").length, 1);
+  }
 });

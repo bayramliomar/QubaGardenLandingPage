@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@source "../../web/src/HouseModel.tsx";
 
 @theme {
   --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
@@ -10,6 +11,11 @@
   --color-forest: #2e4a3a;
   --color-gold: #8a6a37;
   --color-danger: #a8322a;
+  /* The names the site's own 3D house uses. */
+  --color-background: #f8f6f2;
+  --color-foreground: #2b2b2b;
+  --color-primary: #2e4a3a;
+  --color-primary-foreground: #f8f6f2;
 }
 
 body {

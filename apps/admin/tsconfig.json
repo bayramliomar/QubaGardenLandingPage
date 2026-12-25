@@ -6,6 +6,7 @@
     "incremental": true,
     "tsBuildInfoFile": ".tsbuildinfo",
     "noEmit": true,
+    "paths": { "@/*": ["../web/src/*"] },
     "allowImportingTsExtensions": true,
     "strict": true,
     "noUnusedLocals": true,

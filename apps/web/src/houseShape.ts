@@ -1,5 +1,5 @@
 /** The house itself, measured by eye from the photos: walls, roof, stairs, doors and rooms. */
-import { beam, box, cross, face, hex, outline, sub, type Color, type Point } from "./houseSolids.ts";
+import { beam, box, face, hex, outline, sub, type Color, type Point } from "./houseSolids.ts";
 import { BACK, FRONT, LEFT, LEVEL, RIGHT } from "./houseLabels.ts";
 import { firstFloorThings, secondFloorThings, atticThings, terraceTable } from "./houseInside.ts";
 

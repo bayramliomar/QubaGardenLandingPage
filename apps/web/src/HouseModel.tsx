@@ -14,14 +14,11 @@ import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
 type FloorId = "floor1" | "floor2";
 type StopId = "house" | "yard" | "gazebo" | "gate";
 
-/** The names of places are in `i18n.ts`, where the panel can change them. */
-const TEXT: Record<Language, { model: string; turn: string; touch: string; closer: string; farther: string; full: string; small: string; seasons: Record<Season, string>; rotate: string; walk: string }> = {
-  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq fırladır · 2 barmaq gəzdirir", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx",
-    seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" }, rotate: "Fırlat", walk: "Gəz" },
-  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger turns · 2 fingers move", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen",
-    seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" }, rotate: "Turn", walk: "Walk" },
-  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец вращает · 2 пальца двигают", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана",
-    seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" }, rotate: "Вращать", walk: "Гулять" },
+/** What only a screen reader or a resting mouse tells; the words on the picture are in `i18n.ts`, where the panel can change them. */
+const TEXT: Record<Language, { model: string; closer: string; farther: string; full: string; small: string }> = {
+  az: { model: "Evin fırlanan maketi", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx" },
+  en: { model: "Model of the house you can turn", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen" },
+  ru: { model: "Вращающийся макет дома", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана" },
 };
 
 /** The house up to its attic, for names that must not stand on it. */
@@ -556,10 +553,10 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         {SEASONS.map(id => {
           const Icon = SEASON_ICON[id];
           return (
-            <button key={id} type="button" aria-label={text.seasons[id]} aria-pressed={season === id} data-testid={`season-${id}`}
+            <button key={id} type="button" aria-label={names[id]} aria-pressed={season === id} data-testid={`season-${id}`}
               onClick={() => { setSeason(id); setPicked(true); }}
               className={`flex h-8 items-center gap-1.5 rounded-full px-2 text-xs transition-colors sm:px-3 ${season === id ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:bg-white"}`}>
-              <Icon className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{text.seasons[id]}</span>
+              <Icon className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{names[id]}</span>
             </button>
           );
         })}
@@ -576,7 +573,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           {full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
         </button>
       {!TOUCH && <div className="mt-0.5 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
-        {([[false, Rotate3d, text.rotate], [true, Hand, text.walk]] as const).map(([value, Icon, label]) => (
+        {([[false, Rotate3d, names.rotate], [true, Hand, names.walk]] as const).map(([value, Icon, label]) => (
           <button key={label} type="button" aria-label={label} aria-pressed={walking === value} data-testid={value ? "house-walk" : "house-turn"}
             onClick={() => { setWalking(value); setHeld(true); angle.current.speed = 0; }}
             className={`flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-full px-1.5 text-xs transition-colors sm:justify-start sm:rounded-xl sm:px-2.5 ${walking === value ? "bg-primary text-primary-foreground" : "text-foreground/70 hover:bg-white"}`}>
@@ -594,7 +591,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         ))}
       </div>
       <span aria-hidden className={`pointer-events-none absolute bottom-32 left-1/2 flex -translate-x-1/2 items-center sm:bottom-16 gap-2 whitespace-nowrap rounded-full bg-black/45 px-3.5 py-1.5 text-xs text-white transition-opacity duration-500 sm:text-sm ${touched ? "opacity-0" : ""}`}>
-        <Hand className="h-4 w-4" />{TOUCH ? text.touch : text.turn}
+        <Hand className="h-4 w-4" />{TOUCH ? names.touchHint : names.mouseHint}
       </span>
     </div>
     </div>

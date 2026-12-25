@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChartLine, History, Images, LogOut, Type } from "lucide-react";
+import { CalendarDays, ChartLine, History, House, Images, LogOut, Type } from "lucide-react";
 import { api, ApiError, setSignedOutHandler } from "./api";
 import { language, restoreLanguage, setLanguage, t, type Language } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ContentPage } from "./pages/ContentPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import { ModelPage } from "./pages/ModelPage";
 import { SetupPage } from "./pages/SetupPage";
 import { SignInPage } from "./pages/SignInPage";
 import { StatsPage } from "./pages/StatsPage";
@@ -15,6 +16,7 @@ import { Button, Notice } from "./ui";
 const TABS = [
   { id: "content", label: "Şəkil və video", icon: Images },
   { id: "texts", label: "Mətnlər", icon: Type },
+  { id: "model", label: "3D ev", icon: House },
   { id: "calendar", label: "Təqvim", icon: CalendarDays },
   { id: "stats", label: "Statistika", icon: ChartLine },
   { id: "history", label: "Tarixçə", icon: History },
@@ -66,13 +68,13 @@ export function App() {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4">
           <span className="flex items-center gap-2 py-2 font-serif text-lg text-forest"><img src="/logo.svg" alt="" className="size-8" />Quba Garden</span>
           <nav className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
             {TABS.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" aria-current={tab === id ? "page" : undefined}
                 onClick={() => { if (tab !== id && canLeave()) { setUnsaved(false); setTab(id); } }}
-                className={`flex min-h-12 items-center gap-2 whitespace-nowrap border-b-2 px-3 text-sm font-medium ${tab === id ? "border-forest text-forest" : "border-transparent text-soft hover:text-ink"}`}>
+                className={`flex min-h-12 items-center gap-2 whitespace-nowrap border-b-2 px-2.5 text-sm font-medium ${tab === id ? "border-forest text-forest" : "border-transparent text-soft hover:text-ink"}`}>
                 <Icon className="size-4" aria-hidden />{t(label)}
               </button>
             ))}
@@ -86,6 +88,7 @@ export function App() {
       <main className="mx-auto max-w-5xl px-4 py-6">
         {tab === "content" && <ContentPage onUnsavedChange={setUnsaved} />}
         {tab === "texts" && <TextsPage onUnsavedChange={setUnsaved} />}
+        {tab === "model" && <ModelPage onUnsavedChange={setUnsaved} />}
         {tab === "calendar" && <CalendarPage />}
         {tab === "stats" && <StatsPage />}
         {tab === "history" && (

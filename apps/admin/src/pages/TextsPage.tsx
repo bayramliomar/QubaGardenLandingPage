@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, RotateCcw, Undo2 } from "lucide-react";
 import { api, HOLD_MS, messageOf, type PreviousTexts, type TextGroup, type Texts, type TextValues } from "../api";
 import { formatMoment } from "../dates";
 import { t } from "../i18n";
-import { builtIn, clean, keyOf, languagesOf, textGroups, type BuiltInText, type TextGroupInfo } from "../siteTexts";
+import { builtIn, clean, isOnlyOnModel, keyOf, languagesOf, textGroups, type BuiltInText, type TextGroupInfo } from "../siteTexts";
 import { Button, Dialog, Notice, UndoNotice } from "../ui";
 
 const MAX_LENGTH = 1000;
@@ -31,7 +31,7 @@ export function TextsPage({ onUnsavedChange }: { onUnsavedChange: (unsaved: bool
       {error && <Notice tone="error">{error}</Notice>}
       {texts && textGroups().map(info => {
         const saved = texts.find(candidate => candidate.group === info.key);
-        return saved && <GroupEditor key={info.key} info={info} saved={saved} onSaved={load} onDirtyChange={markDirty} />;
+        return saved && <GroupEditor key={info.key} info={info} saved={saved} isShown={path => !isOnlyOnModel(path)} onSaved={load} onDirtyChange={markDirty} />;
       })}
     </div>
   );
@@ -54,8 +54,14 @@ function changesIn(info: TextGroupInfo, draft: TextValues): TextValues {
 const sameTexts = (a: TextValues, b: TextValues) =>
   Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(key => a[key] === b[key]);
 
-function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
-  info: TextGroupInfo; saved: Texts; onSaved: () => Promise<void>; onDirtyChange: (key: TextGroup, dirty: boolean) => void;
+/** Always saves the whole group, also when only a part of its texts is shown. */
+export function GroupEditor({ info, saved, isShown, language: only, preview, onSaved, onDirtyChange }: {
+  info: TextGroupInfo; saved: Texts; isShown: (path: string) => boolean;
+  /** Shows the boxes of one language only. */
+  language?: string;
+  /** What stands beside the boxes, given the texts as typed so far. */
+  preview?: (values: TextValues) => ReactNode;
+  onSaved: () => Promise<void>; onDirtyChange: (key: TextGroup, dirty: boolean) => void;
 }) {
   /** What is typed, by key; a missing key shows the built-in text. */
   const [draft, setDraft] = useState<TextValues>(saved.values);
@@ -98,7 +104,7 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
   const showPrevious = () => api.previousTexts(info.key).then(setPrevious, reason => setMessage({ tone: "error", text: messageOf(reason) }));
 
   return (
-    <details className="group rounded-2xl border border-line bg-white">
+    <details open={Boolean(preview)} className="group rounded-2xl border border-line bg-white">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="mr-auto">
           <span className="text-lg font-semibold">{info.title}</span>
@@ -108,19 +114,21 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
         <ChevronDown className="size-5 shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
-      <div className="border-t border-line p-4 sm:p-5">
+      <div className={`border-t border-line p-4 sm:p-5 ${preview ? "gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem]" : ""}`}>
+        {preview && <div className="mb-4 lg:sticky lg:top-16 lg:self-start">{preview(changes)}</div>}
+        <div>
         <button type="button" onClick={showPrevious} className="mb-2 flex min-h-11 items-center gap-2 text-sm text-soft hover:text-ink">
           <Undo2 className="size-4" aria-hidden />{t("Əvvəlki halları")}
         </button>
 
         <div className="space-y-6">
-          {info.fields.map(({ path, label }) => (
-            <fieldset key={path}>
+          {info.fields.filter(({ path }) => isShown(path)).map(({ path, label }) => (
+            <fieldset key={path} data-path={path}>
               <legend className="mb-2 font-medium">
                 {label}{builtIn(languagesOf(info.key)[0].id, path).kind === "list" && <span className="font-normal text-soft"> {t("(hər sətirdə biri)")}</span>}
               </legend>
-              <div className="grid gap-3 md:grid-cols-3">
-                {languagesOf(info.key).map(({ id, name }) => (
+              <div className={`grid gap-3 ${only ? "" : "md:grid-cols-3"}`}>
+                {languagesOf(info.key).filter(({ id }) => !only || id === only).map(({ id, name }) => (
                   <TextBox key={id} language={t(name)} lang={id} label={label} original={builtIn(id, path)}
                     changed={keyOf(id, path) in changes} value={draft[keyOf(id, path)]} onChange={text => edit(keyOf(id, path), text)} />
                 ))}
@@ -143,6 +151,7 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
             <Button tone="primary" disabled={saving} onClick={() => save(changes)}>{saving ? t("Saxlanır…") : t("Yadda saxla")}</Button>
           </div>
         )}
+        </div>
       </div>
 
       {previous && (

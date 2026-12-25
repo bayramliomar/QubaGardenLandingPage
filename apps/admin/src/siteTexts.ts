@@ -1,5 +1,6 @@
 import { translations, type Language } from "../../web/src/i18n";
 import { defaultContact, type Contact } from "../../web/src/contact";
+import { ROOMS } from "../../web/src/houseLabels";
 import { t, type Text } from "./i18n";
 import type { TextGroup } from "./api";
 
@@ -46,8 +47,17 @@ const MODEL_NAMES: [name: keyof typeof translations.az.floors.model, label: Text
   ["entrance", "giriş qapısı"], ["spare", "əlavə qapı"], ["kitchen", "mətbəx"],
   ["gazebo", "besedka"], ["table", "açıq oturacaq"], ["stream", "arx"], ["road", "yol"], ["yard", "həyətin girişi"],
   ["park", "park"], ["resort", "məstdərgah"],
+  ["winter", "qış"], ["spring", "yaz"], ["summer", "yay"], ["autumn", "payız"],
   ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toGate", "girişə aparan düymə"],
+  ["rotate", "fırladan düymə"], ["walk", "gəzdirən düymə"], ["mouseHint", "kompüterdə göstəriş"], ["touchHint", "telefonda göstəriş"],
 ];
+
+const MODEL_PATH = "floors.model.";
+/** Texts that stand only on the 3D house, so they are changed next to it. */
+export const isOnlyOnModel = (path: string) => path.startsWith(MODEL_PATH);
+/** Everything written on the 3D house: its own names, and the names of the floors and rooms. */
+export const isOnModel = (path: string) => isOnlyOnModel(path) || /^floors\.floor[12]\.(title|guests)$/.test(path)
+  || ROOMS.some(({ floor, room: index }) => path === `floors.${floor}.rooms.${index}.name`);
 
 /** Named in the panel's language of the moment. */
 export const textGroups = (): TextGroupInfo[] => [

@@ -70,6 +70,8 @@ export const translations = {
         gazebo: 'Besedka', table: 'Açıq oturacaq', stream: 'Arx', road: 'Xınalıq yolu', yard: 'Həyətin girişi',
         park: 'Heydər Əliyev parkı', resort: 'Məstdərgah',
         toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toGate: 'Giriş',
+        winter: 'Qış', spring: 'Yaz', summer: 'Yay', autumn: 'Payız', rotate: 'Fırlat', walk: 'Gəz',
+        mouseHint: 'Sürüşdürüb gəzin · sağ düymə ilə fırladın', touchHint: '1 barmaq fırladır · 2 barmaq gəzdirir',
       },
       whole: {
         title: 'Bütün ev',
@@ -225,6 +227,8 @@ export const translations = {
         gazebo: 'Gazebo', table: 'Open-air seating', stream: 'Stream', road: 'Khinalig road', yard: 'Yard gate',
         park: 'Heydar Aliyev Park', resort: 'Mastdargah',
         toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toGate: 'Gate',
+        winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', rotate: 'Turn', walk: 'Walk',
+        mouseHint: 'Drag to move · right button turns', touchHint: '1 finger turns · 2 fingers move',
       },
       whole: {
         title: 'Whole House',
@@ -380,6 +384,8 @@ export const translations = {
         gazebo: 'Беседка', table: 'Стол на воздухе', stream: 'Ручей', road: 'Хыналыгская дорога', yard: 'Вход во двор',
         park: 'Парк Гейдара Алиева', resort: 'Мастдаргях',
         toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toGate: 'Вход',
+        winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень', rotate: 'Вращать', walk: 'Гулять',
+        mouseHint: 'Тяните, чтобы двигаться · правая кнопка вращает', touchHint: '1 палец вращает · 2 пальца двигают',
       },
       whole: {
         title: 'Весь дом',

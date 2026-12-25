@@ -15,6 +15,9 @@ const ICONS: Record<ItemIcon, LucideIcon> = {
   other: Check,
 };
 
+/** One soft frame for every room, so its name, things and pictures read as one. */
+const FRAME = "rounded-2xl bg-[color-mix(in_srgb,var(--color-primary)_6%,var(--color-background))] shadow-[0_1px_8px_rgb(0_0_0/0.04)]";
+
 interface Room { name: string; items: readonly string[] }
 interface Floor { title: string; guests: string; summary: readonly string[]; rooms: readonly Room[]; amenities: readonly string[] }
 
@@ -45,26 +48,31 @@ export function FloorDetails({ floor, photos }: { floor: Floor; photos: readonly
         <p className="mt-2 font-medium text-primary">{summaryLine(floor)}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {sleeping.map((room, index) => (
-          <div key={index} className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:last:odd:col-span-2">
-            <h4 className="mb-3 font-sans font-semibold">{room.name}</h4>
-            <ul className="mb-4 space-y-2">{room.items.map(item => <Item key={item} text={item} large />)}</ul>
-            <div className="mt-auto">{strip(room)}</div>
+        {sleeping.map((room, index) => {
+          const alone = index % 2 === 0 && index === sleeping.length - 1;
+          return (
+            <div key={index} className={`flex flex-col gap-4 p-4 ${alone ? "sm:col-span-2 sm:flex-row sm:items-center sm:justify-between" : ""} ${FRAME}`}>
+              <div>
+                <h4 className="mb-3 font-sans font-semibold">{room.name}</h4>
+                <ul className="space-y-2">{room.items.map(item => <Item key={item} text={item} large />)}</ul>
+              </div>
+              <div className={alone ? "" : "mt-auto"}>{strip(room)}</div>
+            </div>
+          );
+        })}
+        {others.map((room, index) => (
+          <div key={index} className={`p-4 sm:col-span-2 ${FRAME}`}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h4 className="font-sans font-semibold">{room.name}</h4>
+              {strip(room)}
+            </div>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">{room.items.map(item => <Item key={item} text={item} />)}</ul>
           </div>
         ))}
+        <ul className={`flex flex-wrap gap-x-5 gap-y-2 p-4 sm:col-span-2 ${FRAME}`}>
+          {floor.amenities.map(item => <Item key={item} text={item} />)}
+        </ul>
       </div>
-      {others.map((room, index) => (
-        <div key={index}>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h4 className="font-sans font-semibold">{room.name}</h4>
-            {strip(room)}
-          </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">{room.items.map(item => <Item key={item} text={item} />)}</ul>
-        </div>
-      ))}
-      <ul className="flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-4">
-        {floor.amenities.map(item => <Item key={item} text={item} />)}
-      </ul>
     </>
   );
 }
@@ -80,7 +88,7 @@ export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [
         {floors.map((floor, index) => (
           <Fragment key={index}>
             {index > 0 && <Sign>+</Sign>}
-            <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+            <div className={`p-5 sm:p-6 ${FRAME}`}>
               <h4 className="font-sans text-lg font-semibold">{floor.title}</h4>
               <p className="mt-1 text-sm font-medium text-primary">{floor.guests}</p>
               <div className="mt-4 space-y-4">
@@ -96,7 +104,7 @@ export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [
         ))}
       </div>
       <div className="py-3"><Sign>=</Sign></div>
-      <div className="rounded-2xl border-2 border-primary/30 bg-primary/5 p-5 text-center sm:p-6">
+      <div className="rounded-2xl bg-primary/10 p-5 text-center sm:p-6">
         <h4 className="font-sans text-lg font-semibold">{whole.total}</h4>
         <p className="mt-1 font-medium text-primary">{summaryLine(whole)}</p>
         <ul className="mt-4 flex flex-col items-start gap-3 text-left sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">

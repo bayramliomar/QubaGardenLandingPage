@@ -1,5 +1,5 @@
 import type { SyntheticEvent } from "react";
-import { parseTexts, type TextChanges } from "./siteTexts";
+import { parseTexts, type TextChanges } from "./siteTexts.ts";
 
 export interface SiteMedia { kind: "image" | "video"; url: string }
 
@@ -16,6 +16,8 @@ const video = (name: string): SiteMedia => ({ kind: "video", url: `${MEDIA_BASE_
 const imageUrl = (folder: string, number: number) => `${MEDIA_BASE_URL}/images/${folder}/${folder}-${number}-optimized.jpg`;
 const gallery = (folder: string, numbers: number[]): SiteMedia[] =>
   numbers.map(number => ({ kind: "image", url: imageUrl(folder, number) }));
+/** Added from the admin panel. */
+const uploaded = (name: string): SiteMedia => ({ kind: "image", url: `https://calendar.qubagarden.com/media/${name}.jpg` });
 
 /** Shown behind the videos until they load. */
 export const BACKDROP_URL = imageUrl("outdoor", 1);
@@ -25,7 +27,11 @@ export const defaultContent: SiteContent = {
   hero: [video("Winter_2"), video("Winter_1"), video("cover")],
   about: [video("waterfall")],
   floor1Gallery: gallery("floor1", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18]),
-  floor2Gallery: gallery("floor2", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]),
+  floor2Gallery: [
+    ...gallery("floor2", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]),
+    ...["01a2abb396507084ba5d09b774c347c8", "01a2abb39a6e72f09fb7204cbb3b4540", "01a2abb39db2718fadaa2d242289c801"].map(uploaded),
+    ...gallery("floor2", [19]),
+  ],
   floor1Video: [video("cover")],
   floor2Video: [video("cover")],
   texts: {},

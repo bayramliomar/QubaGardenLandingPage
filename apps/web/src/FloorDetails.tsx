@@ -4,6 +4,7 @@ import {
   Shirt, ShowerHead, Sofa, SoapDispenserDroplet, SquareParking, Thermometer, Toilet, Trees, Tv, WashingMachine, Wifi, Wind,
   type LucideIcon,
 } from "lucide-react";
+import { PhotoStrip } from "@/PhotoStrip";
 import { isBed, itemIcon, type ItemIcon } from "@/itemIcon";
 
 const ICONS: Record<ItemIcon, LucideIcon> = {
@@ -33,9 +34,10 @@ const summaryLine = ({ guests, summary }: { guests: string; summary: readonly st
 const sleepingRooms = (floor: Floor) => floor.rooms.filter(room => room.items.some(isBed));
 
 /** Where everyone sleeps comes first, then what else the floor has. */
-export function FloorDetails({ floor }: { floor: Floor }) {
+export function FloorDetails({ floor, photos }: { floor: Floor; photos: readonly (readonly string[])[] }) {
   const sleeping = sleepingRooms(floor);
-  const others = floor.rooms.filter(room => !room.items.some(isBed));
+  const others = floor.rooms.filter(room => !sleeping.includes(room));
+  const strip = (room: Room) => <PhotoStrip name={room.name} photos={photos[floor.rooms.indexOf(room)] ?? []} />;
   return (
     <>
       <div>
@@ -44,15 +46,19 @@ export function FloorDetails({ floor }: { floor: Floor }) {
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {sleeping.map((room, index) => (
-          <div key={index} className="rounded-2xl border border-border bg-card p-4 sm:last:odd:col-span-2">
-            <h4 className="font-sans mb-3 font-semibold">{room.name}</h4>
-            <ul className="space-y-2">{room.items.map(item => <Item key={item} text={item} large />)}</ul>
+          <div key={index} className="flex flex-col rounded-2xl border border-border bg-card p-4 sm:last:odd:col-span-2">
+            <h4 className="mb-3 font-sans font-semibold">{room.name}</h4>
+            <ul className="mb-4 space-y-2">{room.items.map(item => <Item key={item} text={item} large />)}</ul>
+            <div className="mt-auto">{strip(room)}</div>
           </div>
         ))}
       </div>
       {others.map((room, index) => (
         <div key={index}>
-          <h4 className="font-sans mb-2 font-semibold">{room.name}</h4>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h4 className="font-sans font-semibold">{room.name}</h4>
+            {strip(room)}
+          </div>
           <ul className="flex flex-wrap gap-x-5 gap-y-2">{room.items.map(item => <Item key={item} text={item} />)}</ul>
         </div>
       ))}

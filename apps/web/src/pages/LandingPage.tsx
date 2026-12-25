@@ -12,6 +12,7 @@ import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { translate } from "@/siteTexts";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
+import { roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
@@ -905,7 +906,7 @@ export default function LandingPage() {
             {/* Floor 1 */}
             <div className="grid gap-8 md:grid-cols-2 md:gap-12 items-start">
               <Reveal className="order-2 md:order-1 space-y-5" delay={0.1}>
-                <FloorDetails floor={t.floors.floor1} />
+                <FloorDetails floor={t.floors.floor1} photos={roomPhotos("floor1", floor1Imgs)} />
                 {floor1Video && (
                   <div className="pt-4 border-t border-border">
                     <VideoSlot url={floor1Video} label={t.floors.floor1.videoLabel} poster={floor1Imgs[0]} />
@@ -922,7 +923,7 @@ export default function LandingPage() {
                 <FloorCarousel images={floor2Imgs} testId="carousel-floor-2" />
               </Reveal>
               <Reveal className="space-y-5" delay={0.1}>
-                <FloorDetails floor={t.floors.floor2} />
+                <FloorDetails floor={t.floors.floor2} photos={roomPhotos("floor2", floor2Imgs)} />
                 {floor2Video && (
                   <div className="pt-4 border-t border-border">
                     <VideoSlot url={floor2Video} label={t.floors.floor2.videoLabel} poster={floor2Imgs[0]} />

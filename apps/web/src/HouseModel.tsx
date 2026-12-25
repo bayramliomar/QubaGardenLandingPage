@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowRight, Bath, BedDouble, CookingPot, Flower2, Hand, Hotel, Leaf, MapPin, Maximize, Minimize, Minus, PersonStanding, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, Bath, BedDouble, CookingPot, Flower2, Hand, Hotel, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
 import { clearPitch, createPainter, farthestZoom, groundUnder, heightAt, project, viewOf, type Gaze } from "@/housePainter";
@@ -48,17 +48,10 @@ const ENTRANCE = { floor1: "door1", floor2: "door2" } as const satisfies Record<
 const FLOOR_INK: Record<FloorId, string> = { floor1: "#5b35a8", floor2: "#8a5a06" };
 /** How far from the house one can walk. */
 const REACH = { left: -16, right: 34, back: -18, front: 32 };
-/** A touch this many metres past the end of the walk still leads to its end; farther off are the hills and the sky. */
-const BEYOND = 25;
-/** A finger that stayed this short and moved this little touched a place and did not turn the house. */
-const TAP = { ms: 350, pixels: 9 };
-const FIGURE_MS = 1800;
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
 const TOP_SPEED = 0.006;
 /** How long the yard goes on after the hand lets go, at the speed it had. */
 const GLIDE_MS = 150;
-/** How long a way to a chosen place takes to reach its speed. */
-const SET_OFF_MS = 320;
 const CLOSEST = 2.2;
 const SEASON_MS = 12_000;
 const SEASON_ICON: Record<Season, LucideIcon> = { winter: Snowflake, spring: Flower2, summer: Sun, autumn: Leaf };
@@ -120,7 +113,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labels = useRef<(HTMLElement | null)[]>([]);
   const [firstLook] = useState(() => stopFor("house", window.innerWidth < 640));
-  const angle = useRef({ ...firstLook, goal: firstLook, speed: 0, tilt: firstLook.pitch, walked: false, fling: [0, 0], touchedAt: -Infinity, leftAt: -Infinity, dragging: false });
+  const angle = useRef({ ...firstLook, goal: firstLook, speed: 0, tilt: firstLook.pitch, walked: false, fling: [0, 0], touchedAt: -Infinity, dragging: false });
   const signs = useRef<(HTMLElement | null)[]>([]);
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
@@ -128,9 +121,6 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const [start, setStart] = useState(0);
   const past3d = useRef<{ failures: number; startedAt: number; dots: number; scene?: Scene }>({ failures: 0, startedAt: 0, dots: PHONE_DOTS });
   const [touched, setTouched] = useState(false);
-  const figure = useRef<{ at?: Point; timer?: ReturnType<typeof setTimeout> }>({}), figureRef = useRef<HTMLSpanElement>(null);
-  /** Where and when the only finger came down; nothing once it cannot be a touch any more. */
-  const tap = useRef<{ x: number; y: number; time: number }>(undefined);
   /** The floor whose entrance the guest was led to and still looks at. */
   const [door, setDoor] = useState<FloorId>();
   const [zoom, setZoom] = useState(firstLook.zoom);
@@ -141,7 +131,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const [full, setFull] = useState(false);
   /** What waits until the full screen is closed. */
   const afterFull = useRef<() => void>(undefined);
-  const pair = useRef<{ follow: ReturnType<typeof followPair>; middle: Point2 }>(undefined);
+  const pair = useRef<ReturnType<typeof followPair>>(undefined);
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const [season, setSeason] = useState<Season>(() => seasonOf(new Date().getMonth()));
   const [picked, setPicked] = useState(false);
@@ -174,9 +164,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         state.yaw += state.speed * passed;
         state.speed = Math.abs(state.speed) > 2e-5 ? state.speed * Math.exp(-passed / 350) : 0;
       }
-      // Glides to where a button or the hand leads; turning by hand has its own speed. It sets off as gently as it arrives, except under the hand, which it keeps up with.
-      const setOff = state.walked ? 1 : Math.min(1, 0.08 + (now - state.leftAt) / SET_OFF_MS);
-      const glide = 1 - Math.exp(-passed * setOff / (state.walked ? 70 : 220));
+      // Glides to where a button or the hand leads; turning by hand has its own speed.
+      const glide = 1 - Math.exp(-passed / (state.walked ? 70 : 220));
       let gliding = false;
       for (const key of ["x", "z", "yaw", "pitch", "zoom"] as const) {
         const left = state.goal[key] - state[key];
@@ -270,10 +259,6 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           put(element, left, top, free);
         };
         for (const [index, id] of PLACE_IDS.entries()) write(signs.current[index], spotFor(scene.places[id]));
-        if (figureRef.current) {
-          const at = figure.current.at, { left, top } = at ? project(view, at) : { left: 0, top: 0 };
-          put(figureRef.current, left, top, Boolean(at));
-        }
         const spots = scene.road.map(spotFor);
         if (!spots[roadSign].free) roadSign = Math.max(0, spots.findIndex(({ free }) => free));
         write(signs.current[PLACE_IDS.length], spots[roadSign]);
@@ -409,30 +394,6 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     redraw.current();
   };
 
-  /** Where a finger touched the ground the picture goes, and a little figure stands there meanwhile. */
-  const walkTo = (touch: Point2) => {
-    const state = angle.current, canvas = canvasRef.current, heights = past3d.current.scene?.heights;
-    if (!canvas || !heights) return;
-    const { left, top, width, height } = canvas.getBoundingClientRect(), gaze = { ...state, pitch: state.tilt }, view = viewOf(gaze, width, height, heights);
-    const ground = groundUnder(gaze, touch.x - left, touch.y - top, width, height, heights);
-    // Behind a finger on the house there is ground too, but the house is what was meant: the way from the eye to the ground goes through it.
-    const floor = heightAt(heights, ...ground), { stand } = view;
-    const onHouse = Array.from({ length: 200 }, (_, i) => i / 200).some(part => {
-      const [x, y, z] = [ground[0] + (stand[0] - ground[0]) * part, floor + (stand[1] - floor) * part, ground[1] + (stand[2] - ground[1]) * part];
-      return Math.abs(x) < 4.3 && z > -4.8 && z < 5.4 && y < 7.6;
-    });
-    const [x, z] = onHouse ? [0, 1] : ground;
-    if (x < REACH.left - BEYOND || x > REACH.right + BEYOND || z < REACH.back - BEYOND || z > REACH.front + BEYOND) return;
-    state.goal = { ...state.goal, x: Math.min(REACH.right, Math.max(REACH.left, x)), z: Math.min(REACH.front, Math.max(REACH.back, z)) };
-    Object.assign(state, { speed: 0, walked: false, leftAt: performance.now() });
-    clearTimeout(figure.current.timer);
-    figure.current = {
-      at: onHouse ? undefined : [x, heightAt(heights, x, z) + 0.2, z],
-      timer: setTimeout(() => { figure.current.at = undefined; redraw.current(); }, FIGURE_MS),
-    };
-    moved();
-  };
-
   const turn = (yaw: number, pitch: number) => {
     const state = angle.current;
     state.yaw += yaw;
@@ -446,8 +407,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     return Math.min(CLOSEST, Math.max(farthestZoom(clientWidth, clientHeight), zoom));
   };
 
-  /** Moves over the yard as over a map: the place that was under the hand comes under its new place, nearer when two fingers ask for it. */
-  const drag = (from: Point2, to: Point2, factor = 1) => {
+  /** Moves over the yard as over a map: the place that was under the hand comes under its new place, nearer and turned when two fingers ask for it. */
+  const drag = (from: Point2, to: Point2, factor = 1, turned = 0) => {
     const state = angle.current, canvas = canvasRef.current, heights = past3d.current.scene?.heights;
     if (!canvas || !heights) return;
     const { left, top, width, height } = canvas.getBoundingClientRect(), before = state.goal;
@@ -455,7 +416,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     const under = (gaze: Gaze, { x, y }: Point2) =>
       groundUnder({ ...gaze, pitch: Math.max(gaze.pitch, clearPitch(gaze, width, height, heights)) }, x - left, y - top, width, height, heights, floor);
     // The hand moves the goal and the picture follows within a few frames, so that uneven touches do not show.
-    const [heldX, heldZ] = under(before, from), next = { ...before, zoom: keptZoom(before.zoom * factor) };
+    const [heldX, heldZ] = under(before, from), next = { ...before, yaw: before.yaw + turned, zoom: keptZoom(before.zoom * factor) };
     // The viewer rises and sinks with the ground on the way, so the first answer is only close; a few more bring it under the hand.
     for (let i = 0; i < 4; i++) {
       const [x, z] = under(next, to);
@@ -466,17 +427,9 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     Object.assign(state, { walked: true, speed: 0 });
     // How fast the hand goes, for the glide after it lets go.
     const time = Math.max(8, performance.now() - state.touchedAt);
-    state.fling = factor === 1
+    state.fling = factor === 1 && !turned
       ? [state.fling[0] * 0.7 + (state.goal.x - before.x) / time * 0.3, state.fling[1] * 0.7 + (state.goal.z - before.z) / time * 0.3] : [0, 0];
     moved();
-  };
-
-  /** How far down the page the place in the middle of the picture lies. */
-  const lookedAt = () => {
-    const canvas = canvasRef.current, heights = past3d.current.scene?.heights, { goal } = angle.current;
-    if (!canvas || !heights) return 0;
-    const { top, width, height } = canvas.getBoundingClientRect(), gaze = { ...goal, pitch: Math.max(goal.pitch, clearPitch(goal, width, height, heights)) };
-    return top + project(viewOf(gaze, width, height, heights), [goal.x, heightAt(heights, goal.x, goal.z), goal.z]).top * height / 100;
   };
 
   const zoomTo = (next: number) => {
@@ -499,7 +452,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     const yaw = state.yaw + Math.atan2(Math.sin(stop.yaw - state.yaw), Math.cos(stop.yaw - state.yaw));
     // A narrow picture shows the same width from farther away.
     const narrow = id !== "house" && id !== "gazebo" && phone ? 0.75 : 1, next = keptZoom(stop.zoom * narrow);
-    Object.assign(state, { goal: { ...stop, yaw, zoom: next }, speed: 0, walked: false, leftAt: performance.now() });
+    Object.assign(state, { goal: { ...stop, yaw, zoom: next }, speed: 0, walked: false });
     setZoom(next);
     moved();
   };
@@ -511,7 +464,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     <div className="relative mx-auto aspect-[5/6] max-w-4xl sm:aspect-[3/2]" data-testid="house-model">
     <div ref={frameRef} className={`select-none overflow-hidden ${full ? "fixed inset-0 z-[300] bg-background" : "absolute inset-0 rounded-2xl shadow-lg"}`}>
       <div className="absolute inset-0">
-        {/* One finger turns the house and leads to the place it touches; two either bring the yard nearer or slide it. With a mouse the right button does what the chosen button does not. */}
+        {/* One finger turns the house, two walk over the yard and bring it nearer. With a mouse the right button does what the chosen button does not. */}
         <canvas key={start} ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
           className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held || full ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
@@ -521,8 +474,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
             Object.assign(angle.current, { dragging: true, speed: 0, fling: [0, 0] });
             const [first, second] = fingers.current.values();
-            pair.current = second && { follow: followPair(first, second), middle: { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 } };
-            tap.current = second || event.pointerType === "mouse" ? undefined : { x: event.clientX, y: event.clientY, time: performance.now() };
+            pair.current = second && followPair(first, second);
           }}
           onPointerMove={event => {
             const state = angle.current, finger = fingers.current.get(event.pointerId);
@@ -531,27 +483,18 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             Object.assign(finger, { x: event.clientX, y: event.clientY });
             const [first, second] = fingers.current.values();
             if (second) {
-              if (!pair.current) return;
-              // Hands on the house or the hills would hold ground far behind them, and the yard would rush by: they hold what is looked at.
-              const { follow } = pair.current, middle = { x: pair.current.middle.x, y: Math.max(pair.current.middle.y, lookedAt()) }, { zoom: factor, right, down } = follow(first, second);
-              // What lay between the fingers at first stays in its place while the yard comes nearer.
-              if (right || down || factor !== 1) drag(middle, { x: middle.x + right, y: middle.y + down }, factor);
-              pair.current.middle = { x: pair.current.middle.x + right, y: pair.current.middle.y + down };
+              const move = pair.current?.(first, second);
+              if (!move) return;
+              const to = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+              if (move.right || move.down || move.zoom !== 1 || move.turn) drag({ x: to.x - move.right, y: to.y - move.down }, to, move.zoom, move.turn);
               return;
             }
             if (walking !== (event.shiftKey || event.buttons === 2)) { drag({ x: event.clientX - right, y: event.clientY - down }, finger); return; }
-            if (tap.current && Math.hypot(event.clientX - tap.current.x, event.clientY - tap.current.y) < TAP.pixels) return;
-            tap.current = undefined;
             const yaw = -right * 0.008, speed = yaw / Math.max(8, performance.now() - state.touchedAt);
             state.speed = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, speed));
             turn(yaw, event.pointerType === "mouse" ? down * 0.005 : 0);
           }}
-          onPointerUp={() => {
-            setHeld(true);
-            const touch = tap.current;
-            tap.current = undefined;
-            if (touch && performance.now() - touch.time < TAP.ms) walkTo(touch);
-          }}
+          onPointerUp={() => setHeld(true)}
           onLostPointerCapture={event => {
             const state = angle.current;
             fingers.current.delete(event.pointerId);
@@ -586,7 +529,6 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             {id === "resort" ? <Hotel className="h-3.5 w-3.5" /> : <MapPin className="h-3 w-3" />}{names[id]}
           </span>
         ))}
-        <span ref={figureRef} aria-hidden className={`${HANGING} z-10 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-2 ring-white`}><PersonStanding className="h-5 w-5" /></span>
         {([["entrance1", "floor1"], ["spare", "floor1"], ["entrance2", "floor2"]] as const).map(([id, floor], index) => (
           <span key={id} ref={element => { labels.current[index] = element; }} aria-hidden
             className={`${HANGING} z-10 rounded-full px-2.5 py-1 text-xs font-medium shadow-md ${id === "spare" ? "bg-white/90" : "text-white"}`}

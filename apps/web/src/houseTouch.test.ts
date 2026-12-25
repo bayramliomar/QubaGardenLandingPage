@@ -4,9 +4,9 @@ import { followPair, type Finger, type PairMove } from "./houseTouch.ts";
 
 /** Moves the fingers one after the other, as a phone reports them, and adds up what was asked for. */
 function play(path: (t: number) => [Finger, Finger], steps = 60) {
-  const [a, b] = path(0), follow = followPair(a, b), sum: PairMove = { zoom: 1, right: 0, down: 0 };
+  const [a, b] = path(0), follow = followPair(a, b), sum: PairMove = { zoom: 1, turn: 0, right: 0, down: 0 };
   let last = [a, b];
-  const add = (move: PairMove) => { sum.zoom *= move.zoom; sum.right += move.right; sum.down += move.down; };
+  const add = (move: PairMove) => { sum.zoom *= move.zoom; sum.turn += move.turn; sum.right += move.right; sum.down += move.down; };
   for (let i = 1; i <= steps; i++) {
     const next = path(i / steps);
     add(follow(next[0], last[1]));
@@ -18,43 +18,47 @@ function play(path: (t: number) => [Finger, Finger], steps = 60) {
 const around = (angle: number, reach: number): [Finger, Finger] =>
   [{ x: 160 - Math.cos(angle) * reach, y: 200 - Math.sin(angle) * reach }, { x: 160 + Math.cos(angle) * reach, y: 200 + Math.sin(angle) * reach }];
 
-test("spreading or closing two fingers never slides the yard, even when the hand drifts", () => {
-  for (const drift of [0, 25]) {
-    const nearer = play(t => around(0.4, 50 + 50 * t).map(({ x, y }) => ({ x: x + drift * t, y: y + drift * t })) as [Finger, Finger]);
-    assert.ok(nearer.zoom > 1.6 && nearer.zoom <= 2.01, `${nearer.zoom}`);
-    assert.deepEqual([nearer.right, nearer.down], [0, 0]);
-  }
-  const away = play(t => around(1.2, 100 - 50 * t));
-  assert.ok(away.zoom < 0.62 && away.right === 0 && away.down === 0);
-});
-
-test("a thumb held still while the other finger goes away brings the yard nearer only", () => {
-  const { zoom, right, down } = play(t => [{ x: 80, y: 300 }, { x: 160 + 120 * t, y: 220 - 120 * t }]);
-  assert.ok(zoom > 1.8);
-  assert.deepEqual([right, down], [0, 0]);
-});
-
-test("sliding two fingers any way never brings the yard nearer, even when they come apart a little", () => {
-  for (const steps of [8, 60]) for (const [x, y] of [[120, 10], [-120, 0], [0, 130], [90, -90]]) {
-    const { zoom, right, down } = play(t => [{ x: 160 + x * t, y: 200 + y * t }, { x: 250 + (x + 20) * t, y: 220 + y * t }], steps);
-    assert.equal(zoom, 1);
-    assert.ok(Math.hypot(right - x, down - y) < 45, `${steps} ${x} ${y}: ${right} ${down}`);
+test("turning two fingers turns the yard the same way and hardly brings it nearer", () => {
+  for (const way of [1, -1]) {
+    const { zoom, turn, right, down } = play(t => around(way * t * 1.2, 80));
+    assert.ok(turn * way > 0.9 && turn * way <= 1.2, `${turn}`);
+    assert.ok(Math.abs(zoom - 1) < 0.02 && Math.abs(right) < 2 && Math.abs(down) < 2);
   }
 });
 
-test("what the fingers began with stays until they are lifted", () => {
-  const { zoom, right } = play(t => t < 0.5 ? around(0, 50 + 100 * t) : around(0, 100).map(({ x, y }) => ({ x: x + 200 * (t - 0.5), y })) as [Finger, Finger]);
-  assert.ok(zoom > 1.5);
-  assert.equal(right, 0);
+test("a thumb held still while the other finger goes round it turns the yard too", () => {
+  const thumb = { x: 80, y: 300 };
+  const { turn } = play(t => [thumb, { x: 80 + 160 * Math.cos(-1 + t), y: 300 + 160 * Math.sin(-1 + t) }]);
+  assert.ok(turn > 0.7);
+});
+
+test("spreading two fingers only brings the yard nearer", () => {
+  const { zoom, turn } = play(t => around(0.4 + 0.05 * t, 50 + 50 * t));
+  assert.ok(zoom > 1.6 && zoom <= 2.01);
+  assert.equal(turn, 0);
+});
+
+test("sliding both fingers neither spreads nor turns", () => {
+  const { zoom, turn, right, down } = play(t => [{ x: 100 + 120 * t, y: 200 + 10 * t }, { x: 200 + 120 * t, y: 220 + 10 * t }]);
+  assert.ok(right > 100 && right <= 120 && down > 0);
+  assert.equal(zoom, 1);
+  assert.equal(turn, 0);
+});
+
+test("both fingers may slide and spread at once, and what was spread can be taken back", () => {
+  const { zoom, right } = play(t => [{ x: 100 + 100 * t, y: 200 }, { x: 180 + 220 * t, y: 200 }]);
+  assert.ok(right > 140 && zoom > 1.8, `${right} ${zoom}`);
+  const back = play(t => around(0, 60 + 60 * Math.sin(t * Math.PI)));
+  assert.ok(back.zoom < 1 && back.zoom > 0.8, `${back.zoom}`);
 });
 
 test("two resting fingers do nothing", () => {
-  assert.deepEqual(play(t => around(0.02 * t, 80)), { zoom: 1, right: 0, down: 0 });
+  assert.deepEqual(play(t => around(0.02 * t, 80)), { zoom: 1, turn: 0, right: 0, down: 0 });
 });
 
 test("the caller may keep moving the same two fingers", () => {
   const a = { x: 100, y: 200 }, b = { x: 200, y: 200 }, follow = followPair(a, b);
   let zoom = 1;
   for (let i = 0; i < 30; i++) { b.x += 3; zoom *= follow(a, b).zoom; }
-  assert.ok(zoom > 1.4);
+  assert.ok(zoom > 1.6);
 });

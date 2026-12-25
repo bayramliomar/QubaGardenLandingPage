@@ -59,8 +59,8 @@ export function FloorDetails({ floor, photos }: { floor: Floor; photos: readonly
   return (
     <>
       <div>
-        <h3 className="text-xl sm:text-2xl">{floor.title}</h3>
-        <p className="mt-2 font-medium text-primary">{summaryLine(floor)}</p>
+        <h3 className="font-serif text-3xl font-normal lining-nums tracking-tight sm:text-4xl">{floor.title}</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{summaryLine(floor)}</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2">
         {rooms.map((room, index) => (
@@ -88,14 +88,14 @@ interface Whole { title: string; total: string; guests: string; summary: readonl
 export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [Floor, Floor] }) {
   return (
     <div>
-      <h3 className="mb-6 text-center text-xl sm:text-2xl">{whole.title}</h3>
+      <h3 className="mb-6 text-center font-serif text-3xl font-normal tracking-tight sm:text-4xl">{whole.title}</h3>
       <div className="grid items-stretch gap-3 md:grid-cols-[1fr_auto_1fr]">
         {floors.map((floor, index) => (
           <Fragment key={index}>
             {index > 0 && <Sign>+</Sign>}
             <div className={`p-5 sm:p-6 ${FRAME}`}>
               <h4 className="text-lg">{floor.title}</h4>
-              <p className="mt-1 text-sm font-medium text-primary">{floor.guests}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{floor.guests}</p>
               <div className="mt-4 space-y-4">
                 {sleepingRooms(floor).map((room, roomIndex) => (
                   <div key={roomIndex}>
@@ -111,7 +111,7 @@ export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [
       <div className="py-3"><Sign>=</Sign></div>
       <div className="rounded-2xl bg-primary/10 p-5 text-center sm:p-6">
         <h4 className="text-lg">{whole.total}</h4>
-        <p className="mt-1 font-medium text-primary">{summaryLine(whole)}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{summaryLine(whole)}</p>
         <ul className="mt-4 flex flex-col items-start gap-3 text-left sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">
           {whole.beds.map(item => <Item key={item} text={item} />)}
         </ul>

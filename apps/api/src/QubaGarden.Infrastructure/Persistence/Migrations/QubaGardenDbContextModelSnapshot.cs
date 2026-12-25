@@ -894,6 +894,13 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Values = "{}",
                             Version = 1
+                        },
+                        new
+                        {
+                            Group = 10,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
                         });
                 });
 

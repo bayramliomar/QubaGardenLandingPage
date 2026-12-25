@@ -1,11 +1,19 @@
 import { translations, type Language } from "../../web/src/i18n";
+import { defaultContact, type Contact } from "../../web/src/contact";
 import type { TextGroup } from "./api";
 
-export const LANGUAGES: { id: Language; name: string }[] = [
+/** `all`: the same in every language. */
+type TextLanguage = Language | "all";
+interface LanguageInfo { id: TextLanguage; name: string }
+
+const LANGUAGES: LanguageInfo[] = [
   { id: "az", name: "Azərbaycanca" },
   { id: "en", name: "İngiliscə" },
   { id: "ru", name: "Rusca" },
 ];
+
+const EVERY_LANGUAGE: LanguageInfo[] = [{ id: "all", name: "Bütün dillərdə" }];
+export const languagesOf = (group: TextGroup) => (group === "contact" ? EVERY_LANGUAGE : LANGUAGES);
 
 /** Where the text lives in the site's own `i18n.ts`, and what the owner sees above it. */
 export interface TextField { path: string; label: string }
@@ -22,6 +30,10 @@ const floorFields = (floor: "floor1" | "floor2", name: string) => [
 ];
 
 export const TEXT_GROUPS: TextGroupInfo[] = [
+  { key: "contact", title: "Telefon və WhatsApp", hint: "Qonaqların zəng etdiyi və yazdığı nömrələr. Dəyişəndən sonra saytda özünüz sınayın.", fields: [
+    field("contact.phone", "Zəng nömrəsi"),
+    field("contact.whatsapp", "WhatsApp nömrəsi"),
+  ] },
   { key: "hero", title: "Yuxarı hissə", hint: "Sayt açılanda videonun üstündə görünən yazılar.", fields: [
     field("hero.title", "Böyük başlıq"),
     field("hero.subtitle", "Başlığın altındakı mətn"),
@@ -118,17 +130,30 @@ export const TEXT_GROUPS: TextGroupInfo[] = [
   ] },
 ];
 
-export const keyOf = (language: Language, path: string) => `${language}.${path}`;
+export const keyOf = (language: TextLanguage, path: string) => `${language}.${path}`;
 
-export interface BuiltInText { text: string; isList: boolean }
+export type TextKind = "text" | "list" | "phone";
+export interface BuiltInText { text: string; kind: TextKind }
 
 /** The text the site has when the panel changed nothing. */
-export function builtIn(language: Language, path: string): BuiltInText {
+export function builtIn(language: TextLanguage, path: string): BuiltInText {
+  if (language === "all") return { text: defaultContact[path.replace("contact.", "") as keyof Contact], kind: "phone" };
   let node: unknown = translations[language];
   for (const name of path.split(".")) node = (node as Record<string, unknown>)[name];
-  return Array.isArray(node) ? { text: node.join("\n"), isList: true } : { text: node as string, isList: false };
+  return Array.isArray(node) ? { text: node.join("\n"), kind: "list" } : { text: node as string, kind: "text" };
 }
 
-/** As the server and the site read it: no stray spaces or empty lines in a list. */
-export const clean = (text: string, isList: boolean) =>
-  isList ? text.split("\n").map(line => line.trim()).filter(Boolean).join("\n") : text.replace(/\s+/g, " ").trim();
+/** "055 667 30 67" and "994 55…" as "+99455…"; what cannot be read is left for the server to refuse. */
+function cleanPhone(text: string): string {
+  const digits = text.replace(/[\s()-]/g, "").replace(/^00/, "+");
+  if (/^0\d{9}$/.test(digits)) return `+994${digits.slice(1)}`;
+  return /^994\d{9}$/.test(digits) ? `+${digits}` : digits;
+}
+
+/** As the server and the site read it: no stray spaces or empty lines. */
+export function clean(text: string, kind: TextKind): string {
+  if (kind === "phone") return cleanPhone(text);
+  return kind === "list"
+    ? text.split("\n").map(line => line.trim()).filter(Boolean).join("\n")
+    : text.replace(/\s+/g, " ").trim();
+}

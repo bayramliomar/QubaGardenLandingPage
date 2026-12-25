@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, RotateCcw, Undo2 } from "lucide-react";
 import { api, HOLD_MS, messageOf, type PreviousTexts, type TextGroup, type Texts, type TextValues } from "../api";
 import { formatMoment } from "../dates";
-import { builtIn, clean, keyOf, LANGUAGES, TEXT_GROUPS, type TextGroupInfo } from "../siteTexts";
+import { builtIn, clean, keyOf, languagesOf, TEXT_GROUPS, type BuiltInText, type TextGroupInfo } from "../siteTexts";
 import { Button, Dialog, Notice, UndoNotice } from "../ui";
 
 const MAX_LENGTH = 1000;
@@ -40,10 +40,10 @@ export function TextsPage({ onUnsavedChange }: { onUnsavedChange: (unsaved: bool
 function changesIn(info: TextGroupInfo, draft: TextValues): TextValues {
   const changes: TextValues = {};
   for (const { path } of info.fields) {
-    for (const { id } of LANGUAGES) {
+    for (const { id } of languagesOf(info.key)) {
       const key = keyOf(id, path);
       const original = builtIn(id, path);
-      const text = clean(draft[key] ?? "", original.isList);
+      const text = clean(draft[key] ?? "", original.kind);
       if (text && text !== original.text) changes[key] = text;
     }
   }
@@ -116,10 +116,10 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
           {info.fields.map(({ path, label }) => (
             <fieldset key={path}>
               <legend className="mb-2 font-medium">
-                {label}{builtIn("az", path).isList && <span className="font-normal text-soft"> (hər sətirdə biri)</span>}
+                {label}{builtIn(languagesOf(info.key)[0].id, path).kind === "list" && <span className="font-normal text-soft"> (hər sətirdə biri)</span>}
               </legend>
               <div className="grid gap-3 md:grid-cols-3">
-                {LANGUAGES.map(({ id, name }) => (
+                {languagesOf(info.key).map(({ id, name }) => (
                   <TextBox key={id} language={name} lang={id} label={label} original={builtIn(id, path)}
                     changed={keyOf(id, path) in changes} value={draft[keyOf(id, path)]} onChange={text => edit(keyOf(id, path), text)} />
                 ))}
@@ -167,7 +167,7 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
 
 /** Tells the old states apart: the first text that was different then, and how many more. */
 function differenceFrom(info: TextGroupInfo, now: TextValues, then: TextValues): string {
-  const different = info.fields.flatMap(({ path, label }) => LANGUAGES
+  const different = info.fields.flatMap(({ path, label }) => languagesOf(info.key)
     .filter(({ id }) => now[keyOf(id, path)] !== then[keyOf(id, path)])
     .map(({ id }) => `${label} (${id.toUpperCase()}): ${then[keyOf(id, path)] ?? builtIn(id, path).text}`));
   if (different.length === 0) return "İndiki ilə eynidir";
@@ -176,7 +176,7 @@ function differenceFrom(info: TextGroupInfo, now: TextValues, then: TextValues):
 }
 
 function TextBox({ language, lang, label, original, changed, value, onChange }: {
-  language: string; lang: string; label: string; original: { text: string; isList: boolean }; changed: boolean;
+  language: string; lang: string; label: string; original: BuiltInText; changed: boolean;
   value: string | undefined; onChange: (text: string | undefined) => void;
 }) {
   const text = value ?? original.text;
@@ -191,8 +191,8 @@ function TextBox({ language, lang, label, original, changed, value, onChange }: 
           </button>
         )}
       </div>
-      <textarea aria-label={`${label}, ${language}`} lang={lang} value={text} maxLength={MAX_LENGTH} placeholder={original.text}
-        rows={original.isList ? Math.min(12, text.split("\n").length + 1) : Math.min(8, Math.ceil(Math.max(text.length, 1) / 34))}
+      <textarea aria-label={`${label}, ${language}`} lang={lang === "all" ? undefined : lang} inputMode={original.kind === "phone" ? "tel" : undefined} value={text} maxLength={MAX_LENGTH} placeholder={original.text}
+        rows={original.kind === "list" ? Math.min(12, text.split("\n").length + 1) : Math.min(8, Math.ceil(Math.max(text.length, 1) / 34))}
         onChange={event => onChange(event.target.value)}
         className={`w-full rounded-lg border bg-white px-3 py-2 text-base md:text-sm ${changed ? "border-forest" : "border-line"}`} />
     </div>

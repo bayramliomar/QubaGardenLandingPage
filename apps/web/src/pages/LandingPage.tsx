@@ -11,12 +11,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat } from "@/media";
 import { translate } from "@/siteTexts";
+import { contactFrom } from "@/contact";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
 const MAPS_URL = "https://www.google.com/maps/place/Quba+Garden+Resort/@41.2389011,48.151807,12z/data=!4m10!1m2!2m1!1squba+garden+resort!3m6!1s0x40378ff704e28249:0xfe2a35e3985784ad!8m2!3d41.2389011!4d48.3042423!15sChJxdWJhIGdhcmRlbiByZXNvcnSSARhob2xpZGF5X2FwYXJ0bWVudF9yZW50YWzgAQA!16s%2Fg%2F11nqx_803q?entry=ttu&g_ep=EgoyMDI2MDYyOS4wIKXMDSoASAFQAw%3D%3D";
 const MAPS_EMBED = "https://maps.google.com/maps?q=41.2389011,48.3042423&output=embed&hl=az&z=15";
-const PHONE = "+994556673067";
-const WHATSAPP_BASE = "https://wa.me/994556673067";
 const AIRBNB_URL = "https://www.airbnb.co.uk/users/profile/1720408629445485767?previous_page_name=PdpHomeMarketplace";
 const INSTAGRAM_URL = "https://www.instagram.com/qubagardenresort/";
 const INSTAGRAM_HANDLE = "@qubagardenresort";
@@ -286,6 +285,8 @@ export default function LandingPage() {
   const { lang, setLang } = useLang();
   const content = useSiteContent();
   const t = useMemo(() => translate(lang, content.texts), [lang, content.texts]);
+  const { phone, whatsapp } = contactFrom(content.texts);
+  const whatsappUrl = `https://wa.me/${whatsapp.slice(1)}`;
   const scrolled = useScrolled(80);
   const [blockedDatesByFloor, setBlockedDatesByFloor] = useState<Record<FloorId, Set<string>>>({
     floor1: new Set(),
@@ -482,7 +483,7 @@ export default function LandingPage() {
     if (checkin && checkout) lines.push(`${t.booking.whatsappNights}: ${diffInNights(checkin, checkout)}`);
     if (guests) lines.push(`${t.booking.whatsappGuests}: ${guests}`);
     if (bookingNote.trim()) lines.push(`${t.booking.whatsappNote}: ${bookingNote.trim()}`);
-    return `${WHATSAPP_BASE}?text=${encodeURIComponent(lines.join("\n"))}`;
+    return `${whatsappUrl}?text=${encodeURIComponent(lines.join("\n"))}`;
   };
 
   const floor1Imgs = content.floor1Gallery.map(image => image.url);
@@ -608,7 +609,7 @@ export default function LandingPage() {
                 {t.hero.book}
               </Button>
               <Button size="lg" variant="outline" asChild className="text-base px-8 py-5 w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
-                <a href={WHATSAPP_BASE} target="_blank" rel="noopener noreferrer" data-testid="button-hero-whatsapp">{t.hero.whatsapp}</a>
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="button-hero-whatsapp">{t.hero.whatsapp}</a>
               </Button>
               <Button size="lg" variant="outline" asChild className="text-base px-8 py-5 w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-airbnb">{t.hero.airbnb}</a>
@@ -1081,10 +1082,10 @@ export default function LandingPage() {
               <p className="text-sm leading-relaxed">{t.footer.address}</p>
             </div>
             <div className="space-y-3">
-              <a href={`tel:${PHONE}`} className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-phone">
-                <Phone className="w-4 h-4 text-secondary" />{PHONE}
+              <a href={`tel:${phone}`} className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-phone">
+                <Phone className="w-4 h-4 text-secondary" />{phone}
               </a>
-              <a href={WHATSAPP_BASE} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-whatsapp">
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-whatsapp">
                 <svg className="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                 WhatsApp
               </a>

@@ -26,6 +26,7 @@ public sealed class SiteTextsTests
     [Theory]
     [InlineData("az.hero.title")]
     [InlineData("de.whyUs.title")]
+    [InlineData("all.whyUs.title")]
     [InlineData("whyUs.title")]
     [InlineData("az.whyUs")]
     [InlineData("az.whyUs.title\n")]
@@ -39,6 +40,28 @@ public sealed class SiteTextsTests
     [InlineData("a\u0000b")]
     public void Bos_ve_gorunmeyen_metn_qebul_edilmir(string text) =>
         Should.Throw<DomainException>(() => SiteTexts.Create(TextGroup.WhyUs, Now).Replace(Title(text), "admin", Now));
+
+    [Theory]
+    [InlineData("+994501234567", true)]
+    [InlineData("0501234567", false)]
+    [InlineData("+994 50 123 45 67", false)]
+    [InlineData("+994501234567\n", false)]
+    [InlineData("+99450?text=x", false)]
+    public void Nomre_yalniz_olke_kodu_ile_qebul_edilir(string number, bool accepted)
+    {
+        var contact = SiteTexts.Create(TextGroup.Contact, Now);
+        void Change() => contact.Replace(new Dictionary<string, string> { ["all.contact.phone"] = number }, "admin", Now);
+
+        if (accepted)
+        {
+            Change();
+            contact.Values["all.contact.phone"].ShouldBe(number);
+        }
+        else
+        {
+            Should.Throw<DomainException>(Change);
+        }
+    }
 
     [Fact]
     public void Heddinden_uzun_metn_qebul_edilmir() =>

@@ -5,7 +5,7 @@ export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | 
 export interface Media { id: string; kind: "image" | "video"; url: string }
 export interface Section { key: SectionKey; version: number; media: Media[] }
 export interface PreviousSection { replacedAt: string; media: Media[] }
-export type TextGroup = "nav" | "hero" | "booking" | "about" | "floors" | "amenities" | "whyUs" | "location" | "footer";
+export type TextGroup = "nav" | "hero" | "booking" | "about" | "floors" | "amenities" | "whyUs" | "location" | "footer" | "contact";
 /** `az.hero.title` → text; only texts that differ from the site's built-in ones. */
 export type TextValues = Record<string, string>;
 export interface Texts { group: TextGroup; version: number; values: TextValues }

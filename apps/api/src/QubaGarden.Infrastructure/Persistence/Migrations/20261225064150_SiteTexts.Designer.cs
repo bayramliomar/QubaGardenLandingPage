@@ -13,7 +13,7 @@ using QubaGarden.Infrastructure.Persistence;
 namespace QubaGarden.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(QubaGardenDbContext))]
-    [Migration("20261225054400_SiteTexts")]
+    [Migration("20261225064150_SiteTexts")]
     partial class SiteTexts
     {
         /// <inheritdoc />
@@ -894,6 +894,13 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         new
                         {
                             Group = 9,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Values = "{}",
+                            Version = 1
+                        },
+                        new
+                        {
+                            Group = 10,
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Values = "{}",
                             Version = 1

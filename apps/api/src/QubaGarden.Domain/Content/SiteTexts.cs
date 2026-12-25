@@ -15,10 +15,13 @@ public enum TextGroup
     WhyUs = 7,
     Location = 8,
     Footer = 9,
+    /// <summary>Telefon nömrələri — bütün dillərdə eynidir.</summary>
+    Contact = 10,
 }
 
 /// <summary>
-/// Bir hissənin paneldən dəyişdirilmiş mətnləri: <c>az.hero.title</c> → mətn. İlkin mətnlər saytın
+/// Bir hissənin paneldən dəyişdirilmiş mətnləri: <c>az.hero.title</c> → mətn,
+/// <c>all.contact.phone</c> → nömrə. İlkin mətnlər saytın
 /// öz kodundadır, burada olmayan mətn dəyişdirilməyib. Siyahıda hər sətir bir bənddir.
 /// </summary>
 public sealed partial class SiteTexts
@@ -68,6 +71,11 @@ public sealed partial class SiteTexts
             throw new DomainException("Mətndə görünməyən işarə var. Mətni əllə yazın.");
         }
 
+        if (Group == TextGroup.Contact && values.Values.Any(number => !PhonePattern().IsMatch(number)))
+        {
+            throw new DomainException("Nömrə düzgün deyil. Ölkə kodu ilə yazın, məsələn: +994501234567");
+        }
+
         var previous = TextRevision.Create(Group, Values, changedBy, now);
         Values = new Dictionary<string, string>(values);
         Version++;
@@ -82,10 +90,14 @@ public sealed partial class SiteTexts
 
     private static bool IsKeyOf(TextGroup group, string key) =>
         KeyPattern().Match(key) is { Success: true } match
+        && (match.Groups["language"].Value == "all") == (group == TextGroup.Contact)
         && string.Equals(match.Groups["group"].Value, group.ToString(), StringComparison.OrdinalIgnoreCase);
 
-    [GeneratedRegex(@"\A(az|en|ru)\.(?<group>[a-zA-Z]{1,20})(\.[a-zA-Z0-9]{1,30}){1,4}\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?<language>all|az|en|ru)\.(?<group>[a-zA-Z]{1,20})(\.[a-zA-Z0-9]{1,30}){1,4}\z", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
+
+    [GeneratedRegex(@"\A\+[1-9][0-9]{7,14}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PhonePattern();
 }
 
 /// <summary>Mətnlərin dəyişiklikdən əvvəlki halı. Append-only.</summary>

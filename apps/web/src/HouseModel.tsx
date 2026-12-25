@@ -34,6 +34,8 @@ const STOPS: Record<StopId, Gaze> = {
   gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.2, zoom: 0.8 },
   gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.2, zoom: 1.1 },
 };
+/** A wide picture has room for the whole yard: the house, the wall, the gazebo and the stream. */
+const WIDE_YARD: Gaze = { x: 15, z: 14, yaw: 0.3, pitch: 0.42, zoom: 0.36 };
 const STOP_IDS = Object.keys(STOPS) as StopId[];
 const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo", gate: "toGate" } as const;
 /** How far from the house one can walk. */
@@ -434,10 +436,11 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     setHeld(true);
     const state = angle.current;
     // The shorter way round.
-    const yaw = state.yaw + Math.atan2(Math.sin(STOPS[id].yaw - state.yaw), Math.cos(STOPS[id].yaw - state.yaw));
+    const phone = (canvasRef.current?.clientWidth ?? 0) < 600, stop = id === "yard" && !phone ? WIDE_YARD : STOPS[id];
+    const yaw = state.yaw + Math.atan2(Math.sin(stop.yaw - state.yaw), Math.cos(stop.yaw - state.yaw));
     // A narrow picture shows the same width from farther away.
-    const narrow = id !== "house" && id !== "gazebo" && (canvasRef.current?.clientWidth ?? 0) < 600 ? 0.75 : 1, next = keptZoom(STOPS[id].zoom * narrow);
-    Object.assign(state, { goal: { ...STOPS[id], yaw, zoom: next }, speed: 0, walked: false });
+    const narrow = id !== "house" && id !== "gazebo" && phone ? 0.75 : 1, next = keptZoom(stop.zoom * narrow);
+    Object.assign(state, { goal: { ...stop, yaw, zoom: next }, speed: 0, walked: false });
     setZoom(next);
     moved();
   };

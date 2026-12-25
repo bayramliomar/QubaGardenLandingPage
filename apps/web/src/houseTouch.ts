@@ -1,4 +1,4 @@
-/** Two fingers on the 3D yard, as on a map: turning them turns it, spreading them brings it nearer, and sliding both turns and tilts it. */
+/** Two fingers on the 3D yard, as on a map: turning them turns it, spreading them brings it nearer, and sliding both walks over it. */
 export interface Finger { x: number; y: number }
 /** What one move of two fingers asks for: `turn` is in radians clockwise on the screen, `right` and `down` in pixels. */
 export interface PairMove { zoom: number; turn: number; right: number; down: number }

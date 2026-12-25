@@ -112,15 +112,15 @@ test("the grill and the samovar stand between the gazebo and the open table", ()
   }
 });
 
-test("the mountains stand still while one walks over the yard", () => {
+test("nothing bends: what is straight in the yard and the valley is straight in the picture", () => {
   const { heights } = buildScene();
-  for (const [width, height] of [[342, 410], [390, 844], [896, 597]]) for (const zoom of [0.45, 0.88]) for (const yaw of [-0.5, 1.2, 2.6, 4.2]) {
-    const mountain = above([-Math.sin(yaw) * 85, -Math.cos(yaw) * 85], 0), seen: number[] = [];
-    for (let i = 0; i <= 20; i++) {
-      const asked: Gaze = { x: -8 + 42 * i / 20, z: -10 + 42 * i / 20, yaw, zoom, pitch: 0.3 };
-      const view = viewOf({ ...asked, pitch: Math.max(asked.pitch, clearPitch(asked, width, height, heights)) }, width, height, heights, asked.pitch);
-      seen.push(project(view, mountain).top);
+  for (const [width, height] of [[342, 410], [896, 597]]) for (const [x, z] of [[0, 0], [38, 36], [-14, -17]]) for (const zoom of [0.3, 0.88, 2]) for (let yaw = 0; yaw < 6.2; yaw += 0.7) {
+    const view = viewOf({ x, z, yaw, zoom, pitch: 0.3 }, width, height, heights);
+    for (const [from, to] of [[[-60, 0, 20], [60, 12, -30]], [[20, 0, 50], [20, 9, -70]]] as const) {
+      const [a, b, c] = [0, 0.4, 1].map(t => project(view, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]));
+      if (!a.ahead || !b.ahead || !c.ahead) continue;
+      const length = Math.hypot(c.left - a.left, c.top - a.top);
+      assert.ok(Math.abs((c.left - a.left) * (b.top - a.top) - (c.top - a.top) * (b.left - a.left)) < 1e-3 * length * Math.max(1, length), `${[width, x, z, zoom, yaw]}`);
     }
-    assert.ok(Math.max(...seen) - Math.min(...seen) < 4, `${[width, zoom, yaw]}: ${Math.max(...seen) - Math.min(...seen)}% of the picture`);
   }
 });

@@ -16,11 +16,11 @@ type StopId = "house" | "yard" | "gazebo" | "gate";
 
 /** The names of places are in `i18n.ts`, where the panel can change them. */
 const TEXT: Record<Language, { model: string; turn: string; touch: string; closer: string; farther: string; full: string; small: string; seasons: Record<Season, string>; rotate: string; walk: string }> = {
-  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq gəzdirir · 2 barmaq fırladır", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx",
+  az: { model: "Evin fırlanan maketi", turn: "Sürüşdürüb gəzin · sağ düymə ilə fırladın", touch: "1 barmaq fırladır · 2 barmaq gəzdirir", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx",
     seasons: { winter: "Qış", spring: "Yaz", summer: "Yay", autumn: "Payız" }, rotate: "Fırlat", walk: "Gəz" },
-  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger moves · 2 fingers turn", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen",
+  en: { model: "Model of the house you can turn", turn: "Drag to move · right button turns", touch: "1 finger turns · 2 fingers move", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen",
     seasons: { winter: "Winter", spring: "Spring", summer: "Summer", autumn: "Autumn" }, rotate: "Turn", walk: "Walk" },
-  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец двигает · 2 пальца вращают", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана",
+  ru: { model: "Вращающийся макет дома", turn: "Тяните, чтобы двигаться · правая кнопка вращает", touch: "1 палец вращает · 2 пальца двигают", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана",
     seasons: { winter: "Зима", spring: "Весна", summer: "Лето", autumn: "Осень" }, rotate: "Вращать", walk: "Гулять" },
 };
 
@@ -31,15 +31,15 @@ const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "par
 const TILT = { lowest: 0.14, highest: 0.48 };
 /** The places a button leads to; the first is where the guest starts, facing the entrance with room for the road and the gate. */
 const STOPS: Record<StopId, Gaze> = {
-  house: { x: 0, z: 0, yaw: -0.5, pitch: 0.3, zoom: 0.88 },
-  yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.42, zoom: 0.42 },
+  house: { x: -1, z: 1, yaw: -0.5, pitch: 0.24, zoom: 0.76 },
+  yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.36, zoom: 0.42 },
   gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.24, zoom: 0.85 },
   gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.26, zoom: 1.3 },
 };
 const STOP_IDS = Object.keys(STOPS) as StopId[];
 const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo", gate: "toGate" } as const;
 /** How far from the house one can walk. */
-const REACH = { left: -14, right: 38, back: -17, front: 36 };
+const REACH = { left: -12, right: 32, back: -14, front: 30 };
 /** Closer than this to its middle, in metres, a hand is on the house. */
 const HOUSE_REACH = 9;
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
@@ -116,7 +116,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const past3d = useRef<{ failures: number; startedAt: number; dots: number; scene?: Scene }>({ failures: 0, startedAt: 0, dots: PHONE_DOTS });
   const [touched, setTouched] = useState(false);
   const [zoom, setZoom] = useState(STOPS.house.zoom);
-  const [walking, setWalking] = useState(true);
+  /** On a touch screen one finger always turns and two walk, so there is nothing to choose. */
+  const [walking, setWalking] = useState(!TOUCH);
   /** Until the guest takes hold of the model, a finger going up or down over it scrolls the page. */
   const [held, setHeld] = useState(false);
   const [full, setFull] = useState(false);
@@ -199,7 +200,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         }
       }
       if (width && height) {
-        const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights, state.pitch), { back } = view;
+        const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights), { back } = view;
         painter(view, shown);
         const taken: [number, number][] = [], phone = wide < 600;
         /** The names already on the picture: middle and half the width, in pixels. */
@@ -461,7 +462,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     <div className="relative mx-auto aspect-[5/6] max-w-4xl sm:aspect-[3/2]" data-testid="house-model">
     <div ref={frameRef} className={`select-none overflow-hidden ${full ? "fixed inset-0 z-[300] bg-background" : "absolute inset-0 rounded-2xl shadow-lg"}`}>
       <div className="absolute inset-0">
-        {/* As on a map: one finger moves, two turn and bring nearer. With a mouse the right button does what the chosen button does not. */}
+        {/* One finger turns the house, two walk over the yard and bring it nearer. With a mouse the right button does what the chosen button does not. */}
         <canvas key={start} ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
           className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held || full ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
@@ -481,7 +482,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             if (second) {
               const move = pair.current?.(first, second);
               if (!move) return;
-              if (move.right || move.down) turn(-move.right * 0.008, move.down * 0.005);
+              if (move.right || move.down) walk(move.right, move.down);
               else if (move.zoom !== 1 || move.turn) pinchAndTurn(move.zoom, move.turn, { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 });
               return;
             }
@@ -574,7 +575,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           className={`flex h-9 w-9 items-center justify-center rounded-full shadow-sm transition-colors ${full ? "bg-primary text-primary-foreground" : "bg-white/80 text-foreground/70 hover:bg-white"}`}>
           {full ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
         </button>
-      <div className="mt-0.5 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
+      {!TOUCH && <div className="mt-0.5 flex flex-col gap-0.5 rounded-full bg-white/80 p-1 sm:rounded-2xl" role="group">
         {([[false, Rotate3d, text.rotate], [true, Hand, text.walk]] as const).map(([value, Icon, label]) => (
           <button key={label} type="button" aria-label={label} aria-pressed={walking === value} data-testid={value ? "house-walk" : "house-turn"}
             onClick={() => { setWalking(value); setHeld(true); angle.current.speed = 0; }}
@@ -582,7 +583,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             <Icon className="h-4 w-4" aria-hidden /><span className="hidden sm:inline">{label}</span>
           </button>
         ))}
-      </div>
+      </div>}
       </div>
       <div className="absolute bottom-20 left-1/2 flex -translate-x-1/2 gap-0.5 rounded-full bg-white/80 p-1 sm:bottom-4">
         {STOP_IDS.map(id => (

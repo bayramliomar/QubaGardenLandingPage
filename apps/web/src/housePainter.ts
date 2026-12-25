@@ -4,45 +4,35 @@ import { cross, unit, type Point } from "./houseSolids.ts";
 import { GRID } from "./neighbourhood.ts";
 import { KIND_COUNT } from "./seasons.ts";
 
-/** Near the place looked at everything belongs to the house's picture, far from it to the valley's; between them one passes into the other. The ground on the viewer's side always belongs to the house's picture, or it would end up behind the valley's viewer. The mountains belong to the valley wherever one walks, so that they stand still. */
-const MOUNTAINS = { from: 48, to: 70 };
-const PLACED = `
-uniform mat4 houseView; uniform mat4 valleyView; uniform vec4 passage; uniform vec2 toward;
-vec4 placed(vec3 point) {
-  vec2 way = point.xz - passage.xy;
-  way -= max(0.0, dot(way, toward)) * toward;
-  float far = max(smoothstep(passage.z, passage.w, length(way)), smoothstep(${MOUNTAINS.from}.0, ${MOUNTAINS.to}.0, length(point.xz)) * smoothstep(0.0, 15.0, -dot(point.xz - passage.xy, toward)));
-  return mix(houseView * vec4(point, 1.0), valleyView * vec4(point, 1.0), far);
-}`;
 const VERTEX = `
-attribute vec3 position; attribute vec4 color; varying vec4 shade;${PLACED}
-void main() { gl_Position = placed(position); shade = color; }`;
+attribute vec3 position; attribute vec4 color; uniform mat4 view; varying vec4 shade;
+void main() { gl_Position = view * vec4(position, 1.0); shade = color; }`;
 /** Colours come from the season. As in real air, the farther a thing is the paler and bluer it looks: that is what tells the mountains from the trees before them. */
 const VALLEY_VERTEX = `
 attribute vec3 position; attribute vec2 paint;
-uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; varying vec4 shade;${PLACED}
+uniform vec3 palette[${KIND_COUNT}]; uniform vec3 sky; uniform vec2 haze; uniform mat4 view; varying vec4 shade;
 void main() {
-  gl_Position = placed(position);
+  gl_Position = view * vec4(position, 1.0);
   vec3 color = palette[int(paint.x + 0.5)] * paint.y;
   shade = vec4(mix(color, sky, smoothstep(haze.x, haze.y, gl_Position.w) * 0.62), 1.0);
 }`;
 const FRAGMENT = "precision mediump float; varying vec4 shade; void main() { gl_FragColor = shade; }";
 
-const FIELD = 0.5;
+/** How wide the viewer sees, in radians from top to bottom: wide enough for the sky to stand above the mountains while the house is seen from a little above. */
+const FIELD = 0.95;
 /** Numbers a corner in the lists of the scene. */
 const FLOATS = 7, LAND_FLOATS = 5;
 /** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
 const namesRoom = (width: number) => width >= 600 ? { left: width * 0.16, bottom: 0 } : { left: 0, bottom: 72 };
 
-function look(center: Point, yaw: number, pitch: number, distance: number, field: number, aspect: number, shiftX: number, shiftY: number) {
+function look(center: Point, yaw: number, pitch: number, distance: number, aspect: number, shiftX: number, shiftY: number) {
   const back: Point = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   const right = unit(cross([0, 1, 0], back));
   const up = cross(back, right);
   const eye: Point = [center[0] + back[0] * distance, center[1] + back[1] * distance, center[2] + back[2] * distance];
   const shift = (axis: Point) => -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2]);
-  const scale = 1 / Math.tan(field / 2);
-  // The same for both pictures, so that what is nearer always covers what is farther.
-  const near = 2, far = 260;
+  const scale = 1 / Math.tan(FIELD / 2);
+  const near = 1, far = 260;
   const depth = (far + near) / (near - far), offset = 2 * far * near / (near - far);
   const column = (x: number, y: number, z: number, w: number) => [x * scale / aspect - z * shiftX, y * scale - z * shiftY, z * depth + w, -z];
   const matrix = [
@@ -61,7 +51,7 @@ const between = (from: number, to: number, value: number) => {
 export interface Gaze { x: number; z: number; yaw: number; pitch: number; zoom: number }
 
 /** Farther than this the viewer would stand behind the mountains. */
-const MOST_AWAY = 80;
+const MOST_AWAY = 48;
 
 const distanceOf = (zoom: number, width: number, height: number) => {
   const { left, bottom } = namesRoom(width);
@@ -90,8 +80,8 @@ function heightAt(heights: Float32Array, x: number, z: number) {
 function steepestAt({ x, z, yaw, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
   const level = levelAt(heights, x, z), distance = distanceOf(zoom, width, height);
   let steepest = 0;
-  for (let away = 6; away <= distance + 4; away += 4)
-    steepest = Math.max(steepest, (heightAt(heights, x + Math.sin(yaw) * away, z + Math.cos(yaw) * away) + 3.5 - level) / away);
+  for (let away = 8; away <= distance + 4; away += 4)
+    steepest = Math.max(steepest, (heightAt(heights, x + Math.sin(yaw) * away, z + Math.cos(yaw) * away) + 1.5 - level) / away);
   return Math.atan(steepest);
 }
 
@@ -114,31 +104,21 @@ export function clearPitch(gaze: Gaze, width: number, height: number, heights: F
 /** The height looked at: the middle of the house, and near the ground farther out. */
 const levelAt = (heights: Float32Array, x: number, z: number) => Math.max(3.6 - 3.8 * between(6, 28, Math.hypot(x, z)), heightAt(heights, x, z) + 1);
 
-/** Both pictures of a gaze; `stand` is where the viewer of the house stands. `asked` is the tilt before a hill raised it: the mountains do not move for that. */
-export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: number, heights: Float32Array, asked = pitch) {
-  const { left, bottom } = namesRoom(width), distance = distanceOf(zoom, width, height);
-  // The wider the picture, the more of the yard is shown as it is. Where one stands changes nothing here, or the valley would rise and fall on the way.
-  const wide = between(0.85, 0.5, zoom);
-  const level = levelAt(heights, x, z);
-  const house = look([x, level, z], yaw, pitch, distance, FIELD, width / height, left / width, bottom / height);
-  // The valley is seen from lower and wider than the house, so that the mountains stand above it.
-  const field = (0.86 + 0.14 * wide) / (1 + (Math.max(1, zoom) - 1) * 0.3), tilt = 0.13 + (asked - 0.3) * 0.3 + 0.08 * wide;
-  const valley = look([x * 0.2, 3.6, z * 0.2], yaw, tilt, 36, field, width / height, 0, 0);
-  return { house: house.matrix, valley: valley.matrix, back: house.back, eye: valley.eye, stand: house.eye, toward: [Math.sin(yaw), Math.cos(yaw)] as const, passage: [x, z, 13 + 24 * wide, 58 + 14 * wide] as const };
+/** One camera for the house and the valley alike, so that nothing bends, wherever one walks, turns and zooms; `stand` is where it is. */
+export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
+  const { left, bottom } = namesRoom(width);
+  const { matrix, back, eye } = look([x, levelAt(heights, x, z), z], yaw, pitch, distanceOf(zoom, width, height), width / height, left / width, bottom / height);
+  return { matrix, back, stand: eye, at: [x, z] as const, toward: [Math.sin(yaw), Math.cos(yaw)] as const };
 }
 
 /** Where the last point given to `place` landed before the division by its depth. One place for all of them, so that no picture leaves rubbish behind. */
 const landed = { x: 0, y: 0, depth: 0 };
 
 /** The same as in the shader. */
-function place({ house: h, valley: v, passage, toward }: View, x: number, y: number, z: number) {
-  const wayX = x - passage[0], wayZ = z - passage[1], nearer = Math.max(0, wayX * toward[0] + wayZ * toward[1]);
-  const restX = wayX - nearer * toward[0], restZ = wayZ - nearer * toward[1];
-  const mountain = between(MOUNTAINS.from, MOUNTAINS.to, Math.sqrt(x * x + z * z)) * between(0, 15, -(wayX * toward[0] + wayZ * toward[1]));
-  const far = Math.max(between(passage[2], passage[3], Math.sqrt(restX * restX + restZ * restZ)), mountain), near = 1 - far;
-  landed.x = (h[0] * x + h[4] * y + h[8] * z + h[12]) * near + (v[0] * x + v[4] * y + v[8] * z + v[12]) * far;
-  landed.y = (h[1] * x + h[5] * y + h[9] * z + h[13]) * near + (v[1] * x + v[5] * y + v[9] * z + v[13]) * far;
-  landed.depth = (h[3] * x + h[7] * y + h[11] * z + h[15]) * near + (v[3] * x + v[7] * y + v[11] * z + v[15]) * far;
+function place({ matrix: m }: View, x: number, y: number, z: number) {
+  landed.x = m[0] * x + m[4] * y + m[8] * z + m[12];
+  landed.y = m[1] * x + m[5] * y + m[9] * z + m[13];
+  landed.depth = m[3] * x + m[7] * y + m[11] * z + m[15];
 }
 
 /** Where a point is drawn, in hundredths of the picture. */
@@ -165,12 +145,12 @@ function createProgram(gl: WebGLRenderingContext, vertex: string) {
 export function inSight(view: View, { low, high, angle }: Chunk) {
   if (angle !== null) {
     // What stands far out on the viewer's side would hide the place looked at.
-    const { passage, toward } = view, nearer = ((low[0] + high[0]) / 2 - passage[0]) * toward[0] + ((low[2] + high[2]) / 2 - passage[1]) * toward[1];
+    const { at, toward } = view, nearer = ((low[0] + high[0]) / 2 - at[0]) * toward[0] + ((low[2] + high[2]) / 2 - at[1]) * toward[1];
     if (nearer > 15) return false;
-    const { eye, back } = view, x = Math.sin(angle) * 75 - eye[0], z = Math.cos(angle) * 75 - eye[2];
+    const { stand: eye, back } = view, x = Math.sin(angle) * 75 - eye[0], z = Math.cos(angle) * 75 - eye[2];
     if (-(x * back[0] + z * back[2]) / Math.hypot(x, z) / Math.hypot(back[0], back[2]) <= 0.45) return false;
   }
-  // Out of the picture only when the whole box lies beyond the same edge. The two pictures bend between its corners, so the edges are a bit wider.
+  // Out of the picture only when the whole box lies beyond the same edge.
   let left = true, right = true, below = true, above = true, behind = true;
   for (let i = 0; i < 27; i++) {
     const u = i % 3 / 2, v = Math.floor(i / 3) % 3 / 2, w = Math.floor(i / 9) / 2;
@@ -211,9 +191,7 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
   gl.bufferData(gl.ARRAY_BUFFER, scene.land, gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const views = [program, valley].map(owner => ({
-    owner, house: gl.getUniformLocation(owner, "houseView"), valley: gl.getUniformLocation(owner, "valleyView"), passage: gl.getUniformLocation(owner, "passage"), toward: gl.getUniformLocation(owner, "toward"),
-  }));
+  const views = [program, valley].map(owner => ({ owner, view: gl.getUniformLocation(owner, "view") }));
   const uniforms = {
     palette: gl.getUniformLocation(valley, "palette[0]"), sky: gl.getUniformLocation(valley, "sky"), haze: gl.getUniformLocation(valley, "haze"),
   };
@@ -234,12 +212,9 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
-    for (const { owner, house, valley: far, passage, toward } of views) {
+    for (const { owner, view: camera } of views) {
       gl.useProgram(owner);
-      gl.uniformMatrix4fv(house, false, view.house);
-      gl.uniformMatrix4fv(far, false, view.valley);
-      gl.uniform4f(passage, ...view.passage);
-      gl.uniform2f(toward, ...view.toward);
+      gl.uniformMatrix4fv(camera, false, view.matrix);
     }
     // From the nearest to the farthest, so that nothing is painted where something already stands.
     gl.useProgram(program);
@@ -252,7 +227,7 @@ export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
     gl.uniform3fv(uniforms.palette, colors.subarray(0, KIND_COUNT * 3));
     const sky = colors.subarray(KIND_COUNT * 3);
     gl.uniform3f(uniforms.sky, (sky[0] + sky[3]) / 2, (sky[1] + sky[4]) / 2, (sky[2] + sky[5]) / 2);
-    gl.uniform2f(uniforms.haze, 55, 150);
+    gl.uniform2f(uniforms.haze, 40, 140);
     gl.bindBuffer(gl.ARRAY_BUFFER, landBuffer);
     pointValley();
     // Neighbouring pieces go to the graphics card in one order.

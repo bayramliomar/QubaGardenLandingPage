@@ -50,6 +50,7 @@ const MODEL_NAMES: [name: keyof typeof translations.az.floors.model, label: Text
   ["winter", "qış"], ["spring", "yaz"], ["summer", "yay"], ["autumn", "payız"],
   ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toGate", "girişə aparan düymə"],
   ["rotate", "fırladan düymə"], ["walk", "gəzdirən düymə"], ["mouseHint", "kompüterdə göstəriş"], ["touchHint", "telefonda göstəriş"],
+  ["note", "modelin altındakı qeyd"],
 ];
 
 const MODEL_PATH = "floors.model.";

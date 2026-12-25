@@ -274,6 +274,7 @@ export const MESSAGES = {
   "gəzdirən düymə": m("walking button", "кнопка прогулки"),
   "kompüterdə göstəriş": m("hint on a computer", "подсказка на компьютере"),
   "telefonda göstəriş": m("hint on a phone", "подсказка на телефоне"),
+  "modelin altındakı qeyd": m("note under the model", "примечание под моделью"),
   "Otaq {number}": m("Room {number}", "Комната {number}"),
   "başqa nələr var": m("what else it has", "что ещё есть"),
   "videonun üstündəki yazı": m("words over the video", "надпись на видео"),

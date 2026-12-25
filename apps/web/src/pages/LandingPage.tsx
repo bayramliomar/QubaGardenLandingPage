@@ -110,14 +110,14 @@ function Reveal({ children, delay = 0, className = "", y = 14 }: {
 
 
 /* â”€â”€â”€ floor carousel â”€â”€â”€ */
-function FloorCarousel({ images, testId }: { images: string[]; testId: string }) {
+function FloorCarousel({ images, name, testId }: { images: string[]; name: string; testId: string }) {
   const [idx, setIdx] = useState(0);
   const prev = () => setIdx(i => (i - 1 + images.length) % images.length);
   const next = () => setIdx(i => (i + 1) % images.length);
   return (
     <div className="relative w-full rounded-2xl overflow-hidden shadow-lg" data-testid={testId}>
       <div className="aspect-[4/3]">
-        <motion.img key={idx} src={images[idx]} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="w-full h-full object-cover"
+        <motion.img key={idx} src={images[idx]} alt={`Quba Garden Resort, ${name}, ${idx + 1}/${images.length}`} loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="w-full h-full object-cover"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} />
       </div>
       {images.length > 1 && (
@@ -765,6 +765,7 @@ export default function LandingPage() {
           <Reveal className="mb-16 sm:mb-20">
             <HouseModel lang={lang} names={t.floors.model} floors={t.floors} onSelect={goToFloor} still={Boolean(reducedMotion)}
               fallback={<HouseMap floors={t.floors} onSelect={goToFloor} />} />
+            <p className="mx-auto mt-4 max-w-3xl text-center text-xs leading-relaxed text-muted-foreground" data-testid="house-model-note">{t.floors.model.note}</p>
           </Reveal>
           <div className="space-y-16 sm:space-y-20">
             {/* The video fills the space under the photos, so both columns end on the same line. */}
@@ -774,7 +775,7 @@ export default function LandingPage() {
               return (
                 <div key={id} id={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
                   <Reveal className={`md:row-start-1 ${mediaColumn}`}>
-                    <FloorCarousel images={coverFirst(id, images)} testId={`carousel-floor-${index + 1}`} />
+                    <FloorCarousel images={coverFirst(id, images)} name={t.floors[id].title} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>
                   <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
                     <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images, content.rooms)} />

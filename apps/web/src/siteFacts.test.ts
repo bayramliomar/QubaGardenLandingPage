@@ -21,9 +21,17 @@ test("assistants and search engines are told the same numbers as the guests", ()
   });
 });
 
-test("the picture of a shared link is on the site", () => {
-  const picture = page.match(/property="og:image" content="https:\/\/www\.qubagarden\.com\/([^"]+)"/)![1];
-  assert.ok(existsSync(new URL(`../public/${picture}`, import.meta.url)));
+test("every picture named for a shared link, a search engine or an assistant is on the site", () => {
+  const named = [page, forAssistants, read("public/sitemap.xml")].map(text => [...text.matchAll(/https:\/\/www\.qubagarden\.com\/([\w/-]+\.jpg)/g)].map(([, path]) => path));
+  for (const paths of named) {
+    assert.ok(paths.length >= 12);
+    for (const path of paths) assert.ok(existsSync(new URL(`../public/${path}`, import.meta.url)), path);
+  }
+});
+
+test("the opening day is the same everywhere", () => {
+  assert.equal(house.foundingDate, "2026-06-28");
+  for (const text of [page, forAssistants]) assert.ok(text.includes("since 28 June 2026"));
 });
 
 test("no rating or number of reviews is claimed", () => {

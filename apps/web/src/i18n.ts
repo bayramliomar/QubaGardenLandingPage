@@ -72,6 +72,7 @@ export const translations = {
         toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toGate: 'Giriş',
         winter: 'Qış', spring: 'Yaz', summer: 'Yay', autumn: 'Payız', rotate: 'Fırlat', walk: 'Gəz',
         mouseHint: 'Sürüşdürüb gəzin · sağ düymə ilə fırladın', touchHint: '1 barmaq fırladır · 2 barmaq gəzdirir',
+        note: '3D model evi və ətrafını ümumi şəkildə tanıtmaq üçündür. Ölçülər, məsafələr, rənglər, mebel və ətrafdakı obyektlər həqiqətdən fərqlənə bilər. Evin həqiqi görünüşü üçün foto və videolara baxın. Rezervasiyadan əvvəl sizin üçün vacib olan məqamları bizdən dəqiqləşdirin.',
       },
       whole: {
         title: 'Bütün ev',
@@ -229,6 +230,7 @@ export const translations = {
         toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toGate: 'Gate',
         winter: 'Winter', spring: 'Spring', summer: 'Summer', autumn: 'Autumn', rotate: 'Turn', walk: 'Walk',
         mouseHint: 'Drag to move · right button turns', touchHint: '1 finger turns · 2 fingers move',
+        note: 'The 3D model gives a general idea of the house and its surroundings. Sizes, distances, colours, furniture and nearby objects may differ from reality. For the real look of the house, see the photos and videos. Before booking, please check with us anything that is important to you.',
       },
       whole: {
         title: 'Whole House',
@@ -386,6 +388,7 @@ export const translations = {
         toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toGate: 'Вход',
         winter: 'Зима', spring: 'Весна', summer: 'Лето', autumn: 'Осень', rotate: 'Вращать', walk: 'Гулять',
         mouseHint: 'Тяните, чтобы двигаться · правая кнопка вращает', touchHint: '1 палец вращает · 2 пальца двигают',
+        note: '3D-модель даёт общее представление о доме и его окрестностях. Размеры, расстояния, цвета, мебель и объекты вокруг могут отличаться от реальных. Реальный вид дома смотрите на фото и видео. Перед бронированием уточните у нас всё, что для вас важно.',
       },
       whole: {
         title: 'Весь дом',

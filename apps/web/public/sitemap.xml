@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://www.qubagarden.com/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://www.qubagarden.com/</loc>
+    <image:image><image:loc>https://www.qubagarden.com/share.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-house.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-house-and-mountains.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-outside-stairs.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-first-floor-kitchen.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-first-floor-living-room.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-first-floor-bedroom.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-second-floor-living-room.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-second-floor-bedroom.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-gazebo.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-gazebo-tea-table.jpg</image:loc></image:image>
+    <image:image><image:loc>https://www.qubagarden.com/photos/quba-garden-resort-stream-by-the-yard.jpg</image:loc></image:image>
+  </url>
 </urlset>

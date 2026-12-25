@@ -1,4 +1,5 @@
 import { useState, type PointerEvent } from "react";
+import { t } from "./i18n";
 
 export interface Point { label: string; value: number; previous: number | null }
 
@@ -40,12 +41,12 @@ export function StockChart({ points, rising }: { points: Point[]; rising: boolea
     <figure>
       <figcaption className="mb-2 min-h-6 text-sm tabular-nums" aria-live="polite">
         {shown ? (
-          <><strong>{shown.label}</strong>: {shown.value} nəfər{shown.previous !== null && <span className="text-soft"> · əvvəlki dövrdə {shown.previous}</span>}</>
+          <><strong>{t("{label}: {count} nəfər", { label: shown.label, count: shown.value })}</strong>{shown.previous !== null && <span className="text-soft"> · {t("əvvəlki dövrdə {count}", { count: shown.previous })}</span>}</>
         ) : (
-          <span className="text-soft">Rəqəmi görmək üçün qrafikin üstünə toxunun.</span>
+          <span className="text-soft">{t("Rəqəmi görmək üçün qrafikin üstünə toxunun.")}</span>
         )}
       </figcaption>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Ziyarətçilərin qrafiki" className={`w-full touch-pan-y select-none ${color}`}
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={t("Ziyarətçilərin qrafiki")} className={`w-full touch-pan-y select-none ${color}`}
         onPointerMove={track} onPointerDown={track} onPointerLeave={() => setActive(null)}>
         {[0, 1, 2, 3, 4].map(step => {
           const value = (max / 4) * step;

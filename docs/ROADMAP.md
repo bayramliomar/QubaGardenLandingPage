@@ -15,7 +15,6 @@
 | **O-1** | Proxy məntiqi təkrarı | 🟡 | ✅ **Bağlandı** (2026-12-23) — bütün məntiq `api/_feeds.js` + `api/_calendar.js`-dədir; həm Vercel funksiyası, həm `vite.config.ts` onu import edir |
 | **O-2** | Konfiqurasiya `localStorage`-dədir — bir brauzerdə yaşayır, backup edilmir | 🟡 | Qismən (2026-12-23) — təqvim feed-ləri (`qgr_calendar_feeds`) silindi, serverə keçdi. Şəkil/video konfiqi (`qgr_media`) hələ `localStorage`-dədir → Mərhələ 8 |
 | **O-3** | `LandingPage.tsx` — 1312 sətir, test edilə bilmir | 🟡 | Açıq |
-| **O-4** | Replit qalıqları | 🟡 | ✅ **Bağlandı** (2026-12-20) |
 
 ### K-1 — nə edildi, nə qalıb
 
@@ -61,26 +60,13 @@ Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 - Yüklənmiş faylların (`/opt/qubagarden/media`) ehtiyat nüsxəsi yoxdur.
 - Server tam sönəndə bot da susur — kənardan yoxlayan ayrıca xidmət lazımdır.
 
-### O-4 — nə silindi
-
-| Qalıq | Əməliyyat |
-|---|---|
-| `artifacts/rental-site/.replit-artifact/` | silindi (Replit deploy konfiqi) |
-| `.agents/agent_assets_metadata.toml` | silindi (mövcud olmayan fayllara istinad edirdi) |
-| `@replit/*` catalog qeydləri ×3 | silindi (heç yerdə import edilmirdi) |
-| `minimumReleaseAgeExclude` (`@replit/*`, `stripe-replit-sync`) | silindi |
-| `artifacts/rental-site/` | → `apps/web/` |
-| `apps/web/api/availability.js` | silindi (root nüsxəsi ilə bayt-bayt eyni idi) |
-| `// @replit:` şərhləri | adi şərhə çevrildi |
-| `vite-dev.log`, `.tsbuildinfo` | silindi |
-
 ---
 
 ## Mərhələlər
 
 | # | Mərhələ | Nəticə |
 |---|---|---|
-| ~~**0**~~ | ~~**Təmizlik**~~ | ✅ **Tamamlandı** — Replit qalıqları silindi, `artifacts/` → `apps/web`, sənədlər `docs/`-a, backend skeleti quruldu |
+| ~~**0**~~ | ~~**Təmizlik**~~ | ✅ **Tamamlandı** — `artifacts/` → `apps/web`, sənədlər `docs/`-a, backend skeleti quruldu |
 | **1** | **Təcili təhlükəsizlik** | 🟠 **Qismən** — tokenlər client-dən çıxarıldı ✅ · proxy identifikator modelinə keçdi ✅ · **rotate qalıb** · **CI secret-scan qalıb** |
 | ~~**2**~~ | ~~**Backend skeleti**~~ | ✅ **Tamamlandı** — Domain modeli, EF Core + ilk migration, health check-lər, NetArchTest qat testləri, lokal Postgres (`compose.yaml`) |
 | ~~**3**~~ | ~~**Domain qatı**~~ | ✅ **Tamamlandı** — `OccupancyCalculator`, `ExportFeedBuilder` (ADR-0004), `DateRanges` + port interfeysləri və üç use case. 125 test |
@@ -107,5 +93,5 @@ Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 | 2026-12-20 | **Mərhələ 2** — backend skeleti: Domain modeli (44 test), EF Core + ilk migration, health check-lər, NetArchTest qat testləri. 55 test, 0 warning |
 | 2026-12-20 | Deploy aydınlaşdırıldı: sayt **Vercel**-dədir (Railway hesabı boşdur). Root Directory düzəldildi, `vercel.json` repoya salındı, `main` deploy olundu və canlıda yoxlanıldı |
 | 2026-12-20 | Saytdakı yanlış "qışda 4x4 lazımdır" qeydi düzəldildi (AZ / EN / RU) — yol tam asfaltdır |
-| 2026-12-20 | **Mərhələ 0** — struktur yenidən quruldu: `apps/web`, `apps/api/` (.NET 10, 9 layihə), `docs/`. Replit qalıqları silindi |
+| 2026-12-20 | **Mərhələ 0** — struktur yenidən quruldu: `apps/web`, `apps/api/` (.NET 10, 9 layihə), `docs/`. |
 | 2026-12-20 | Airbnb-nin daxili elan bağlantısı yoxlanıldı: `whole house ⊃ {1st, 2nd}` qurulub və iki istiqamətli işləyir |

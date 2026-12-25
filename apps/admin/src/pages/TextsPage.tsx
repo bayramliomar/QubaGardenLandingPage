@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, RotateCcw, Undo2 } from "lucide-react";
 import { api, HOLD_MS, messageOf, type PreviousTexts, type TextGroup, type Texts, type TextValues } from "../api";
 import { formatMoment } from "../dates";
-import { builtIn, clean, keyOf, languagesOf, TEXT_GROUPS, type BuiltInText, type TextGroupInfo } from "../siteTexts";
+import { t } from "../i18n";
+import { builtIn, clean, keyOf, languagesOf, textGroups, type BuiltInText, type TextGroupInfo } from "../siteTexts";
 import { Button, Dialog, Notice, UndoNotice } from "../ui";
 
 const MAX_LENGTH = 1000;
@@ -24,11 +25,11 @@ export function TextsPage({ onUnsavedChange }: { onUnsavedChange: (unsaved: bool
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-serif text-2xl">Saytdakı mətnlər</h1>
-        <p className="mt-1 text-sm text-soft">Bölməni açın, mətni dəyişin, yadda saxlayın. Üç dil ayrı-ayrı yazılır, tərcümə avtomatik deyil.</p>
+        <h1 className="font-serif text-2xl">{t("Saytdakı mətnlər")}</h1>
+        <p className="mt-1 text-sm text-soft">{t("Bölməni açın, mətni dəyişin, yadda saxlayın. Üç dil ayrı-ayrı yazılır, tərcümə avtomatik deyil.")}</p>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {texts && TEXT_GROUPS.map(info => {
+      {texts && textGroups().map(info => {
         const saved = texts.find(candidate => candidate.group === info.key);
         return saved && <GroupEditor key={info.key} info={info} saved={saved} onSaved={load} onDirtyChange={markDirty} />;
       })}
@@ -86,7 +87,7 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
       const before = waiting?.before ?? saved.values;
       setWaiting(isUndo ? null : { before, until: Date.now() + HOLD_MS });
       await onSaved();
-      if (isUndo) setMessage({ tone: "info", text: "Geri alındı. Saytda heç nə dəyişmədi." });
+      if (isUndo) setMessage({ tone: "info", text: t("Geri alındı. Saytda heç nə dəyişmədi.") });
     } catch (reason) {
       setMessage({ tone: "error", text: messageOf(reason) });
     } finally {
@@ -103,24 +104,24 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
           <span className="text-lg font-semibold">{info.title}</span>
           {info.hint && <span className="block text-sm text-soft">{info.hint}</span>}
         </span>
-        {isDirty && <span className="text-sm text-gold">saxlanmayıb</span>}
+        {isDirty && <span className="text-sm text-gold">{t("saxlanmayıb")}</span>}
         <ChevronDown className="size-5 shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden />
       </summary>
 
       <div className="border-t border-line p-4 sm:p-5">
         <button type="button" onClick={showPrevious} className="mb-2 flex min-h-11 items-center gap-2 text-sm text-soft hover:text-ink">
-          <Undo2 className="size-4" aria-hidden />Əvvəlki halları
+          <Undo2 className="size-4" aria-hidden />{t("Əvvəlki halları")}
         </button>
 
         <div className="space-y-6">
           {info.fields.map(({ path, label }) => (
             <fieldset key={path}>
               <legend className="mb-2 font-medium">
-                {label}{builtIn(languagesOf(info.key)[0].id, path).kind === "list" && <span className="font-normal text-soft"> (hər sətirdə biri)</span>}
+                {label}{builtIn(languagesOf(info.key)[0].id, path).kind === "list" && <span className="font-normal text-soft"> {t("(hər sətirdə biri)")}</span>}
               </legend>
               <div className="grid gap-3 md:grid-cols-3">
                 {languagesOf(info.key).map(({ id, name }) => (
-                  <TextBox key={id} language={name} lang={id} label={label} original={builtIn(id, path)}
+                  <TextBox key={id} language={t(name)} lang={id} label={label} original={builtIn(id, path)}
                     changed={keyOf(id, path) in changes} value={draft[keyOf(id, path)]} onChange={text => edit(keyOf(id, path), text)} />
                 ))}
               </div>
@@ -130,35 +131,35 @@ function GroupEditor({ info, saved, onSaved, onDirtyChange }: {
 
         {waiting && !isDirty && (
           <div className="sticky bottom-3 mt-4 rounded-lg bg-white shadow-lg">
-            <UndoNotice text="Yadda saxlandı. Saytda" until={waiting.until} onUndo={() => save(waiting.before, true)}
-              onElapsed={() => { setWaiting(null); setMessage({ tone: "success", text: "Yeni mətn artıq saytdadır." }); }} />
+            <UndoNotice text={t("Yadda saxlandı")} until={waiting.until} onUndo={() => save(waiting.before, true)}
+              onElapsed={() => { setWaiting(null); setMessage({ tone: "success", text: t("Yeni mətn artıq saytdadır.") }); }} />
           </div>
         )}
         {message && <div className={`mt-4 rounded-lg bg-white ${isDirty ? "" : "sticky bottom-3 shadow-lg"}`}><Notice tone={message.tone}>{message.text}</Notice></div>}
         {isDirty && (
           <div className="sticky bottom-3 mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-gold/40 bg-white p-3 shadow-lg">
-            <span className="mr-auto text-sm">Dəyişiklik hələ saytda deyil.</span>
-            <Button disabled={saving} onClick={() => { setMessage(null); setDraft(saved.values); }}>Ləğv et</Button>
-            <Button tone="primary" disabled={saving} onClick={() => save(changes)}>{saving ? "Saxlanır…" : "Yadda saxla"}</Button>
+            <span className="mr-auto text-sm">{t("Dəyişiklik hələ saytda deyil.")}</span>
+            <Button disabled={saving} onClick={() => { setMessage(null); setDraft(saved.values); }}>{t("Ləğv et")}</Button>
+            <Button tone="primary" disabled={saving} onClick={() => save(changes)}>{saving ? t("Saxlanır…") : t("Yadda saxla")}</Button>
           </div>
         )}
       </div>
 
       {previous && (
-        <Dialog title={`${info.title}: əvvəlki halları`} onClose={() => setPrevious(null)}>
-          {previous.length === 0 && <p className="mb-4 text-soft">Bu mətnlər hələ dəyişdirilməyib.</p>}
+        <Dialog title={t("{title}: əvvəlki halları", { title: info.title })} onClose={() => setPrevious(null)}>
+          {previous.length === 0 && <p className="mb-4 text-soft">{t("Bu mətnlər hələ dəyişdirilməyib.")}</p>}
           <ul className="mb-4 max-h-96 space-y-3 overflow-y-auto">
             {previous.map(revision => (
               <li key={revision.replacedAt} className="flex items-center gap-3 rounded-lg border border-line p-3">
                 <span className="mr-auto min-w-0 text-sm">
-                  {formatMoment(revision.replacedAt)} qədər
+                  {t("{moment} qədər", { moment: formatMoment(revision.replacedAt) })}
                   <span className="block break-words text-soft">{differenceFrom(info, saved.values, revision.values)}</span>
                 </span>
-                <Button onClick={() => { setMessage(null); setDraft(revision.values); setPrevious(null); }}>Qaytar</Button>
+                <Button onClick={() => { setMessage(null); setDraft(revision.values); setPrevious(null); }}>{t("Qaytar")}</Button>
               </li>
             ))}
           </ul>
-          <Button className="w-full" onClick={() => setPrevious(null)}>Bağla</Button>
+          <Button className="w-full" onClick={() => setPrevious(null)}>{t("Bağla")}</Button>
         </Dialog>
       )}
     </details>
@@ -170,9 +171,9 @@ function differenceFrom(info: TextGroupInfo, now: TextValues, then: TextValues):
   const different = info.fields.flatMap(({ path, label }) => languagesOf(info.key)
     .filter(({ id }) => now[keyOf(id, path)] !== then[keyOf(id, path)])
     .map(({ id }) => `${label} (${id.toUpperCase()}): ${then[keyOf(id, path)] ?? builtIn(id, path).text}`));
-  if (different.length === 0) return "İndiki ilə eynidir";
+  if (different.length === 0) return t("İndiki ilə eynidir");
   const first = different[0].length > 120 ? `${different[0].slice(0, 120)}…` : different[0];
-  return different.length === 1 ? first : `${first} və daha ${different.length - 1} mətn`;
+  return different.length === 1 ? first : t("{text} və daha {count} mətn", { text: first, count: different.length - 1 });
 }
 
 function TextBox({ language, lang, label, original, changed, value, onChange }: {
@@ -185,9 +186,9 @@ function TextBox({ language, lang, label, original, changed, value, onChange }: 
       <div className="mb-1 flex min-h-6 items-center justify-between gap-2 text-sm text-soft">
         <span>{language}</span>
         {changed && (
-          <button type="button" title={`İlkin mətn: ${original.text}`} onClick={() => onChange(undefined)}
+          <button type="button" title={t("İlkin mətn: {text}", { text: original.text })} onClick={() => onChange(undefined)}
             className="flex items-center gap-1 text-forest hover:underline">
-            <RotateCcw className="size-3.5" aria-hidden />İlkin mətnə qaytar
+            <RotateCcw className="size-3.5" aria-hidden />{t("İlkin mətnə qaytar")}
           </button>
         )}
       </div>

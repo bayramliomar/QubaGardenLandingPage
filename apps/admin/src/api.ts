@@ -1,3 +1,5 @@
+import { t, translateServer } from "./i18n";
+
 export type Unit = "floor1" | "floor2" | "wholeHouse";
 export type Channel = "airbnb" | "booking" | "vrbo" | "direct";
 export type SectionKey = "hero" | "about" | "floor1Gallery" | "floor2Gallery" | "floor1Video" | "floor2Video";
@@ -47,7 +49,7 @@ export class ApiError extends Error {
   }
 }
 
-const UNKNOWN_ERROR = "Alınmadı. İnterneti yoxlayıb yenidən cəhd edin.";
+const unknownError = () => t("Alınmadı. İnterneti yoxlayıb yenidən cəhd edin.");
 /** How long a change waits before guests and platforms see it: ChangeHold on the server, and 2 s for the answer to travel. */
 export const HOLD_MS = 62_000;
 
@@ -60,9 +62,10 @@ export function setSignedOutHandler(handler: () => void) {
 }
 
 function toError(status: number, body: string): ApiError {
-  let message = UNKNOWN_ERROR;
+  let message = unknownError();
   try {
-    message = (JSON.parse(body) as { detail?: string }).detail ?? message;
+    const { detail } = JSON.parse(body) as { detail?: string };
+    if (detail) message = translateServer(detail);
   } catch {
     // Not a ProblemDetails answer.
   }
@@ -78,7 +81,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, UNKNOWN_ERROR);
+    throw new ApiError(0, unknownError());
   }
 
   const text = await response.text();
@@ -96,7 +99,7 @@ function upload(file: Blob, onProgress: (percent: number) => void): Promise<Medi
     request.open("POST", "/api/v1/media");
     request.setRequestHeader("X-Admin-Request", "1");
     request.upload.onprogress = event => onProgress(Math.round((event.loaded / event.total) * 100));
-    request.onerror = () => reject(new ApiError(0, UNKNOWN_ERROR));
+    request.onerror = () => reject(new ApiError(0, unknownError()));
     request.onload = () => {
       if (request.status === 200) {
         resolve(JSON.parse(request.responseText) as Media);
@@ -135,4 +138,4 @@ export const api = {
   stats: (days: number) => send<Stats>("GET", `stats?days=${days}`),
 };
 
-export const messageOf = (error: unknown) => (error instanceof Error ? error.message : UNKNOWN_ERROR);
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : unknownError());

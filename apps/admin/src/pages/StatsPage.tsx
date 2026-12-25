@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, messageOf, type Stats, type VisitDay } from "../api";
-import { addDays, formatDay, formatMoment, MONTHS, nightsBetween, WEEKDAYS } from "../dates";
+import { addDays, formatDay, formatMoment, monthNames, nightsBetween, weekdayNames } from "../dates";
+import { t, translateServer } from "../i18n";
 import { StockChart, type Point } from "../StockChart";
 import { Notice } from "../ui";
 
@@ -11,14 +12,14 @@ const PERIODS = [
   { days: 90, label: "3 ay" },
   { days: 365, label: "1 il" },
   { days: 1825, label: "Hamısı" },
-];
+] as const;
 
-const SEASONS = ["Qış", "Yaz", "Yay", "Payız"];
+const SEASONS = ["Qış", "Yaz", "Yay", "Payız"] as const;
 
 const weekdayOf = (day: string) => (new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7;
 const monthOf = (day: string) => Number(day.slice(5, 7)) - 1;
 const seasonOf = (day: string) => Math.floor(((monthOf(day) + 1) % 12) / 3);
-const duration = (seconds: number) => (seconds < 60 ? `${seconds} san` : `${Math.floor(seconds / 60)} dəq ${seconds % 60} san`);
+const duration = (seconds: number) => (seconds < 60 ? t("{seconds} san", { seconds }) : t("{minutes} dəq {seconds} san", { minutes: Math.floor(seconds / 60), seconds: seconds % 60 }));
 
 /** Every day of the period; the server leaves out the days nobody came. */
 function fillDays(start: string, end: string, days: VisitDay[]): VisitDay[] {
@@ -39,8 +40,9 @@ function toPoints(stats: Stats): Point[] {
   if (days.length > 365) {
     // A month begun in the middle would look like a rise out of nothing.
     const months = [...new Set(days.map(({ day }) => day.slice(0, 7)))].filter(month => `${month}-01` >= days[0].day);
+    const nameOf = (month: string) => `${monthNames()[monthOf(`${month}-01`)]} ${month.slice(0, 4)}`;
     return months.map((month, index) => ({
-      label: `${MONTHS[monthOf(`${month}-01`)]} ${month.slice(0, 4)}${index === months.length - 1 ? " (hələ bitməyib)" : ""}`,
+      label: index === months.length - 1 ? t("{month} (hələ bitməyib)", { month: nameOf(month) }) : nameOf(month),
       value: sum(days.filter(({ day }) => day.startsWith(month))),
       previous: null,
     }));
@@ -53,7 +55,7 @@ function toPoints(stats: Stats): Point[] {
   for (let end = days.length; end >= size; end -= size) {
     const [, month, date] = days[end - size].day.split("-");
     points.unshift({
-      label: size === 1 ? `${date}.${month}` : `${date}.${month} həftəsi`,
+      label: size === 1 ? `${date}.${month}` : t("{day} həftəsi", { day: `${date}.${month}` }),
       value: sum(days.slice(end - size, end)),
       previous: previous && sum(previous.slice(end - size, end)),
     });
@@ -75,7 +77,7 @@ function Bars({ title, note, items }: { title: string; note?: string; items: { n
     <section className="rounded-xl border border-line bg-white p-4">
       <h2 className="font-semibold">{title}</h2>
       {note && <p className="text-sm text-soft">{note}</p>}
-      {items.length === 0 && <p className="mt-3 text-sm text-soft">Hələ yoxdur.</p>}
+      {items.length === 0 && <p className="mt-3 text-sm text-soft">{t("Hələ yoxdur.")}</p>}
       <ul className="mt-3 space-y-2 text-sm">
         {items.map(({ name, value }) => (
           <li key={name}>
@@ -99,14 +101,14 @@ function Total({ label, value, detail }: { label: string; value: string | number
 }
 
 function Change({ stats, days }: { stats: Stats; days: number }) {
-  if (!stats.previous) return <span className="text-sm text-soft">Müqayisə üçün əvvəlki dövrün məlumatı hələ yoxdur.</span>;
+  if (!stats.previous) return <span className="text-sm text-soft">{t("Müqayisə üçün əvvəlki dövrün məlumatı hələ yoxdur.")}</span>;
   // Today is not over yet, so a percentage would always look like a fall in the morning.
-  if (days === 1) return <span className="text-sm text-soft">Dünən: {stats.previous.people} nəfər</span>;
-  if (stats.changePercent === null) return <span className="text-sm text-soft">Əvvəlki dövrdə ziyarətçi olmayıb.</span>;
+  if (days === 1) return <span className="text-sm text-soft">{t("Dünən: {count} nəfər", { count: stats.previous.people })}</span>;
+  if (stats.changePercent === null) return <span className="text-sm text-soft">{t("Əvvəlki dövrdə ziyarətçi olmayıb.")}</span>;
   const falling = stats.changePercent < 0;
   return (
     <span className={`font-medium ${falling ? "text-danger" : "text-forest"}`}>
-      {falling ? "▼" : "▲"} {Math.abs(stats.changePercent)}% <span className="text-sm font-normal text-soft">əvvəlki {days} günə görə</span>
+      {falling ? "▼" : "▲"} {Math.abs(stats.changePercent)}% <span className="text-sm font-normal text-soft">{t("əvvəlki {days} günə görə", { days })}</span>
     </span>
   );
 }
@@ -133,45 +135,45 @@ export function StatsPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl">Statistika</h1>
-        <div role="group" aria-label="Dövr" className="flex flex-wrap gap-1">
+        <h1 className="font-serif text-2xl">{t("Statistika")}</h1>
+        <div role="group" aria-label={t("Dövr")} className="flex flex-wrap gap-1">
           {PERIODS.map(({ days: count, label }) => (
             <button key={count} type="button" aria-pressed={period === count} onClick={() => setPeriod(count)}
-              className={`min-h-11 rounded-lg px-3 text-sm font-medium ${period === count ? "bg-forest text-white" : "text-soft hover:text-ink"}`}>{label}</button>
+              className={`min-h-11 rounded-lg px-3 text-sm font-medium ${period === count ? "bg-forest text-white" : "text-soft hover:text-ink"}`}>{t(label)}</button>
           ))}
         </div>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {!stats && !error && <p className="text-soft">Yüklənir…</p>}
-      {stats && stats.totals.visits === 0 && <Notice tone="info">Bu dövrdə sayta giriş qeydə alınmayıb.</Notice>}
+      {!stats && !error && <p className="text-soft">{t("Yüklənir…")}</p>}
+      {stats && stats.totals.visits === 0 && <Notice tone="info">{t("Bu dövrdə sayta giriş qeydə alınmayıb.")}</Notice>}
       {stats && stats.totals.visits > 0 && (
         <>
           <section className="rounded-xl border border-line bg-white p-4">
-            <p className="font-serif text-4xl tabular-nums">{stats.totals.people} <span className="text-xl">nəfər</span></p>
+            <p className="font-serif text-4xl tabular-nums">{stats.totals.people} <span className="text-xl">{t("nəfər")}</span></p>
             <Change stats={stats} days={period} />
-            {stats.countedSince && <p className="text-sm text-soft">Sayılma {formatDay(stats.countedSince)} tarixindən başlayıb.</p>}
+            {stats.countedSince && <p className="text-sm text-soft">{t("Sayılma {day} tarixindən başlayıb.", { day: formatDay(stats.countedSince) })}</p>}
             {points.length > 1 && <div className="mt-4"><StockChart key={period} points={points} rising={(stats.changePercent ?? 0) >= 0} /></div>}
           </section>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Total label="Sayt açılıb" value={`${stats.totals.visits} dəfə`} detail="Eyni adam bir neçə dəfə aça bilər" />
-            <Total label="Saytda orta vaxt" value={duration(stats.totals.averageSeconds)} />
+            <Total label={t("Sayt açılıb")} value={t("{count} dəfə", { count: stats.totals.visits })} detail={t("Eyni adam bir neçə dəfə aça bilər")} />
+            <Total label={t("Saytda orta vaxt")} value={duration(stats.totals.averageSeconds)} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Bars title="Ölkələr" note="Nəfər" items={stats.countries.map(({ name, count }) => ({ name, value: count }))} />
-            <Bars title="Saytda nə ediblər" note="Neçə girişdə" items={stats.actions.map(({ name, count }) => ({ name, value: count }))} />
-            {period >= 7 && <Bars title="Həftənin günləri" note="Gündə orta hesabla nəfər" items={averages(days, WEEKDAYS, weekdayOf)} />}
-            {period >= 365 && <Bars title="Fəsillər" note="Gündə orta hesabla nəfər" items={averages(days, SEASONS, seasonOf)} />}
-            {period >= 365 && <Bars title="Aylar" note="Gündə orta hesabla nəfər" items={averages(days, MONTHS, monthOf)} />}
+            <Bars title={t("Ölkələr")} note={t("Nəfər")} items={stats.countries.map(({ name, count }) => ({ name: translateServer(name), value: count }))} />
+            <Bars title={t("Saytda nə ediblər")} note={t("Neçə girişdə")} items={stats.actions.map(({ name, count }) => ({ name: translateServer(name), value: count }))} />
+            {period >= 7 && <Bars title={t("Həftənin günləri")} note={t("Gündə orta hesabla nəfər")} items={averages(days, weekdayNames(), weekdayOf)} />}
+            {period >= 365 && <Bars title={t("Fəsillər")} note={t("Gündə orta hesabla nəfər")} items={averages(days, SEASONS.map(season => t(season)), seasonOf)} />}
+            {period >= 365 && <Bars title={t("Aylar")} note={t("Gündə orta hesabla nəfər")} items={averages(days, monthNames(), monthOf)} />}
           </div>
           <section className="rounded-xl border border-line bg-white p-4">
-            <h2 className="font-semibold">IP ünvanları</h2>
-            <p className="text-sm text-soft">Son 100 ünvan. 30 gündən sonra silinir, saylar qalır.</p>
+            <h2 className="font-semibold">{t("IP ünvanları")}</h2>
+            <p className="text-sm text-soft">{t("Son 100 ünvan. 30 gündən sonra silinir, saylar qalır.")}</p>
             <ul className="mt-3 divide-y divide-line text-sm">
               {stats.addresses.map(({ address, country, visits, lastVisitAt }) => (
                 <li key={`${address}-${country}`} className="flex flex-wrap gap-x-4 gap-y-1 py-2">
                   <span className="min-w-36 break-all font-mono">{address}</span>
-                  <span>{country}</span>
-                  <span className="text-soft">{visits} giriş</span>
+                  <span>{translateServer(country)}</span>
+                  <span className="text-soft">{t("Giriş: {count}", { count: visits })}</span>
                   <time className="ml-auto text-soft tabular-nums">{formatMoment(lastVisitAt)}</time>
                 </li>
               ))}

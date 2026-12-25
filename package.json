@@ -9,7 +9,7 @@
     "start": "pnpm --filter @workspace/web serve",
     "serve": "pnpm --filter @workspace/web serve",
     "typecheck": "pnpm -r typecheck",
-    "test": "node --test \"api/**/*.test.js\" \"apps/web/src/**/*.test.ts\"",
+    "test": "node --test \"api/**/*.test.js\" \"apps/*/src/**/*.test.ts\"",
     "build:admin": "pnpm --filter @workspace/admin build"
   },
   "private": true,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
+import { t } from "./i18n";
 
 const TONES = {
   primary: "bg-forest text-white hover:bg-forest/90",
@@ -62,8 +63,8 @@ export function UndoNotice({ text, until, onUndo, onElapsed }: { text: string; u
 
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-gold/40 bg-gold/5 px-4 py-3 text-sm">
-      <span className="mr-auto">{text} <strong className="tabular-nums">{seconds} saniyə</strong> sonra tətbiq olunacaq.</span>
-      <Button disabled={busy || seconds === 0} onClick={() => { setBusy(true); void onUndo().finally(() => setBusy(false)); }}>Geri al</Button>
+      <span className="mr-auto tabular-nums">{t("{text}: {seconds} saniyə sonra tətbiq olunacaq.", { text, seconds })}</span>
+      <Button disabled={busy || seconds === 0} onClick={() => { setBusy(true); void onUndo().finally(() => setBusy(false)); }}>{t("Geri al")}</Button>
     </div>
   );
 }

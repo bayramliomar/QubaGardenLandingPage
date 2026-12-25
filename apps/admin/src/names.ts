@@ -1,4 +1,8 @@
 import type { Channel, Unit } from "./api";
+import { t } from "./i18n";
 
-export const UNIT_NAMES: Record<Unit, string> = { floor1: "1-ci mərtəbə", floor2: "2-ci mərtəbə", wholeHouse: "Bütöv ev" };
-export const CHANNEL_NAMES: Record<Channel, string> = { airbnb: "Airbnb", booking: "Booking.com", vrbo: "VRBO", direct: "Birbaşa" };
+const UNITS = { floor1: "1-ci mərtəbə", floor2: "2-ci mərtəbə", wholeHouse: "Bütöv ev" } as const;
+
+export const unitName = (unit: Unit) => t(UNITS[unit]);
+export const channelName = (channel: Channel) =>
+  ({ airbnb: "Airbnb", booking: "Booking.com", vrbo: "VRBO", direct: t("Birbaşa") })[channel];

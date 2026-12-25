@@ -2,7 +2,7 @@
 import type { Point } from "./houseSolids.ts";
 import { kindIndex, type Kind } from "./seasons.ts";
 import {
-  alongFlow, awayFromSeats, distanceTo, FIELD_WALL, FLOW_TURN, GAZEBO, GRID, GRILL, HILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PARK_FENCES, PARK_GATE, PLOT, RESORT, ROADS, SAMOVAR, smoothLine, STREAM, TOWER, WATERFALLS,
+  alongFlow, awayFromSeats, distanceTo, FIELD_WALL, FLOW_TURN, GAZEBO, GRID, GRILL, HILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PARK_FENCES, PARK_GATE, PLOT, RESORT, ROADS, SAMOVAR, smoothLine, STREAM, TOWER,
   YARD_TREES, YARD_WALL, type Spot,
 } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
@@ -30,7 +30,7 @@ const SKYLINE = [
   { at: 214, height: 33, rock: 0.1, woods: 0.95 },
   { at: 245, height: 23, rock: 0.05, woods: 0.75 },
   { at: 272, height: 19, rock: 0.05, woods: 0.9 },
-  // The mountain with the waterfalls ends abruptly on the right.
+  // The rocky mountain ends abruptly on the right.
   { at: 285, height: 36, rock: 1, woods: 0.95 },
   { at: 302, height: 42, rock: 1, woods: 1 },
   { at: 330, height: 38, rock: 1, woods: 0.95 },
@@ -433,15 +433,5 @@ export function buildLandscape(): Float32Array {
     crown([x, my + 4, z], 1, 1.9, "redBrick", 8, 0.7);
   }
 
-  // Waterfalls hang down the cliff a little in front of it.
-  for (const { degrees, from, to, width } of WATERFALLS) {
-    const angle = degrees * Math.PI / 180, { foot } = ground(angle, 70);
-    const edge = Array.from({ length: 9 }, (_, i) => {
-      const radius = foot - 1 + 6 * (from + (to - from) * i / 8), wide = width * (1.15 - 0.6 * i / 8) / 2, sway = 0.08 * Math.sin(i * 1.7);
-      const y = surface(Math.sin(angle) * radius, Math.cos(angle) * radius);
-      return [-wide, wide].map((off): Point => [Math.sin(angle) * (radius - 0.9) + Math.cos(angle) * (off + sway), y + 0.2, Math.cos(angle) * (radius - 0.9) - Math.sin(angle) * (off + sway)]);
-    });
-    for (let i = 1; i < edge.length; i++) quad(edge[i - 1][0], edge[i - 1][1], edge[i][1], edge[i][0], "water", 1.05, [Math.sin(angle) * 200, 0, Math.cos(angle) * 200]);
-  }
   return data.slice(0, length);
 }

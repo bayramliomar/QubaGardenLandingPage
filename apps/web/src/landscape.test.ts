@@ -48,10 +48,10 @@ test("the road runs along the yard's wall without entering the yard, and no buil
   assert.ok(isTaken(ROAD_SIGNS[0], 0));
 });
 
-test("the park, the resort and the waterfall lie where the map shows them: beyond the road, north-west of the house", () => {
+test("the park and the resort lie where the map shows them: beyond the road, north-west of the house", () => {
   // The balconies look at 245 degrees of the compass, and the model's angles run the other way.
   const compass = ([x, z]: readonly [number, number]) => (245 - Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
-  for (const id of ["park", "resort", "waterfall"] as const) {
+  for (const id of ["park", "resort"] as const) {
     const direction = compass(PLACES[id].at);
     assert.ok(direction > 260 && direction < 310, `${id} ${direction}`);
   }
@@ -109,5 +109,18 @@ test("the grill and the samovar stand between the gazebo and the open table", ()
   for (const spot of [GAZEBO, GRILL, SAMOVAR, OPEN_TABLE]) {
     assert.ok(distanceTo(STREAM, spot) > 4 && distanceTo(STREAM, spot) < 8);
     assert.ok(Math.abs(above(spot, 0)[1] - above(GAZEBO, 0)[1]) < 0.05);
+  }
+});
+
+test("the mountains stand still while one walks over the yard", () => {
+  const { heights } = buildScene();
+  for (const [width, height] of [[342, 410], [390, 844], [896, 597]]) for (const zoom of [0.45, 0.88]) for (const yaw of [-0.5, 1.2, 2.6, 4.2]) {
+    const mountain = above([-Math.sin(yaw) * 85, -Math.cos(yaw) * 85], 0), seen: number[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const asked: Gaze = { x: -8 + 42 * i / 20, z: -10 + 42 * i / 20, yaw, zoom, pitch: 0.3 };
+      const view = viewOf({ ...asked, pitch: Math.max(asked.pitch, clearPitch(asked, width, height, heights)) }, width, height, heights, asked.pitch);
+      seen.push(project(view, mountain).top);
+    }
+    assert.ok(Math.max(...seen) - Math.min(...seen) < 4, `${[width, zoom, yaw]}: ${Math.max(...seen) - Math.min(...seen)}% of the picture`);
   }
 });

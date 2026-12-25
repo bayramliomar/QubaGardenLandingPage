@@ -4,13 +4,14 @@ import { cross, unit, type Point } from "./houseSolids.ts";
 import { GRID } from "./neighbourhood.ts";
 import { KIND_COUNT } from "./seasons.ts";
 
-/** Near the place looked at everything belongs to the house's picture, far from it to the valley's; between them one passes into the other. The ground on the viewer's side always belongs to the house's picture, or it would end up behind the valley's viewer. */
+/** Near the place looked at everything belongs to the house's picture, far from it to the valley's; between them one passes into the other. The ground on the viewer's side always belongs to the house's picture, or it would end up behind the valley's viewer. The mountains belong to the valley wherever one walks, so that they stand still. */
+const MOUNTAINS = { from: 48, to: 70 };
 const PLACED = `
 uniform mat4 houseView; uniform mat4 valleyView; uniform vec4 passage; uniform vec2 toward;
 vec4 placed(vec3 point) {
   vec2 way = point.xz - passage.xy;
   way -= max(0.0, dot(way, toward)) * toward;
-  float far = smoothstep(passage.z, passage.w, length(way));
+  float far = max(smoothstep(passage.z, passage.w, length(way)), smoothstep(${MOUNTAINS.from}.0, ${MOUNTAINS.to}.0, length(point.xz)) * smoothstep(0.0, 15.0, -dot(point.xz - passage.xy, toward)));
   return mix(houseView * vec4(point, 1.0), valleyView * vec4(point, 1.0), far);
 }`;
 const VERTEX = `
@@ -86,7 +87,7 @@ function heightAt(heights: Float32Array, x: number, z: number) {
 }
 
 /** The tilt at which no hill comes between the viewer and the place looked at. */
-export function clearPitch({ x, z, yaw, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
+function steepestAt({ x, z, yaw, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
   const level = levelAt(heights, x, z), distance = distanceOf(zoom, width, height);
   let steepest = 0;
   for (let away = 6; away <= distance + 4; away += 4)
@@ -94,20 +95,36 @@ export function clearPitch({ x, z, yaw, zoom }: Gaze, width: number, height: num
   return Math.atan(steepest);
 }
 
+/** Metres between the places whose hills are looked at together. */
+const EVEN = 4;
+
+/** The same with the hills around taken into account beforehand: a walk raises the viewer slowly instead of up and down over every bump. Never lower than the place itself needs. */
+export function clearPitch(gaze: Gaze, width: number, height: number, heights: Float32Array) {
+  const around = Array.from({ length: 25 }, (_, i) =>
+    steepestAt({ ...gaze, x: gaze.x + (i % 5 - 2) * EVEN, z: gaze.z + (Math.floor(i / 5) - 2) * EVEN }, width, height, heights));
+  let sum = 0;
+  for (let row = 1; row < 4; row++) for (let column = 1; column < 4; column++) {
+    let most = 0;
+    for (let i = 0; i < 9; i++) most = Math.max(most, around[(row - 1 + Math.floor(i / 3)) * 5 + column - 1 + i % 3]);
+    sum += most;
+  }
+  return sum / 9;
+}
+
 /** The height looked at: the middle of the house, and near the ground farther out. */
 const levelAt = (heights: Float32Array, x: number, z: number) => Math.max(3.6 - 3.8 * between(6, 28, Math.hypot(x, z)), heightAt(heights, x, z) + 1);
 
-/** Both pictures of a gaze; `stand` is where the viewer of the house stands. */
-export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: number, heights: Float32Array) {
-  const { left, bottom } = namesRoom(width), away = Math.hypot(x, z), distance = distanceOf(zoom, width, height);
-  // The farther from the house or the wider the picture, the more of the yard is shown as it is.
-  const far = between(4, 26, away), wide = Math.max(far, between(0.85, 0.5, zoom));
+/** Both pictures of a gaze; `stand` is where the viewer of the house stands. `asked` is the tilt before a hill raised it: the mountains do not move for that. */
+export function viewOf({ x, z, yaw, pitch, zoom }: Gaze, width: number, height: number, heights: Float32Array, asked = pitch) {
+  const { left, bottom } = namesRoom(width), distance = distanceOf(zoom, width, height);
+  // The wider the picture, the more of the yard is shown as it is. Where one stands changes nothing here, or the valley would rise and fall on the way.
+  const wide = between(0.85, 0.5, zoom);
   const level = levelAt(heights, x, z);
   const house = look([x, level, z], yaw, pitch, distance, FIELD, width / height, left / width, bottom / height);
   // The valley is seen from lower and wider than the house, so that the mountains stand above it.
-  const field = (0.86 + 0.14 * wide) / (1 + (Math.max(1, zoom) - 1) * 0.3), tilt = 0.13 + (pitch - 0.3) * 0.3 + 0.08 * wide;
-  const valley = look([x * 0.35, 3.6, z * 0.35], yaw, tilt, 36, field, width / height, 0, 0);
-  return { house: house.matrix, valley: valley.matrix, back: house.back, eye: valley.eye, stand: house.eye, toward: [Math.sin(yaw), Math.cos(yaw)] as const, passage: [x, z, 13 + 24 * wide + 14 * far, 58 + 14 * wide + 24 * far] as const };
+  const field = (0.86 + 0.14 * wide) / (1 + (Math.max(1, zoom) - 1) * 0.3), tilt = 0.13 + (asked - 0.3) * 0.3 + 0.08 * wide;
+  const valley = look([x * 0.2, 3.6, z * 0.2], yaw, tilt, 36, field, width / height, 0, 0);
+  return { house: house.matrix, valley: valley.matrix, back: house.back, eye: valley.eye, stand: house.eye, toward: [Math.sin(yaw), Math.cos(yaw)] as const, passage: [x, z, 13 + 24 * wide, 58 + 14 * wide] as const };
 }
 
 /** Where the last point given to `place` landed before the division by its depth. One place for all of them, so that no picture leaves rubbish behind. */
@@ -117,7 +134,8 @@ const landed = { x: 0, y: 0, depth: 0 };
 function place({ house: h, valley: v, passage, toward }: View, x: number, y: number, z: number) {
   const wayX = x - passage[0], wayZ = z - passage[1], nearer = Math.max(0, wayX * toward[0] + wayZ * toward[1]);
   const restX = wayX - nearer * toward[0], restZ = wayZ - nearer * toward[1];
-  const far = between(passage[2], passage[3], Math.sqrt(restX * restX + restZ * restZ)), near = 1 - far;
+  const mountain = between(MOUNTAINS.from, MOUNTAINS.to, Math.sqrt(x * x + z * z)) * between(0, 15, -(wayX * toward[0] + wayZ * toward[1]));
+  const far = Math.max(between(passage[2], passage[3], Math.sqrt(restX * restX + restZ * restZ)), mountain), near = 1 - far;
   landed.x = (h[0] * x + h[4] * y + h[8] * z + h[12]) * near + (v[0] * x + v[4] * y + v[8] * z + v[12]) * far;
   landed.y = (h[1] * x + h[5] * y + h[9] * z + h[13]) * near + (v[1] * x + v[5] * y + v[9] * z + v[13]) * far;
   landed.depth = (h[3] * x + h[7] * y + h[11] * z + h[15]) * near + (v[3] * x + v[7] * y + v[11] * z + v[15]) * far;

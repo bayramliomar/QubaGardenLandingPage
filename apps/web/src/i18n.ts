@@ -68,7 +68,7 @@ export const translations = {
       model: {
         entrance: 'Giriş', spare: 'Əlavə qapı', kitchen: 'Mətbəx',
         gazebo: 'Besedka', table: 'Açıq oturacaq', stream: 'Arx', road: 'Xınalıq yolu', yard: 'Həyətin girişi',
-        park: 'Heydər Əliyev parkı', resort: 'Məstdərgah', waterfall: 'Afurca şəlaləsi',
+        park: 'Heydər Əliyev parkı', resort: 'Məstdərgah',
         toHouse: 'Ev', toYard: 'Həyət', toGazebo: 'Besedka', toGate: 'Giriş',
       },
       whole: {
@@ -223,7 +223,7 @@ export const translations = {
       model: {
         entrance: 'Entrance', spare: 'Side door', kitchen: 'Kitchen',
         gazebo: 'Gazebo', table: 'Open-air seating', stream: 'Stream', road: 'Khinalig road', yard: 'Yard gate',
-        park: 'Heydar Aliyev Park', resort: 'Mastdargah', waterfall: 'Afurja waterfall',
+        park: 'Heydar Aliyev Park', resort: 'Mastdargah',
         toHouse: 'House', toYard: 'Yard', toGazebo: 'Gazebo', toGate: 'Gate',
       },
       whole: {
@@ -378,7 +378,7 @@ export const translations = {
       model: {
         entrance: 'Вход', spare: 'Запасная дверь', kitchen: 'Кухня',
         gazebo: 'Беседка', table: 'Стол на воздухе', stream: 'Ручей', road: 'Хыналыгская дорога', yard: 'Вход во двор',
-        park: 'Парк Гейдара Алиева', resort: 'Мастдаргях', waterfall: 'Водопад Афурджа',
+        park: 'Парк Гейдара Алиева', resort: 'Мастдаргях',
         toHouse: 'Дом', toYard: 'Двор', toGazebo: 'Беседка', toGate: 'Вход',
       },
       whole: {

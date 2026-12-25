@@ -26,7 +26,7 @@ const TEXT: Record<Language, { model: string; turn: string; touch: string; close
 
 /** The house up to its attic, for names that must not stand on it. */
 const HOUSE_CORNERS: readonly Point[] = [-5, 5].flatMap(x => [-5, 5.7].map((z): Point => [x, 8, z]));
-const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort", "waterfall"];
+const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort"];
 /** The roof is not worth looking at from above, nor the wall from the ground. */
 const TILT = { lowest: 0.14, highest: 0.48 };
 /** The places a button leads to; the first is where the guest starts, facing the entrance with room for the road and the gate. */
@@ -59,7 +59,17 @@ const TOUCH = window.matchMedia("(pointer: coarse)").matches;
 const DOOR_COUNT = Object.keys(DOORS).length;
 /** A device that needs longer than this for a frame gets a coarser picture while it moves, and the full one when it stops. */
 const SLOW_FRAME_MS = 21;
+/** The most dots a phone's picture may have: a bigger one takes so much memory that the phone may stop the 3D. */
+const PHONE_DOTS = 1_500_000;
+/** A phone short of memory stops the 3D, often while the guest is in another app. The model then starts again; the photo takes its place only after this many failures close together. */
+const TRIES = 4;
+const LASTED_MS = 30_000;
+const RETRY_MS = 700;
+/** So many frames in motion are timed before the picture gets coarser or finer. */
+const TIMED_FRAMES = 15;
 const FADE_FRAME_MS = 30;
+/** Dots of the picture for each pixel of the page. At rest it is as sharp as the screen of a phone; in motion nobody sees the difference, but a phone feels it. */
+const SHARPNESS = { still: 3, moving: 2 };
 const HANGING = "pointer-events-none absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap transition-opacity duration-300 will-change-transform";
 const LABELS: readonly Label[] = [...Object.values(DOORS), ...ROOMS];
 /** The attic is a bedroom too. */
@@ -101,6 +111,9 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const signs = useRef<(HTMLElement | null)[]>([]);
   const redraw = useRef(() => {});
   const [supported, setSupported] = useState(true);
+  /** Each start of the 3D gets a new canvas: a stopped one cannot be relied on to come back. */
+  const [start, setStart] = useState(0);
+  const past3d = useRef<{ failures: number; startedAt: number; dots: number; scene?: Scene }>({ failures: 0, startedAt: 0, dots: PHONE_DOTS });
   const [touched, setTouched] = useState(false);
   const [zoom, setZoom] = useState(STOPS.house.zoom);
   const [walking, setWalking] = useState(true);
@@ -122,8 +135,10 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     let painter: ReturnType<typeof createPainter> = null;
     let scene: Scene | undefined, stopLoading: (() => void) | undefined, roadSign = 0;
     let frame = 0, last = 0, visible = false, fading = false;
+    let retry: ReturnType<typeof setTimeout> | undefined, stopped = false, cancelRestart = () => {};
+    const past = past3d.current;
     let wide = canvas.clientWidth, high = canvas.clientHeight;
-    let paintedSky = "", detail = 1, pace = 16, settle: ReturnType<typeof setTimeout> | undefined;
+    let paintedSky = "", detail = 1, pace = 16, timed = 0, paceBefore = 0, decided = false, settle: ReturnType<typeof setTimeout> | undefined;
 
     /** Which names are showing; the hidden ones are left alone. */
     const shown3d = new WeakMap<HTMLElement, boolean>();
@@ -164,20 +179,27 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       if (frameRef.current && sky !== paintedSky) frameRef.current.style.background = paintedSky = sky;
       if (moving && sinceLast > 0 && sinceLast < 250) {
         pace += (sinceLast - pace) * 0.15;
-        if (pace > SLOW_FRAME_MS && detail > 0.5) { detail -= 0.25; pace = 18; }
+        if (!decided && ++timed >= TIMED_FRAMES) {
+          timed = 0;
+          // A phone that saves its battery shows 30 frames a second whatever is drawn: a coarser picture would only look worse.
+          if (paceBefore && pace > paceBefore * 0.85) { detail += 0.25; decided = true; }
+          else if (pace > SLOW_FRAME_MS && detail > 0.5) { detail -= 0.25; paceBefore = pace; }
+        }
       }
-      const ratio = Math.min(wide < 600 ? 1.5 : 2, window.devicePixelRatio || 1) * (moving ? detail : 1);
+      const dots = window.devicePixelRatio || 1, most = wide < 600 ? SHARPNESS.still : 2;
+      const room = TOUCH ? Math.sqrt(past.dots / Math.max(1, wide * high)) : Infinity;
+      const ratio = moving ? Math.min(SHARPNESS.moving, dots, room) * detail : Math.min(most, dots, room);
       const width = Math.round(wide * ratio), height = Math.round(high * ratio);
       // Coming back to the full picture waits until the hand rests, so that a slow drag does not flicker between the two.
       if (canvas.width !== width || canvas.height !== height) {
-        if (moving || detail === 1 || now - state.touchedAt > 380) { canvas.width = width; canvas.height = height; }
+        if (moving || (detail === 1 && dots <= SHARPNESS.moving) || now - state.touchedAt > 380) { canvas.width = width; canvas.height = height; }
         else {
           clearTimeout(settle);
           settle = setTimeout(() => redraw.current(), 400);
         }
       }
       if (width && height) {
-        const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights), { back } = view;
+        const view = viewOf({ ...state, pitch: state.tilt }, wide, high, scene.heights, state.pitch), { back } = view;
         painter(view, shown);
         const taken: [number, number][] = [], phone = wide < 600;
         /** The names already on the picture: middle and half the width, in pixels. */
@@ -213,7 +235,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           const reach = Math.hypot(at[0], at[2]), towards = (at[0] * back[0] + at[2] * back[2]) / reach;
           const beside = left < wallLeft || left > wallRight;
           // What is near shows wherever the house does not hide it, what is far only from the opposite side.
-          const free = ahead && (reach < 40 ? towards > 0.05 || beside : towards < -0.5) && x > 62 && x < wide - 62 && y > 70 && y < high - (phone ? 125 : 60)
+          const free = ahead && (reach < 40 ? towards > 0.05 || beside : towards < -0.5) && x > 62 && x < wide - 62 && y > 70 && y < high - (phone ? 170 : 60)
             && (reach < 20 || beside || top < wallTop || top > wallFoot)
             // The floors' names at the left and the buttons in the corner stay free.
             && (phone || x > 240 || top < 34 || top > 66) && (x < wide - 150 || y > BUTTONS_FOOT)
@@ -235,19 +257,38 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     };
     redraw.current = () => { if (visible && !frame) frame = requestAnimationFrame(draw); };
 
+    /** Starts the 3D anew, once the guest is back on the page. */
+    const again = () => {
+      if (stopped) return;
+      stopped = true;
+      painter = null;
+      if (past.startedAt && performance.now() - past.startedAt > LASTED_MS) past.failures = 0;
+      past.startedAt = 0;
+      if (++past.failures >= TRIES) { setSupported(false); return; }
+      const restart = () => {
+        if (document.hidden) { document.addEventListener("visibilitychange", restart, { once: true }); return; }
+        retry = setTimeout(() => setStart(count => count + 1), RETRY_MS * past.failures);
+      };
+      restart();
+      cancelRestart = () => { clearTimeout(retry); document.removeEventListener("visibilitychange", restart); };
+    };
+
     // The model is prepared only when the guest comes near.
     const near = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       near.disconnect();
-      stopLoading = loadScene(loaded => {
-        scene = loaded;
+      const begin = (loaded: Scene) => {
+        past.scene = scene = loaded;
         painter = createPainter(canvas, loaded);
-        if (painter) redraw.current(); else setSupported(false);
-      }, () => setSupported(false));
+        if (!painter) { again(); return; }
+        past.startedAt = performance.now();
+        redraw.current();
+      };
+      if (past.scene) begin(past.scene); else stopLoading = loadScene(begin, again);
     }, { rootMargin: "800px" });
     const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (!visible) setHeld(false); redraw.current(); });
     const resized = new ResizeObserver(() => { wide = canvas.clientWidth; high = canvas.clientHeight; redraw.current(); });
-    const lost = () => setSupported(false);
+    const lost = () => { past.dots = Math.max(400_000, past.dots / 2); again(); };
     // Two fingers always belong to the model, and so does the pinch of a laptop's touchpad.
     const twoFingers = (event: TouchEvent) => { if (event.touches.length > 1 && event.cancelable) event.preventDefault(); };
     const pinch = (event: WheelEvent) => {
@@ -266,6 +307,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     return () => {
       cancelAnimationFrame(frame);
       clearTimeout(settle);
+      stopped = true;
+      cancelRestart();
       stopLoading?.();
       near.disconnect();
       seen.disconnect();
@@ -276,7 +319,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       document.removeEventListener("pointerdown", outside);
       redraw.current = () => {};
     };
-  }, []);
+  }, [start]);
 
   useEffect(() => {
     colors.current.goal = PALETTES[season];
@@ -419,7 +462,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     <div ref={frameRef} className={`select-none overflow-hidden ${full ? "fixed inset-0 z-[300] bg-background" : "absolute inset-0 rounded-2xl shadow-lg"}`}>
       <div className="absolute inset-0">
         {/* As on a map: one finger moves, two turn and bring nearer. With a mouse the right button does what the chosen button does not. */}
-        <canvas ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
+        <canvas key={start} ref={canvasRef} tabIndex={0} role="img" aria-label={text.model}
           className={`h-full w-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary active:cursor-grabbing ${held || full ? "touch-none" : "touch-pan-y"}`}
           onContextMenu={event => event.preventDefault()}
           onPointerDown={event => {

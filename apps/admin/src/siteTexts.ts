@@ -45,7 +45,7 @@ const floorFields = (floor: "floor1" | "floor2", name: Text) => [
 const MODEL_NAMES: [name: keyof typeof translations.az.floors.model, label: Text][] = [
   ["entrance", "giriş qapısı"], ["spare", "əlavə qapı"], ["kitchen", "mətbəx"],
   ["gazebo", "besedka"], ["table", "açıq oturacaq"], ["stream", "arx"], ["road", "yol"], ["yard", "həyətin girişi"],
-  ["park", "park"], ["resort", "məstdərgah"], ["waterfall", "şəlalə"],
+  ["park", "park"], ["resort", "məstdərgah"],
   ["toHouse", "evə aparan düymə"], ["toYard", "həyətə aparan düymə"], ["toGazebo", "besedkaya aparan düymə"], ["toGate", "girişə aparan düymə"],
 ];
 

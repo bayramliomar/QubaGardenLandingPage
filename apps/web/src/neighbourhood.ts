@@ -52,11 +52,6 @@ export const PARK_FENCES: readonly (readonly Spot[])[] = [
 ];
 export const MONUMENT: Spot = [-20.5, 53.5];
 export const RESORT: readonly Spot[] = [[-52, 36], [-49, 31], [-55, 29], [-55, 41], [-50.5, 25]];
-export const WATERFALLS: readonly { degrees: number; from: number; to: number; width: number }[] = [
-  { degrees: 306, from: 0.36, to: 0.8, width: 1.1 },
-  { degrees: 299, from: 0.6, to: 0.82, width: 0.7 },
-  { degrees: 314, from: 0.55, to: 0.8, width: 0.6 },
-];
 
 export const HOUSES: readonly { at: Spot; size: number; roof: Kind; wall: Kind }[] = [
   // Behind the house, along the dirt road.
@@ -122,7 +117,6 @@ export const PLACES = {
   stream: { at: [33.5, 11], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },
-  waterfall: { at: [-56.6, 41], height: 13 },
 } as const satisfies Record<string, { at: Spot; height: number }>;
 /** The road's name goes to the first of these that is in the picture. */
 export const ROAD_SIGNS: readonly Spot[] = [[-13, 3], [-13, -3], [-15, -9], [-18, -15], [-13.5, 10], [-23, -25], [-22, 32], [-32, 37.5]];

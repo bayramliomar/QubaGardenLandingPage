@@ -684,7 +684,7 @@ export default function LandingPage() {
 
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-center sm:text-left">
-                      <h3 className="text-lg min-[390px]:text-xl sm:text-2xl text-foreground capitalize">{monthLabel}</h3>
+                      <h3 className="font-serif text-2xl font-normal lining-nums tracking-tight text-foreground/80 sm:text-3xl capitalize">{monthLabel}</h3>
                       <p className="mx-auto max-w-[250px] lg:max-w-none text-[11px] min-[390px]:text-xs sm:text-sm text-muted-foreground leading-relaxed">{t.booking.selectDates}</p>
                     </div>
                     <div className="flex items-center justify-center gap-2">
@@ -787,7 +787,7 @@ export default function LandingPage() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-muted-foreground">{t.booking.selectedFloor}</p>
-                      <h3 className="text-xl sm:text-2xl text-foreground">
+                      <h3 className="font-serif text-2xl font-normal lining-nums tracking-tight text-foreground/80 sm:text-3xl">
                         {selectedFloor === "floor1" ? t.booking.floor1 : selectedFloor === "floor2" ? t.booking.floor2 : t.booking.wholeHouse}
                       </h3>
                     </div>

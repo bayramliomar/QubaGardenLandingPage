@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
+import { Bath, BedDouble, CookingPot, Flower2, Hand, Hotel, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
 import { clearPitch, createPainter, farthestZoom, groundUnder, heightAt, project, viewOf, type Gaze } from "@/housePainter";
@@ -24,7 +24,7 @@ const TEXT: Record<Language, { model: string; closer: string; farther: string; f
 
 /** The house up to its attic, for names that must not stand on it. */
 const HOUSE_CORNERS: readonly Point[] = [-5, 5].flatMap(x => [-5, 5.7].map((z): Point => [x, 8, z]));
-const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort", "waterfall"];
+const PLACE_IDS: readonly PlaceId[] = ["resort", "gazebo", "table", "stream", "yard", "park", "waterfall"];
 /** The roof is not worth looking at from above, nor the wall from the ground. */
 const TILT = { lowest: 0.14, highest: 0.48 };
 /** The places a button leads to; the first is where the guest starts, facing the entrance with room for the road and the gate. */
@@ -226,7 +226,9 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         });
         // Names of places give way to the names of rooms and to the frame.
         const spotFor = (at: Point) => {
-          const { left, top, ahead } = project(view, at);
+          const { left, top: exact, ahead } = project(view, at);
+          // A low picture has the far roofs right under the seasons' buttons: the name comes down onto them.
+          const top = exact > 0 ? Math.max(exact, Math.min(exact + 5000 / high, 7200 / high)) : exact;
           const x = left * wide / 100, y = top * high / 100;
           const reach = Math.hypot(at[0], at[2]), towards = (at[0] * back[0] + at[2] * back[2]) / reach;
           const beside = left < wallLeft || left > wallRight;
@@ -234,7 +236,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           const free = ahead && (reach < 40 ? towards > 0.05 || beside : towards < -0.5) && x > 62 && x < wide - 62 && y > 70 && y < high - (phone ? 170 : 60)
             && (reach < 20 || beside || top < wallTop || top > wallFoot)
             // The floors' names at the left and the buttons in the corner stay free.
-            && (phone || x > 240 || top < 34 || top > 66) && (x < wide - 150 || y > BUTTONS_FOOT)
+            && (phone || x > 240 || top < 34 || top > 66) && (x < wide - (phone ? 115 : 150) || y > BUTTONS_FOOT)
             && taken.every(([a, b]) => Math.abs(a - left) * wide > 11_500 || Math.abs(b - top) * high > 2_200);
           return { left, top, free };
         };
@@ -507,8 +509,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
           }} />
         {([...PLACE_IDS, "road"] as const).map((id, index) => (
           <span key={id} ref={element => { signs.current[index] = element; }} aria-hidden
-            className={`${HANGING} flex items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-xs text-white`}>
-            <MapPin className="h-3 w-3" />{names[id]}
+            className={`${HANGING} flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-white ${id === "resort" ? "bg-primary shadow-md" : "bg-black/45"}`}>
+            {id === "resort" ? <Hotel className="h-3.5 w-3.5" /> : <MapPin className="h-3 w-3" />}{names[id]}
           </span>
         ))}
         {([["entrance1", "floor1"], ["spare", "floor1"], ["entrance2", "floor2"]] as const).map(([id, floor], index) => (

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { distanceTo, GAZEBO, GRILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PLACES, RESORT, ROAD_SIGNS, ROADS, SAMOVAR, STREAM } from "./neighbourhood.ts";
+import { distanceTo, GAZEBO, GRILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PLACES, RESORT, ROAD_SIGNS, ROADS, SAMOVAR, STREAM, WATERFALLS } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
 import { above, buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
 import { clearPitch, farthestZoom, groundUnder, inSight, project, viewOf, type Gaze } from "./housePainter.ts";
@@ -140,6 +140,13 @@ test("the ground under a finger is the ground drawn there", () => {
 test("Afurja stands in its true direction, south-east of the house", () => {
   const [x, z] = PLACES.waterfall.at, compass = (245 - Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
   assert.ok(Math.abs(compass - 109) < 3, `${compass}`);
+});
+
+test("four waterfalls come down the mountain over the resort, the guests' one straight behind it", () => {
+  const over = WATERFALLS.map(({ degrees }) => degrees).filter(degrees => degrees > 285 && degrees < 335);
+  assert.equal(over.length, 4);
+  const resort = (Math.atan2(...RESORT[0]) * 180 / Math.PI + 360) % 360;
+  assert.ok(Math.abs(over[3] - resort) < 5, `${over[3]} ${resort}`);
 });
 
 test("the whole yard fits before the picture stops going away", () => {

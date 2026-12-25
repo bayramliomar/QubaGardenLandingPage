@@ -53,11 +53,17 @@ export const PARK_FENCES: readonly (readonly Spot[])[] = [
 export const MONUMENT: Spot = [-20.5, 53.5];
 export const RESORT: readonly Spot[] = [[-52, 36], [-49, 31], [-55, 29], [-55, 41], [-50.5, 25]];
 
-/** `degrees` is the model's own direction, `from` and `to` a part of the cliff's height. The first three are on the rocks over the resort; the last is Afurja, whose direction is true (south-east, 109 degrees of the compass) and whose 28 kilometres are not. */
+/**
+ * `degrees` is the model's own direction (245 minus the compass), `from` and `to` a part of the cliff's height.
+ * The first four are the streams of the mountain over the resort, from left to right as the drone video shows them;
+ * the fourth is the one the resort's guests walk to, placed by the satellite map (298 degrees of the compass, 455 metres).
+ * None of the four has a name on the picture: the map names no small ones. The last is Afurja, whose direction is true (south-east, 109 degrees of the compass) and whose 28 kilometres are not.
+ */
 export const WATERFALLS: readonly { degrees: number; from: number; to: number; width: number }[] = [
-  { degrees: 306, from: 0.1, to: 0.86, width: 2 },
-  { degrees: 299, from: 0.5, to: 0.84, width: 1.2 },
-  { degrees: 314, from: 0.45, to: 0.82, width: 1.1 },
+  { degrees: 328, from: 0.1, to: 0.9, width: 2 },
+  { degrees: 322, from: 0.1, to: 0.62, width: 1.2 },
+  { degrees: 317, from: 0.15, to: 0.5, width: 1 },
+  { degrees: 307, from: 0.1, to: 0.66, width: 1.6 },
   { degrees: 136, from: 0.05, to: 0.9, width: 2.6 },
 ];
 

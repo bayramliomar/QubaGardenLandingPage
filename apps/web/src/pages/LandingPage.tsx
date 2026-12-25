@@ -650,7 +650,7 @@ export default function LandingPage() {
       </section>
 
       {/* â”€â”€ Booking / Contact â”€â”€ */}
-      <section id="booking" className="scroll-mt-20 py-16 sm:py-24 bg-card">
+      <section id="booking" className="pt-10 pb-16 sm:pt-14 sm:pb-24 bg-card">
         <div className="container mx-auto max-w-6xl px-3 min-[420px]:px-4">
           <Reveal className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.booking.title}</h2>
@@ -854,7 +854,7 @@ export default function LandingPage() {
       </section>
 
       {/* â”€â”€ Floors â”€â”€ */}
-      <section id="floors" className="scroll-mt-20 py-16 sm:py-24">
+      <section id="floors" className="pt-10 pb-16 sm:pt-14 sm:pb-24">
         <div className="container mx-auto px-4 max-w-6xl">
           <Reveal className="text-center mb-12 sm:mb-16">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.floors.title}</h2>
@@ -891,7 +891,7 @@ export default function LandingPage() {
       </section>
 
       {/* â”€â”€ About â”€â”€ */}
-      <section id="about" ref={aboutSectionRef} className="scroll-mt-20 relative min-h-[100svh] py-16 sm:py-24 overflow-hidden">
+      <section id="about" ref={aboutSectionRef} className="relative min-h-[100svh] pt-10 pb-16 sm:pt-14 sm:pb-24 overflow-hidden">
         <motion.video
           ref={aboutVideoRef}
           src={aboutNear && (!reducedMotion || aboutSoundOn) ? content.about[0]?.url : undefined}
@@ -947,7 +947,7 @@ export default function LandingPage() {
       </section>
 
       {/* â”€â”€ Amenities â”€â”€ */}
-      <section id="amenities" className="scroll-mt-20 py-16 sm:py-24 bg-card">
+      <section id="amenities" className="pt-10 pb-16 sm:pt-14 sm:pb-24 bg-card">
         <div className="container mx-auto px-4 max-w-5xl">
           <Reveal className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.amenities.title}</h2>
@@ -969,7 +969,7 @@ export default function LandingPage() {
       </section>
 
       {/* â”€â”€ Why Us â”€â”€ */}
-      <section id="whyus" className="scroll-mt-20 py-16 sm:py-24">
+      <section id="whyus" className="pt-10 pb-16 sm:pt-14 sm:pb-24">
         <div className="container mx-auto px-4 max-w-5xl">
           <Reveal className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.whyUs.title}</h2>
@@ -992,7 +992,7 @@ export default function LandingPage() {
       </section>
 
 
-      <section id="location" className="scroll-mt-20 py-16 sm:py-24">
+      <section id="location" className="pt-10 pb-16 sm:pt-14 sm:pb-24">
         <div className="container mx-auto px-4 max-w-6xl">
           <Reveal className="text-center mb-12">
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.location.title}</h2>

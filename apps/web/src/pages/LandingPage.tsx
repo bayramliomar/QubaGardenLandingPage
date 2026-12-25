@@ -609,17 +609,17 @@ export default function LandingPage() {
             </a>
             <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif text-white mb-5 sm:mb-6 leading-tight drop-shadow-lg">{t.hero.title}</h1>
             <p className="text-base sm:text-lg md:text-xl text-white/90 font-light mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">{t.hero.subtitle}</p>
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 flex-wrap max-w-sm sm:max-w-none mx-auto">
-              <Button size="lg" onClick={() => scrollTo('booking')} className="text-base px-8 py-5 w-full sm:w-auto" data-testid="button-hero-book">
+            <div className="mx-auto grid max-w-sm gap-3 sm:max-w-xl sm:grid-cols-2 sm:gap-4">
+              <Button size="lg" onClick={() => scrollTo('booking')} className="text-base w-full px-4 py-5" data-testid="button-hero-book">
                 {t.hero.book}
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base px-8 py-5 w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="button-hero-whatsapp">{t.hero.whatsapp}</a>
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base px-8 py-5 w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-airbnb">{t.hero.airbnb}</a>
               </Button>
-              <Button size="lg" variant="outline" asChild className="text-base px-8 py-5 w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
+              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
                 <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-instagram">
                   <Instagram className="w-5 h-5" />{INSTAGRAM_HANDLE}
                 </a>
@@ -792,7 +792,7 @@ export default function LandingPage() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-1">
                       <p className="text-sm font-medium text-muted-foreground">{t.booking.selectedFloor}</p>
-                      <h3 className="text-xl sm:text-2xl font-semibold text-foreground">
+                      <h3 className="text-2xl sm:text-3xl text-foreground">
                         {selectedFloor === "floor1" ? t.booking.floor1 : selectedFloor === "floor2" ? t.booking.floor2 : t.booking.wholeHouse}
                       </h3>
                     </div>

@@ -6,6 +6,7 @@ export const translations = {
     siteName: 'Quba Garden Resort',
     nav: {
       home: 'Ana Səhifə',
+      floors: 'Evimiz',
       about: 'Haqqımızda',
       gallery: 'Qalereya',
       amenities: 'İmkanlar',
@@ -33,7 +34,7 @@ export const translations = {
       ],
     },
     floors: {
-      title: 'Mərtəbələr',
+      title: 'Evimiz',
       subtitle: 'Hər mərtəbə ayrıca icarəyə verilir. Kiçik qrup üçün biri, böyük toplanış üçün isə hər ikisi götürülə bilər.',
       floor1: {
         title: '1-ci mərtəbə',
@@ -157,6 +158,7 @@ export const translations = {
     siteName: 'Quba Garden Resort',
     nav: {
       home: 'Home',
+      floors: 'Our House',
       about: 'About',
       gallery: 'Gallery',
       amenities: 'Amenities',
@@ -184,7 +186,7 @@ export const translations = {
       ],
     },
     floors: {
-      title: 'The Floors',
+      title: 'Our House',
       subtitle: 'Each floor is rented separately. Smaller groups can take one floor, larger gatherings can take both.',
       floor1: {
         title: '1st Floor',
@@ -308,6 +310,7 @@ export const translations = {
     siteName: 'Quba Garden Resort',
     nav: {
       home: 'Главная',
+      floors: 'Наш дом',
       about: 'О нас',
       gallery: 'Галерея',
       amenities: 'Удобства',
@@ -335,7 +338,7 @@ export const translations = {
       ],
     },
     floors: {
-      title: 'Этажи',
+      title: 'Наш дом',
       subtitle: 'Каждый этаж сдаётся отдельно. Небольшие группы могут взять один этаж, а большие компании — оба.',
       floor1: {
         title: '1-й этаж',

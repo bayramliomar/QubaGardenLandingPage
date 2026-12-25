@@ -137,6 +137,7 @@ export const textGroups = (): TextGroupInfo[] => [
   ] },
   { key: "nav", title: t("Menyu"), hint: t("Saytın ən üstündəki sözlər."), fields: [
     field("nav.home", "Ana səhifə"),
+    field("nav.floors", "Evimiz"),
     field("nav.about", "Haqqımızda"),
     field("nav.amenities", "İmkanlar"),
     field("nav.location", "Yer"),

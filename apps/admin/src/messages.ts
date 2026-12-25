@@ -205,6 +205,7 @@ export const MESSAGES = {
   "Sayt açılanda videonun üstündə görünən yazılar.": m("The words over the video when the site opens.", "Надписи поверх видео при открытии сайта."),
   "Haqqımızda": m("About us", "О нас"),
   "Mərtəbələr": m("Floors", "Этажи"),
+  "Evimiz": m("Our House", "Наш дом"),
   "İmkanlar": m("Amenities", "Удобства"),
   "Niyə bizi seçməlisiniz": m("Why choose us", "Почему выбирают нас"),
   "Yer və yol": m("Place and directions", "Место и дорога"),

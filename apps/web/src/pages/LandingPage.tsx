@@ -525,6 +525,15 @@ export default function LandingPage() {
     setCheckout(key);
   };
 
+  const menu: [string, string][] = [
+    ['hero', t.nav.home],
+    ['floors', t.nav.floors],
+    ['about', t.nav.about],
+    ['amenities', t.nav.amenities],
+    ['location', t.nav.location],
+    ['booking', t.nav.contact],
+  ];
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
 
@@ -535,14 +544,8 @@ export default function LandingPage() {
             className={`font-serif text-[clamp(0.88rem,3.2vw,1.25rem)] max-w-[48vw] truncate font-semibold whitespace-nowrap transition-colors duration-300 ${scrolled ? 'text-primary' : 'text-white'}`}>
             {t.siteName}
           </button>
-          <div className="hidden md:flex items-center space-x-5 text-sm font-medium">
-            {([
-              ['hero', t.nav.home],
-              ['about', t.nav.about],
-              ['amenities', t.nav.amenities],
-              ['location', t.nav.location],
-              ['booking', t.nav.contact],
-            ] as [string, string][]).map(([id, label]) => (
+          <div className="hidden lg:flex items-center space-x-5 text-sm font-medium">
+            {menu.map(([id, label]) => (
               <button key={id} onClick={() => scrollTo(id)}
                 className={`transition-colors hover:text-secondary ${scrolled ? 'text-foreground' : 'text-white/90 hover:text-white'}`}>
                 {label}
@@ -565,10 +568,19 @@ export default function LandingPage() {
             </Button>
           </div>
         </div>
+        {/* A narrow screen has no room for the menu in the bar, so it gets its own row that slides sideways. */}
+        <div className="lg:hidden flex gap-1 overflow-x-auto px-2 pb-2 text-sm font-medium [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-testid="mobile-menu">
+          {menu.map(([id, label]) => (
+            <button key={id} onClick={() => scrollTo(id)}
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 transition-colors ${scrolled ? 'text-foreground hover:bg-primary/10' : 'text-white/90 hover:bg-white/15'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </nav>
 
       {/* â”€â”€ Hero â”€â”€ */}
-      <section id="hero" ref={heroSectionRef} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-24 pb-28"
+      <section id="hero" ref={heroSectionRef} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-32 lg:pt-24 pb-28"
         onTouchStart={event => { heroTouchX.current = event.touches[0]?.clientX ?? null; }}
         onTouchEnd={event => {
           if (heroTouchX.current === null) return;
@@ -841,6 +853,43 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* â”€â”€ Floors â”€â”€ */}
+      <section id="floors" className="scroll-mt-20 py-16 sm:py-24">
+        <div className="container mx-auto px-4 max-w-6xl">
+          <Reveal className="text-center mb-12 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.floors.title}</h2>
+            <div className="w-16 h-1 bg-secondary mx-auto mb-5 sm:mb-6" />
+            <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
+          </Reveal>
+          <div className="space-y-16 sm:space-y-20">
+            {/* The video fills the space under the photos, so both columns end on the same line. */}
+            {([["floor1", floor1Imgs, floor1Video], ["floor2", floor2Imgs, floor2Video]] as const).map(([id, images, video], index) => {
+              const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
+              const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
+              return (
+                <div key={id} className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
+                  <Reveal className={`md:row-start-1 ${mediaColumn}`}>
+                    <FloorCarousel images={images} testId={`carousel-floor-${index + 1}`} />
+                  </Reveal>
+                  <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
+                    <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images)} />
+                  </Reveal>
+                  {video && (
+                    <Reveal className={`md:row-start-2 ${mediaColumn}`} delay={0.1}>
+                      <VideoSlot url={video} label={t.floors[id].videoLabel} poster={images[0]} />
+                    </Reveal>
+                  )}
+                </div>
+              );
+            })}
+            {/* Whole house */}
+            <Reveal>
+              <WholeHouse whole={t.floors.whole} floors={[t.floors.floor1, t.floors.floor2]} />
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
       {/* â”€â”€ About â”€â”€ */}
       <section id="about" ref={aboutSectionRef} className="scroll-mt-20 relative min-h-[100svh] py-16 sm:py-24 overflow-hidden">
         <motion.video
@@ -893,43 +942,6 @@ export default function LandingPage() {
                 </Card>
               </Reveal>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* â”€â”€ Floors â”€â”€ */}
-      <section id="floors" className="scroll-mt-20 py-16 sm:py-24">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <Reveal className="text-center mb-12 sm:mb-16">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif text-foreground mb-4">{t.floors.title}</h2>
-            <div className="w-16 h-1 bg-secondary mx-auto mb-5 sm:mb-6" />
-            <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
-          </Reveal>
-          <div className="space-y-16 sm:space-y-20">
-            {/* The video fills the space under the photos, so both columns end on the same line. */}
-            {([["floor1", floor1Imgs, floor1Video], ["floor2", floor2Imgs, floor2Video]] as const).map(([id, images, video], index) => {
-              const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
-              const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
-              return (
-                <div key={id} className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
-                  <Reveal className={`md:row-start-1 ${mediaColumn}`}>
-                    <FloorCarousel images={images} testId={`carousel-floor-${index + 1}`} />
-                  </Reveal>
-                  <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
-                    <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images)} />
-                  </Reveal>
-                  {video && (
-                    <Reveal className={`md:row-start-2 ${mediaColumn}`} delay={0.1}>
-                      <VideoSlot url={video} label={t.floors[id].videoLabel} poster={images[0]} />
-                    </Reveal>
-                  )}
-                </div>
-              );
-            })}
-            {/* Whole house */}
-            <Reveal>
-              <WholeHouse whole={t.floors.whole} floors={[t.floors.floor1, t.floors.floor2]} />
-            </Reveal>
           </div>
         </div>
       </section>

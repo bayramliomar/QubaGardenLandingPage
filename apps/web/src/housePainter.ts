@@ -1,7 +1,7 @@
 /** Draws the house and the valley around it with the browser's own 3D. */
-import { LAWN } from "@/houseShape";
-import { cross, faces, unit, type Face, type Point } from "@/houseSolids";
-import { buildLandscape, KIND_COUNT, kindIndex, LANDSCAPE_FLOATS, type Kind } from "@/landscape";
+import type { Scene } from "@/houseScene";
+import { cross, unit, type Point } from "@/houseSolids";
+import { KIND_COUNT } from "@/seasons";
 
 const VERTEX = `
 attribute vec3 position; attribute vec3 normal; attribute vec4 color;
@@ -28,7 +28,8 @@ const FRAGMENT = "precision mediump float; varying vec4 shade; void main() { gl_
 
 const FIELD = 0.5;
 const CENTER: Point = [0, 3.6, 0];
-const FLOATS = 10;
+/** Numbers a corner in the lists of the scene. */
+const FLOATS = 10, LANDSCAPE_FLOATS = 8;
 /** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
 const namesRoom = (width: number) => width >= 600 ? { left: width * 0.16, bottom: 0 } : { left: 0, bottom: 72 };
 
@@ -74,15 +75,6 @@ export function valleyCamera(yaw: number, pitch: number, zoom: number, aspect: n
   return look(yaw, tilt, distance, field, aspect, 0, 0);
 }
 
-function vertices({ points, color, alpha }: Face): number[] {
-  const [a, b, c] = points;
-  const normal = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
-  return points.slice(2).flatMap((point, i) => [a, points[i + 1], point].flatMap(p => [...p, ...normal, ...color, alpha]));
-}
-
-/** The yard changes with the season, like the valley. */
-const isGround = ({ color }: Face) => color === LAWN;
-
 function createProgram(gl: WebGLRenderingContext, vertex: string) {
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
@@ -98,48 +90,20 @@ function createProgram(gl: WebGLRenderingContext, vertex: string) {
 
 const SECTORS = 24;
 
-const FLAT: readonly Kind[] = ["meadow", "road", "dirt"];
-const FLAT_KINDS = new Set(FLAT.map(kindIndex));
-
-/** Puts the triangles of one direction side by side, so that what is behind the viewer need not be drawn. */
-function bySector(data: Float32Array) {
-  const size = LANDSCAPE_FLOATS * 3;
-  // The last group is the ground around the house, which is always in sight.
-  const groups = Array.from({ length: SECTORS + 1 }, (): number[] => []);
-  for (let i = 0; i < data.length; i += size) {
-    const middle = (axis: number) => (data[i + axis] + data[i + LANDSCAPE_FLOATS + axis] + data[i + 2 * LANDSCAPE_FLOATS + axis]) / 3;
-    const x = middle(0), z = middle(2), turn = (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1;
-    groups[Math.hypot(x, z) < 42 && FLAT_KINDS.has(data[i + 6]) ? SECTORS : Math.floor(turn * SECTORS) % SECTORS].push(i);
-  }
-  const sorted = new Float32Array(data.length);
-  let offset = 0;
-  const ranges = groups.map(group => {
-    const first = offset / LANDSCAPE_FLOATS;
-    for (const i of group) { sorted.set(data.subarray(i, i + size), offset); offset += size; }
-    return { first, count: group.length * 3 };
-  });
-  return { sorted, ranges };
-}
-
 /** Whether a direction from the house is opposite the viewer, within what the picture can hold. */
 const inSight = (sector: number, back: Point) => {
   const angle = (sector + 0.5) / SECTORS * 2 * Math.PI;
   return -(Math.sin(angle) * back[0] + Math.cos(angle) * back[2]) / Math.hypot(back[0], back[2]) > 0.1;
 };
 
-/** Draws the house, or answers `null` where the browser has no 3D. */
-export function createPainter(canvas: HTMLCanvasElement) {
+/** Prepares the drawing of the house, or answers `null` where the browser has no 3D. */
+export function createPainter(canvas: HTMLCanvasElement, scene: Scene) {
   const gl = canvas.getContext("webgl", { antialias: true, alpha: true });
   if (!gl) return null;
   const program = createProgram(gl, VERTEX), valley = createProgram(gl, VALLEY_VERTEX);
   if (!program || !valley) return null;
 
-  const solid = new Float32Array(faces.filter(face => face.alpha === 1 && !isGround(face)).flatMap(vertices));
-  const clear = faces.filter(face => face.alpha < 1).map(face => ({
-    data: vertices(face),
-    middle: [0, 1, 2].map(i => face.points.reduce((sum, point) => sum + point[i], 0) / face.points.length),
-    depth: 0,
-  }));
+  const { solid, ranges } = scene, clear = scene.clear.map(face => ({ ...face, depth: 0 }));
   const clearData = new Float32Array(clear.reduce((sum, face) => sum + face.data.length, 0));
   const solidBuffer = gl.createBuffer(), clearBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
@@ -150,12 +114,7 @@ export function createPainter(canvas: HTMLCanvasElement) {
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return { buffer, count: data.length / LANDSCAPE_FLOATS };
   };
-  const { sorted, ranges } = bySector(buildLandscape());
-  const land = upload(sorted);
-  const yard = upload(new Float32Array(faces.filter(isGround).flatMap(face => {
-    const corners = vertices(face), kind = kindIndex("lawn");
-    return Array.from({ length: corners.length / FLOATS }, (_, i) => [...corners.slice(i * FLOATS, i * FLOATS + 6), kind, 1]).flat();
-  })));
+  const land = upload(scene.land), yard = upload(scene.yard);
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const uniforms = {
@@ -171,6 +130,8 @@ export function createPainter(canvas: HTMLCanvasElement) {
   };
   const point = reader(program, FLOATS, [["position", 3, 0], ["normal", 3, 3], ["color", 4, 6]]);
   const pointValley = reader(valley, LANDSCAPE_FLOATS, [["position", 3, 0], ["normal", 3, 3], ["paint", 2, 6]]);
+
+  let sortedFor: Point = [0, 0, 0];
 
   return (matrix: number[], back: Point, valleyMatrix: number[], colors: Float32Array) => {
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -201,14 +162,18 @@ export function createPainter(canvas: HTMLCanvasElement) {
 
     gl.useProgram(program);
     // See-through faces go on top from the farthest to the nearest.
-    for (const face of clear) face.depth = face.middle[0] * back[0] + face.middle[1] * back[1] + face.middle[2] * back[2];
-    clear.sort((a, b) => a.depth - b.depth);
-    let offset = 0;
-    for (const face of clear) { clearData.set(face.data, offset); offset += face.data.length; }
+    if (back[0] !== sortedFor[0] || back[1] !== sortedFor[1] || back[2] !== sortedFor[2]) {
+      sortedFor = back;
+      for (const face of clear) face.depth = face.middle[0] * back[0] + face.middle[1] * back[1] + face.middle[2] * back[2];
+      clear.sort((a, b) => a.depth - b.depth);
+      let offset = 0;
+      for (const face of clear) { clearData.set(face.data, offset); offset += face.data.length; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, clearBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, clearData, gl.DYNAMIC_DRAW);
+    }
     gl.enable(gl.BLEND);
     gl.depthMask(false);
     gl.bindBuffer(gl.ARRAY_BUFFER, clearBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, clearData, gl.DYNAMIC_DRAW);
     point();
     gl.drawArrays(gl.TRIANGLES, 0, clearData.length / FLOATS);
     gl.depthMask(true);

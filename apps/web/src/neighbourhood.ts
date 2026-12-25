@@ -3,7 +3,7 @@
  * The balconies look south-west: x grows to the south-south-east, z to the west-south-west.
  * Distances beyond 40 metres are shortened, directions are kept.
  */
-import type { Kind } from "./landscape.ts";
+import type { Kind } from "./seasons.ts";
 
 export type Spot = readonly [x: number, z: number];
 
@@ -15,6 +15,14 @@ export const ROADS: readonly { kind: Kind; width: number; line: readonly Spot[] 
   { kind: "road", width: 4, line: [[-42, 45], [-46, 40], [-48, 36]] },
   { kind: "dirt", width: 3.6, line: [[-19, -19], [-10, -25], [4, -27], [18, -29], [37, -31], [51, -35], [58, -42]] },
   { kind: "dirt", width: 2.6, line: [[14, 46], [28, 40], [40, 36], [52, 28]] },
+];
+
+/** The stream at the foot of the yard comes out of a pipe under the village street and runs on behind the gazebo. */
+export const STREAM: readonly Spot[] = [[23, 30], [21.5, 20], [20.5, 9], [20, -2], [20.8, -11], [25, -18], [35, -19], [46, -14], [60, -10]];
+export const GAZEBO: Spot = [14.6, -2.5];
+/** Trees of the yard itself, by the stream and behind the house. */
+export const YARD_TREES: readonly { at: Spot; height: number }[] = [
+  { at: [24, -8], height: 2.8 }, { at: [23.6, 13], height: 2.3 }, { at: [16, -19], height: 2.6 }, { at: [10, -20], height: 3 },
 ];
 
 /** The white arched fence of the park: on both sides of its stone gate. */
@@ -67,7 +75,7 @@ export function distanceTo(line: readonly Spot[], [x, z]: Spot): number {
 /** Whether a tree of this size would stand on a road, in a house or in front of the monument. */
 export function isTaken(spot: Spot, room: number): boolean {
   const near = ([x, z]: Spot, reach: number) => Math.hypot(x - spot[0], z - spot[1]) < reach + room;
-  return ROADS.some(({ line, width }) => distanceTo(line, spot) < width / 2 + room)
+  return ROADS.some(({ line, width }) => distanceTo(line, spot) < width / 2 + room) || distanceTo(STREAM, spot) < 1.6 + room
     || HOUSES.some(({ at, size }) => near(at, 2.6 * size)) || RESORT.some(at => near(at, 3.4))
     || near(MONUMENT, 6) || near(TOWER, 2.5) || PARK_FENCES.some(line => distanceTo(line, spot) < room);
 }
@@ -90,6 +98,8 @@ export function smoothLine(line: readonly Spot[], pieces = 6): Spot[] {
 /** Names on the picture; the height is above the ground there. */
 export const PLACES = {
   yard: { at: [-7.6, 7.5], height: 2.6 },
+  gazebo: { at: GAZEBO, height: 4.4 },
+  stream: { at: [20.5, 9], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },
   waterfall: { at: [-56.6, 41], height: 13 },

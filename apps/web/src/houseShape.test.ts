@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LEVEL, ROOMS, STAIRS } from "./houseShape.ts";
+import { LEVEL, ROOMS } from "./houseLabels.ts";
+import { STAIRS } from "./houseShape.ts";
 import { cross, faces, type Point } from "./houseSolids.ts";
 import { translations } from "./i18n.ts";
 

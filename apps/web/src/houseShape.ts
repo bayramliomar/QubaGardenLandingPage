@@ -1,9 +1,7 @@
 /** The house itself, measured by eye from the photos: walls, roof, stairs, doors and rooms. */
 import { beam, box, cross, face, hex, outline, sub, type Color, type Point } from "./houseSolids.ts";
+import { BACK, FRONT, LEFT, LEVEL, RIGHT } from "./houseLabels.ts";
 import { firstFloorThings, secondFloorThings, atticThings, terraceTable } from "./houseInside.ts";
-
-/** The label of a floor has the same colour as the floor. */
-export const FLOOR_COLOR = { floor1: "#7c56c4", floor2: "#c98a12" } as const;
 
 const FIRST = { line: hex(0x7c56c4), wall: hex(0x9a78dc), pillar: hex(0xe6dcfb), door: hex(0x5b35a6) };
 const SECOND = { line: hex(0xd9991c), wall: hex(0xf0b63a), pillar: hex(0xffefc9), door: hex(0xb06f00) };
@@ -11,12 +9,10 @@ type Tone = typeof FIRST;
 const GLASS = hex(0xbfe0ee), STONE = hex(0xe9e7e1);
 /** The yard changes with the season. */
 export const LAWN = hex(0xbccfa9);
+const GRAVEL = hex(0xc3c1bb), RUST = hex(0x9a5a3c), COAL = hex(0x4a4643), SHED = hex(0xd6d3cb), SHED_ROOF = hex(0x8fa39b);
 const PLASTER = hex(0xf6f4ef), IRON = hex(0x3a3431);
 const PARQUET = hex(0xc98d52), TILE = hex(0xf1ece4), MARBLE = hex(0x9fb0b4), PINE = hex(0xe0b981), LEAF = hex(0xfaf7f1);
 
-/** Floor levels: the ground is 0. */
-export const LEVEL = { floor1: 0.4, floor2: 3.5, attic: 6.6 } as const;
-const LEFT = -4.6, RIGHT = 4.6, BACK = -3.5, FRONT = 3.5;
 const BALCONY = { left: -2.5, right: 3.9, front: 5.7 };
 /** Seen from above: where the balcony's gate hangs and where its open end is, as x and z. */
 const GATE = { hinge: [-2.4, 4.85], end: [-3.45, 4.45] } as const;
@@ -140,9 +136,25 @@ function yardWall() {
   box(wall + 0.2, -0.1, front - 0.15, YARD.right, 0.45, front, STONE);
 }
 
+/** The gravel by the car gate, the steps from it to the balcony, the grill and the shed behind the house. */
+function yardThings() {
+  const { wall, gate, front } = YARD, edge = gate[1] + 0.35;
+  box(wall + 0.2, -0.02, edge, 4.2, 0.04, front - 0.15, GRAVEL);
+  box(-3.4, -0.02, edge - 0.25, 4.2, 0.3, edge, STONE);
+  for (let i = 0; i < 4; i++) box(-3.1 - i * 0.75, -0.02, 5.95 + i * 0.62, -2.1 - i * 0.75, 0.04, 6.4 + i * 0.62, STONE);
+  const [x, z] = [1.6, 7.6];
+  box(x, 0.75, z, x + 1.5, 0.95, z + 0.42, RUST);
+  box(x + 0.06, 0.95, z + 0.06, x + 1.44, 0.97, z + 0.36, COAL);
+  for (const u of [0.05, 1.45]) for (const v of [0.05, 0.37]) beam([x + u, 0, z + v], [x + u, 0.75, z + v], RUST, 0.06);
+  for (let i = 0; i < 5; i++) beam([x + 0.25 + i * 0.25, 1, z - 0.1], [x + 0.25 + i * 0.25, 1, z + 0.5], COAL, 0.025);
+  box(6.3, -0.1, -10, 8.4, 1.9, -8.4, SHED);
+  box(6.15, 1.9, -10.15, 8.55, 2.05, -8.25, SHED_ROOF);
+}
+
 function ground() {
   box(YARD.wall, -0.1, YARD.back, YARD.right, -0.02, YARD.front, LAWN);
   yardWall();
+  yardThings();
   // Stone path along the left side, to the first floor's door and round to the outside stairs.
   box(-6.7, -0.02, -6.7, -5.9, 0.03, YARD.gate[1], STONE);
   box(YARD.wall, -0.02, YARD.gate[0], -6.7, 0.03, YARD.gate[1], STONE);
@@ -291,24 +303,3 @@ function attic() {
 ground();
 firstFloor();
 secondFloor();
-
-export interface Label { at: Point; /** The side it is seen from; without one it always shows. */ faces?: Point }
-
-export const DOORS = {
-  entrance1: { at: [-2.9, LEVEL.floor1 + 1.5, 4.7], faces: [-0.6, 0, 0.8] },
-  spare: { at: [LEFT - 0.3, LEVEL.floor1 + 2.5, -1], faces: [-1, 0, 0] },
-  entrance2: { at: [-1.2, LEVEL.floor2 + 0.75, BACK - 1.2], faces: [0, 0, -1] },
-} as const satisfies Record<string, Label>;
-
-/** `room` counts the floor's rooms in `i18n.ts`; the kitchen has a shorter name of its own here. */
-export const ROOMS = [
-  { floor: "floor1", room: 0, at: [2.1, LEVEL.floor1 + 1.7, -1.8], faces: [0.45, 0, -0.9] },
-  { floor: "floor1", room: 1, at: [2, LEVEL.floor1 + 1.9, 1.6], faces: [0.45, 0, 0.9] },
-  { floor: "floor1", room: 2, at: [-1.8, LEVEL.floor1 + 1.7, -2.7], faces: [0.1, 0, -1] },
-  { floor: "floor1", room: "kitchen", at: [-3.9, LEVEL.floor1 + 1.9, 1.8], faces: [-0.8, 0, 0.6] },
-  { floor: "floor2", room: 0, at: [2.1, LEVEL.floor2 + 1.7, -1.8], faces: [0.45, 0, -0.9] },
-  { floor: "floor2", room: 1, at: [1, LEVEL.attic + 1.3, 0] },
-  { floor: "floor2", room: 2, at: [2, LEVEL.floor2 + 1.9, 1.6], faces: [0.45, 0, 0.9] },
-  { floor: "floor2", room: 3, at: [-3.4, LEVEL.floor2 + 1.7, -1.8], faces: [-0.8, 0, -0.6] },
-  { floor: "floor2", room: "kitchen", at: [-3.9, LEVEL.floor2 + 1.9, 2.1], faces: [-0.8, 0, 0.6] },
-] as const satisfies readonly (Label & { floor: "floor1" | "floor2"; room: number | "kitchen" })[];

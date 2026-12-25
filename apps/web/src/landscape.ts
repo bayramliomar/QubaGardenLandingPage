@@ -1,51 +1,7 @@
 /** The valley around the house as the photos show it: meadow, woods, grey cliffs above them, a few roofs. */
-import { cross, unit, type Point } from "./houseSolids.ts";
-import { HILL, HOUSES, isTaken, MONUMENT, PARK_FENCES, PARK_GATE, RESORT, ROADS, smoothLine, TOWER, WATERFALLS, type Spot } from "./neighbourhood.ts";
-
-export const SEASONS = ["winter", "spring", "summer", "autumn"] as const;
-export type Season = (typeof SEASONS)[number];
-
-/** What a surface is made of; its colour depends on the season. */
-const KINDS = [
-  "meadow", "woods", "rock", "heights", "leaf", "paleLeaf", "blossom", "evergreen", "trunk", "wall", "roof", "boulder", "lawn",
-  "road", "dirt", "white", "sand", "stone", "slate", "greenRoof", "redWood", "redBrick", "darkWood", "water",
-] as const;
-export type Kind = (typeof KINDS)[number];
-export const KIND_COUNT = KINDS.length;
-export const kindIndex = (kind: Kind) => KINDS.indexOf(kind);
-
-type Look = Record<Kind | "skyTop" | "skyLow", number>;
-const LOOKS: Record<Season, Look> = {
-  winter: {
-    meadow: 0xeef3f7, woods: 0xc4cfd7, rock: 0x959ca3, heights: 0xf8fbfe, leaf: 0xdde5eb, paleLeaf: 0xc9d3da, blossom: 0xe9eff3, evergreen: 0x7f9a92,
-    trunk: 0x6d6058, wall: 0xe6dccb, roof: 0xf4f7fa, boulder: 0xcfd6dc, lawn: 0xf3f7fa, skyTop: 0xaebfce, skyLow: 0xe8eef3,
-    road: 0x9aa3ab, dirt: 0xd3d2cf, white: 0xffffff, sand: 0xe0c9a2, stone: 0x9b948b, slate: 0xe3e9ee, greenRoof: 0xdfe9ea, redWood: 0x9c4a3f, redBrick: 0xb9785c, darkWood: 0x4a3f38, water: 0xe6f3fa,
-  },
-  spring: {
-    meadow: 0x9ccc62, woods: 0x79ad55, rock: 0xb4b5b0, heights: 0xa4c27c, leaf: 0xa3cd62, paleLeaf: 0xc4dc7c, blossom: 0xf5cbd7, evergreen: 0x4b7d50,
-    trunk: 0x7a604c, wall: 0xf0e4d0, roof: 0xb8564a, boulder: 0xb9b9b2, lawn: 0xb9da93, skyTop: 0x9fcdf0, skyLow: 0xeaf5f4,
-    road: 0x8d9298, dirt: 0xcbb892, white: 0xfbfaf5, sand: 0xe6cf9f, stone: 0xa39a8d, slate: 0x7d8791, greenRoof: 0x5d938b, redWood: 0xa4473b, redBrick: 0xc47e5d, darkWood: 0x4a3b32, water: 0xf3fbff,
-  },
-  summer: {
-    meadow: 0x7fb04d, woods: 0x4b7f3d, rock: 0xa9aba7, heights: 0x82a55e, leaf: 0x4f8f3d, paleLeaf: 0x6ca547, blossom: 0x5f9c42, evergreen: 0x2f5f3c,
-    trunk: 0x6f5643, wall: 0xeadfca, roof: 0xb04a3f, boulder: 0xb0b0a9, lawn: 0xbccfa9, skyTop: 0x7fbcec, skyLow: 0xe2f1f9,
-    road: 0x868b90, dirt: 0xcdb98f, white: 0xfbfaf5, sand: 0xe6cd99, stone: 0xa0978a, slate: 0x757f89, greenRoof: 0x4f8780, redWood: 0xa04136, redBrick: 0xc07856, darkWood: 0x45372f, water: 0xeef8fd,
-  },
-  autumn: {
-    meadow: 0xbcae62, woods: 0xb27a37, rock: 0xada69d, heights: 0xb6a56c, leaf: 0xd98a2f, paleLeaf: 0xe5b645, blossom: 0xc24f2d, evergreen: 0x4a6a42,
-    trunk: 0x6b4f3d, wall: 0xeadcc4, roof: 0xa5483c, boulder: 0xb2aba0, lawn: 0xcdc48b, skyTop: 0xa9c4d8, skyLow: 0xf7e9d2,
-    road: 0x8b8c8d, dirt: 0xc4a97c, white: 0xf9f5ec, sand: 0xe3c892, stone: 0x9f9484, slate: 0x79808a, greenRoof: 0x55847c, redWood: 0x9a4033, redBrick: 0xb87253, darkWood: 0x46372e, water: 0xeaf4f8,
-  },
-};
-
-/** The colours of all kinds in order, then the top and the foot of the sky: three numbers from 0 to 1 each. */
-export const palette = (season: Season): Float32Array =>
-  new Float32Array([...KINDS, "skyTop" as const, "skyLow" as const].flatMap(name => {
-    const value = LOOKS[season][name];
-    return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
-  }));
-
-export const seasonOf = (month: number): Season => SEASONS[Math.floor(((month + 1) % 12) / 3)];
+import type { Point } from "./houseSolids.ts";
+import { kindIndex, type Kind } from "./seasons.ts";
+import { GAZEBO, HILL, HOUSES, isTaken, MONUMENT, PARK_FENCES, PARK_GATE, RESORT, ROADS, smoothLine, STREAM, TOWER, WATERFALLS, YARD_TREES, type Spot } from "./neighbourhood.ts";
 
 /**
  * The skyline by direction from the house, in degrees: 0 is what the balconies look at, 180 what stands behind the outside stairs.
@@ -97,11 +53,14 @@ const EDGE = 118;
 const CLEAR = 43;
 
 function ground(angle: number, radius: number) {
+  const x = Math.sin(angle) * radius, z = Math.cos(angle) * radius;
   const { height, rock, woods } = skyline(angle);
   const top = height * (0.8 + 0.035 * ripple(angle, 11, 1) + 0.02 * ripple(angle, 31, 4));
   const foot = 74 + 2.2 * ripple(angle, 9, 2) + 0.9 * ripple(angle, 37, 0);
   const meadow = 5 * smooth(20, 52, radius) + 0.7 * smooth(18, 34, radius) * Math.sin(radius * 0.24 + 3 * ripple(angle, 5, 1))
-    + HILL.height * Math.exp(-(((Math.sin(angle) * radius - HILL.at[0]) ** 2 + (Math.cos(angle) * radius - HILL.at[1]) ** 2) / HILL.reach ** 2));
+    + HILL.height * Math.exp(-(((x - HILL.at[0]) ** 2 + (z - HILL.at[1]) ** 2) / HILL.reach ** 2))
+    // The yard goes down to the stream.
+    - 1.7 * smooth(9.5, 19, x) * (1 - smooth(26, 40, x)) * (1 - smooth(22, 38, Math.abs(z)));
   const slope = (top * 0.5 - 5) * smooth(42, foot, radius);
   // A cliff climbs within a few metres, a grassy mountain over a long way.
   const wall = top * 0.5 * smooth(foot, foot + 5 + 34 * (1 - rock), radius);
@@ -110,13 +69,19 @@ function ground(angle: number, radius: number) {
 
 const PARTS = 200, RINGS = [0, 9, 13, 15.5, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 42, 46, 50, 54, 58, 62, 68, 72, 75, 77, 79, 81, 84, 89, 97, 107, EDGE];
 
+/** The height of every corner of the drawn ground, ring by ring. */
+let heights: Float32Array | undefined;
+const heightAt = (side: number, ring: number): number => {
+  heights ??= Float32Array.from({ length: PARTS * RINGS.length }, (_, i) => ground(i % PARTS / PARTS * 2 * Math.PI, RINGS[Math.floor(i / PARTS)]).y);
+  return heights[ring * PARTS + side % PARTS];
+};
+
 /** The height of the drawn ground, which is flat between its corners. */
 function surface(x: number, z: number): number {
   const radius = Math.min(EDGE - 0.01, Math.hypot(x, z)), part = ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * PARTS;
   const side = Math.floor(part), ring = RINGS.findIndex(edge => edge > radius);
   const [near, far] = [RINGS[ring - 1], RINGS[ring]], t = part - side, u = (radius - near) / (far - near);
-  const at = (step: number, edge: number) => ground((side + step) / PARTS * 2 * Math.PI, edge).y;
-  return (at(0, near) * (1 - t) + at(1, near) * t) * (1 - u) + (at(0, far) * (1 - t) + at(1, far) * t) * u;
+  return (heightAt(side, ring - 1) * (1 - t) + heightAt(side + 1, ring - 1) * t) * (1 - u) + (heightAt(side, ring) * (1 - t) + heightAt(side + 1, ring) * t) * u;
 }
 
 /** A point above the drawn ground, for a name on the picture. */
@@ -135,31 +100,43 @@ function dice(seed: number) {
 export const LANDSCAPE_FLOATS = 8;
 
 export function buildLandscape(): Float32Array {
-  const data: number[] = [];
+  let data = new Float32Array(1 << 20), length = 0;
   const random = dice(20261225);
   const triangle = (a: Point, b: Point, c: Point, kind: Kind, shade: number, inside: Point) => {
-    let normal = unit(cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [c[0] - a[0], c[1] - a[1], c[2] - a[2]]));
-    if (normal[0] * (a[0] - inside[0]) + normal[1] * (a[1] - inside[1]) + normal[2] * (a[2] - inside[2]) < 0) {
-      normal = [-normal[0], -normal[1], -normal[2]];
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const outward = x * (a[0] - inside[0]) + y * (a[1] - inside[1]) + z * (a[2] - inside[2]) < 0 ? -1 : 1, scale = outward / (Math.hypot(x, y, z) || 1);
+    if (length + 3 * LANDSCAPE_FLOATS > data.length) {
+      const wider = new Float32Array(data.length * 2);
+      wider.set(data);
+      data = wider;
     }
-    for (const point of [a, b, c]) data.push(...point, ...normal, kindIndex(kind), shade);
+    const paint = kindIndex(kind);
+    for (const point of [a, b, c]) {
+      data[length++] = point[0]; data[length++] = point[1]; data[length++] = point[2];
+      data[length++] = x * scale; data[length++] = y * scale; data[length++] = z * scale;
+      data[length++] = paint; data[length++] = shade;
+    }
   };
-  const at = (angle: number, radius: number): Point => [Math.sin(angle) * radius, ground(angle, radius).y, Math.cos(angle) * radius];
+  const at = (angle: number, radius: number): Point => {
+    const x = Math.sin(angle) * radius, z = Math.cos(angle) * radius;
+    return [x, surface(x, z), z];
+  };
 
-  const parts = PARTS, rings = RINGS;
-  for (let i = 0; i < parts; i++) {
-    const a = i / parts * 2 * Math.PI, b = (i + 1) / parts * 2 * Math.PI, middle = (a + b) / 2;
-    for (let j = 1; j < rings.length; j++) {
-      const [near, far] = [rings[j - 1], rings[j]];
+  for (let i = 0; i < PARTS; i++) {
+    const a = i / PARTS * 2 * Math.PI, b = (i + 1) / PARTS * 2 * Math.PI, middle = (a + b) / 2;
+    const corner = (side: number, angle: number, ring: number): Point => [Math.sin(angle) * RINGS[ring], heightAt(side, ring), Math.cos(angle) * RINGS[ring]];
+    for (let j = 1; j < RINGS.length; j++) {
+      const near = RINGS[j - 1], far = RINGS[j];
       const { foot, rock, woods, climb } = ground(middle, (near + far) / 2);
-      const steep = ground(middle, far).y - ground(middle, near).y > (far - near) * 0.95;
+      const steep = heightAt(i, j) - heightAt(i, j - 1) > (far - near) * 0.95;
       const kind: Kind = steep && rock > 0.3 && climb > 0.02 ? "rock"
         : climb > 0.5 ? "heights"
           : near > 50 && far <= foot + 14 && woods > 0.5 + 0.3 * ripple(middle, 11, 3) ? "woods" : climb > 0.1 ? "heights" : "meadow";
       // Here and there a shrub holds on to the cliff.
       const paint = (): [Kind, number] => kind === "rock" ? random() < 0.13 ? ["woods", 0.95] : ["rock", 0.86 + 0.2 * random()]
         : [kind, kind === "meadow" ? 1 : 0.95 + 0.08 * random()];
-      const [p, q, r, s] = [at(a, near), at(b, near), at(b, far), at(a, far)];
+      const [p, q, r, s] = [corner(i, a, j - 1), corner(i + 1, b, j - 1), corner(i + 1, b, j), corner(i, a, j)];
       const under: Point = [p[0], p[1] - 500, p[2]];
       if (near > 0) triangle(p, q, r, ...paint(), under);
       triangle(p, r, s, ...paint(), under);
@@ -192,6 +169,12 @@ export function buildLandscape(): Float32Array {
     });
   };
 
+  const tree = (root: Point, height: number, kind: Kind) => {
+    trunk(root, height);
+    crown([root[0], root[1] + height * 0.4, root[2]], height * 0.55, height * 1.1, kind, 7);
+    crown([root[0] + 0.5, root[1] + height * 0.75, root[2] + 0.3], height * 0.38, height * 0.8, kind, 6);
+  };
+
   // The forest under the cliffs.
   for (let i = 0; i < 1500; i++) {
     const angle = random() * 2 * Math.PI, radius = 48 + 32 * Math.sqrt(random());
@@ -206,10 +189,7 @@ export function buildLandscape(): Float32Array {
     const angle = random() * 2 * Math.PI, radius = CLEAR + 12 * random(), root = at(angle, radius);
     if (isTaken(spot(angle, radius), 1.5)) continue;
     if (random() < 0.2) { crown(root, 0.75, 4.8 + random(), "evergreen", 6, 0.5); continue; }
-    const height = 2.2 + 1.6 * random(), kind: Kind = random() < 0.35 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf";
-    trunk(root, height);
-    crown([root[0], root[1] + height * 0.4, root[2]], height * 0.55, height * 1.1, kind, 7);
-    crown([root[0] + 0.5, root[1] + height * 0.75, root[2] + 0.3], height * 0.38, height * 0.8, kind, 6);
+    tree(root, 2.2 + 1.6 * random(), random() < 0.35 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf");
   }
   // Boulders: a few everywhere, most of them on the hill.
   for (let i = 0; i < 170; i++) {
@@ -246,15 +226,15 @@ export function buildLandscape(): Float32Array {
     block([x, y + 2.1 * size, z], [half[0] * 1.18, half[1] * 1.2], 1.25 * size, roof, turn, 0.18);
   };
 
-  // Roads lie on the ground like a ribbon.
-  for (const { kind, width, line } of ROADS) {
+  /** Lies on the ground along a line. */
+  const ribbon = (line: readonly Spot[], width: number, kind: Kind, lift: number) => {
     const points = smoothLine(line);
     const edges = points.map(([x, z], i) => {
       const [ax, az] = points[Math.max(0, i - 1)], [bx, bz] = points[Math.min(points.length - 1, i + 1)];
       const length = Math.hypot(bx - ax, bz - az);
       return Array.from({ length: 5 }, (_, j): Point => {
         const off = (j / 4 - 0.5) * width, px = x + (bz - az) / length * off, pz = z - (bx - ax) / length * off;
-        return [px, surface(px, pz) + 0.13, pz];
+        return [px, surface(px, pz) + lift, pz];
       });
     });
     for (let i = 1; i < edges.length; i++) {
@@ -263,7 +243,51 @@ export function buildLandscape(): Float32Array {
         quad(edges[i - 1][j - 1], edges[i - 1][j], edges[i][j], edges[i][j - 1], kind, 1, under);
       }
     }
+  };
+  for (const { kind, width, line } of ROADS) ribbon(line, width, kind, 0.13);
+
+  // The stream between its earth banks, with white water, the pipe it comes from and green tufts along it.
+  ribbon(STREAM, 3.3, "dirt", 0.06);
+  ribbon(STREAM, 2.3, "stream", 0.13);
+  const flow = smoothLine(STREAM, 10);
+  for (let i = 1; i < flow.length; i++) {
+    const [[ax, az], [bx, bz]] = [flow[i - 1], flow[i]], length = Math.hypot(bx - ax, bz - az), side: Spot = [(bz - az) / length, -(bx - ax) / length];
+    const strip = (off: number, wide: number) => {
+      const corner = (x: number, z: number, o: number): Point => [x + side[0] * o, surface(x + side[0] * o, z + side[1] * o) + 0.17, z + side[1] * o];
+      quad(corner(ax, az, off), corner(ax, az, off + wide), corner(bx, bz, off + wide * 0.4), corner(bx, bz, off), "water", 1, [ax, -500, az]);
+    };
+    if (random() < 0.6) strip(-0.9 + 1.5 * random(), 0.12 + 0.14 * random());
+    if (random() < 0.5) {
+      const off = (random() < 0.5 ? -1 : 1) * (1.7 + 0.8 * random()), x = ax + side[0] * off, z = az + side[1] * off, size = 0.25 + 0.3 * random();
+      crown([x, surface(x, z) - 0.05, z], size, size * 1.7, random() < 0.25 ? "blossom" : random() < 0.5 ? "paleLeaf" : "leaf", 5);
+    }
   }
+  const [pipeX, pipeZ] = STREAM[0], pipeY = surface(pipeX, pipeZ);
+  block([pipeX, pipeY - 0.5, pipeZ + 0.6], [2, 0.5], 2.1, "stone", 0.1);
+  block([pipeX - 0.05, pipeY - 0.2, pipeZ + 0.1], [0.75, 0.1], 1.2, "darkWood", 0.1);
+
+  // The gazebo: six posts, a low railing, a tiled roof lined with wood, and a long table with benches.
+  {
+    const [x, z] = GAZEBO, y = surface(x, z), [w, d] = [2.3, 1.6];
+    for (const u of [-w, 0, w]) for (const v of [-d, d]) block([x + u, y - 0.8, z + v], [0.07, 0.07], 3.4, "darkWood");
+    for (const level of [0.45, 0.9]) {
+      for (const v of [-d, d]) block([x, y + level, z + v], [w, 0.04], 0.09, "darkWood");
+      block([x + w, y + level, z], [0.04, d], 0.09, "darkWood");
+      // The side towards the house has the way in.
+      block([x - w, y + level, z - d * 0.65], [0.04, d * 0.35], 0.09, "darkWood");
+    }
+    for (const v of [-d, d]) for (const u of [-w, 0]) for (const [from, to] of [[0, w / 2], [w, w / 2]]) {
+      const [a, b] = [x + u + from, x + u + to];
+      quad([a, y + 0.45, z + v], [a, y + 0.52, z + v], [b, y + 0.95, z + v], [b, y + 0.88, z + v], "darkWood", 1, [x, y, z]);
+    }
+    block([x, y + 2.52, z], [w + 0.35, d + 0.35], 0.08, "wood");
+    block([x, y + 2.6, z], [w + 0.45, d + 0.45], 0.95, "slate", 0, 0.12);
+    block([x, y + 0.68, z], [1.25, 0.42], 0.09, "wood");
+    for (const u of [-1, 1]) block([x + u, y - 0.5, z], [0.1, 0.3], 1.2, "wood");
+    for (const v of [-0.85, 0.85]) block([x, y - 0.4, z + v], [1.2, 0.17], 0.85, "darkWood");
+    crown([x + 0.2, y + 0.77, z], 0.13, 0.42, "sand", 6);
+  }
+  for (const { at: [x, z], height } of YARD_TREES) tree([x, surface(x, z), z], height, "leaf");
 
   for (const [i, { at: where, size, roof, wall }] of HOUSES.entries()) cottage(where, size, roof, wall, i * 0.7);
   RESORT.forEach((where, i) => cottage(where, 1.35, "greenRoof", "stone", 0.6 + i * 0.35));
@@ -328,5 +352,5 @@ export function buildLandscape(): Float32Array {
     });
     for (let i = 1; i < edge.length; i++) quad(edge[i - 1][0], edge[i - 1][1], edge[i][1], edge[i][0], "water", 1.05, [Math.sin(angle) * 200, 0, Math.cos(angle) * 200]);
   }
-  return new Float32Array(data);
+  return data.slice(0, length);
 }

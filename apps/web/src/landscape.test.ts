@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { distanceTo, HOUSES, isTaken, MONUMENT, PLACES, RESORT, ROAD_SIGNS, ROADS } from "./neighbourhood.ts";
+import { distanceTo, GAZEBO, HOUSES, isTaken, MONUMENT, PLACES, RESORT, ROAD_SIGNS, ROADS, STREAM } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
-import { buildLandscape, KIND_COUNT, LANDSCAPE_FLOATS, palette, seasonOf, SEASONS } from "./landscape.ts";
+import { buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
+import { buildScene, HOUSE_FLOATS, SECTORS } from "./houseScene.ts";
+import { KIND_COUNT, palette, seasonOf, SEASONS } from "./seasons.ts";
 
 test("each month opens with its own season", () => {
   assert.deepEqual([11, 0, 1].map(seasonOf), ["winter", "winter", "winter"]);
@@ -46,4 +48,18 @@ test("the park, the resort and the waterfall lie where the map shows them: beyon
     const direction = compass(PLACES[id].at);
     assert.ok(direction > 260 && direction < 310, `${id} ${direction}`);
   }
+});
+
+test("the stream runs behind the gazebo, away from the house, and crosses no road", () => {
+  assert.ok(GAZEBO[0] > YARD.right + 2 && distanceTo(STREAM, GAZEBO) > 3.5 && distanceTo(STREAM, GAZEBO) < 8);
+  assert.ok(distanceTo(STREAM, [0, 0]) > 18);
+  for (const { line, width } of ROADS) assert.ok(STREAM.every(spot => distanceTo(line, spot) > width / 2 + 1));
+});
+
+test("the prepared scene holds every triangle once and only finite numbers", () => {
+  const { solid, clear, yard, land, ranges, places, road } = buildScene();
+  assert.equal(ranges.length, SECTORS + 1);
+  assert.equal(ranges.reduce((sum, range) => sum + range.count, 0), land.length / LANDSCAPE_FLOATS);
+  assert.equal(solid.length % (3 * HOUSE_FLOATS), 0);
+  for (const list of [solid, yard, land, ...clear.map(face => face.data), ...Object.values(places), ...road]) assert.ok(list.every(Number.isFinite));
 });

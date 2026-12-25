@@ -9,6 +9,8 @@ Dörd proqram işləyir:
 
 Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ölçülü nüsxələr hazırlayır və dayanır. Bitənə qədər sayt orijinalı göstərir. Çevrilməyən videonun yanında `<id>.failed` yaranır; yenidən cəhd üçün onu sil və `systemctl start qubagarden-videos`. Lazım olan paket: `ffmpeg` (apt).
 
+Hər bazar ertəsi saat 00:00-da (Bakı) **backup** işə düşür: baza və şəkillərdən bir kilidli fayl düzəldir, bot onu sahibkara göndərir. Serverdə son 8 nüsxə qalır. 8 gün yeni nüsxə gəlməsə, bot xəbərdarlıq yazır.
+
 | Nə | Harada |
 |---|---|
 | Proqramlar | `/opt/qubagarden/current` → `releases/<versiya>/{worker,api,admin,bot}` |
@@ -20,8 +22,10 @@ Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ö
 | Botun hələ göndərmədiyi xətalar | `/opt/qubagarden/errors` |
 | Yüklənən şəkil və videolar | `/opt/qubagarden/media` — videonun kiçik nüsxələri yanındadır: `<id>-480.webm` … |
 | Panelin açarları — itsə, Authenticator yenidən qurulmalıdır | `/opt/qubagarden/admin-keys` |
-| Xidmətlər | `/etc/systemd/system/qubagarden-{worker,api,admin,bot,videos}.service`, `qubagarden-videos.path` |
-| Baza | yerli PostgreSQL, baza və istifadəçi: `qubagarden` (parolsuz, yalnız yerli soket). Panelin məhdud istifadəçisi: `qubagarden-admin` (`admin-access.sql`), botun yalnız oxuyan istifadəçisi: `qubagarden-bot` (`bot-access.sql`) |
+| Kilidli ehtiyat nüsxələr | `/opt/qubagarden/backups` |
+| Nüsxələri kilidləyən açıq açar (sirr deyil) | `/opt/qubagarden/backup-public.pem`. Açan açar yalnız sahibkardadır, serverə qoyulmur |
+| Xidmətlər | `/etc/systemd/system/qubagarden-{worker,api,admin,bot,videos,backup}.service`, `qubagarden-videos.path`, `qubagarden-backup.timer` |
+| Baza | yerli PostgreSQL, baza və istifadəçi: `qubagarden` (parolsuz, yalnız yerli soket). Panelin məhdud istifadəçisi: `qubagarden-admin` (`admin-access.sql`), botun yalnız oxuyan istifadəçisi: `qubagarden-bot` (`bot-access.sql`), nüsxə çıxaran, yalnız oxuyan istifadəçi: `qubagarden-backup` |
 | Sayt faylları | `/etc/nginx/sites-available/{calendar,admin}.qubagarden.com` (+ `sites-enabled` keçidi) |
 | Sertifikat | certbot, `calendar.qubagarden.com` və `admin.qubagarden.com` |
 
@@ -31,6 +35,8 @@ Bundan başqa heç yerdə faylımız yoxdur. Yeni port açılmır: API `127.0.0.
 systemctl status qubagarden-worker qubagarden-api qubagarden-admin qubagarden-bot   # işləyir?
 journalctl -u qubagarden-worker -n 50               # son yazılar
 journalctl -u qubagarden-videos -n 20               # hansı videolar çevrilib
+systemctl start qubagarden-backup                   # növbəti həftəni gözləmədən nüsxə çıxar
+systemctl list-timers qubagarden-backup             # növbəti nüsxə nə vaxtdır
 systemctl stop qubagarden-worker                    # oxumanı dayandır (linklər son vəziyyəti verir)
 /opt/qubagarden/enable-web.sh calendar              # ünvanı aç (və ya: admin) — DNS qeydindən sonra, nginx faylı dəyişəndə təkrar
 /opt/qubagarden/bot.sh                              # Telegram botunu qoş (ssh -t ilə)
@@ -42,6 +48,23 @@ systemctl stop qubagarden-worker                    # oxumanı dayandır (linkl�
 /opt/qubagarden/new-link.sh booking floor1          # link yarat — SİRRDİR, yalnız bir dəfə göstərilir
 /opt/qubagarden/uninstall.sh --yes                  # hamısını sil (baza və yüklənmiş fayllar əvvəlcə /root-a saxlanılır)
 ```
+
+## Nüsxədən bərpa
+
+Kompüterdə, Git Bash-da. Telegram-dan `qubagarden-….backup` faylını endir, sonra:
+
+```bash
+openssl cms -decrypt -binary -inform DER -inkey ~/QubaGarden-acar/quba-garden-acar.pem -in qubagarden-….backup -out opened.tar
+ssh <server> /opt/qubagarden/restore.sh --yes < opened.tar
+rm opened.tar        # içində hər şey açıqdır
+```
+
+- Birinci əmr xəta versə, fayl korlanıb və ya açar başqadır: `opened.tar`-ı işlətmə.
+- Server yenidirsə, əvvəl `config/worker.env` yazılır və `deploy.sh` işə salınır.
+- İndiki baza silinmir, `qubagarden_before_<vaxt>` adı ilə qalır.
+- **Nüsxədə yoxdur:** videolar, panelə açıq girişlər, ziyarətçilərin internet ünvanları (30 gün qaydası), `config/` və `admin-keys/`. Ona görə yeni serverdə videolar yenidən yüklənir, bot `bot.sh` ilə qoşulur, panelin şifrəsi `admin.sh setup-link` ilə qurulur.
+- Bərpadan sonra platformaların rezervasiyaları özü yenilənir; nüsxədən sonra əl ilə yazılmış bron və mətnlər itir.
+- Bərpa rübdə bir dəfə sınanır: nüsxə açılıb boş bazaya yazılır.
 
 Cloudflare-dəki `calendar` və `admin` DNS qeydləri server silinəndə qalır — əl ilə silinməli və ya yeni serverə yönəldilməlidir.
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
@@ -41,6 +42,19 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
         return message.GetProperty("message_id").GetInt64();
     }
 
+    public async Task SendFileAsync(
+        long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(recipientId.ToString(CultureInfo.InvariantCulture)), "chat_id" },
+            { new StringContent(caption), "caption" },
+            { new StringContent("true"), "disable_notification" },
+            { new StreamContent(content), "document", name },
+        };
+        await PostAsync("sendDocument", form, cancellationToken).ConfigureAwait(false);
+    }
+
     public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken) =>
         CallAsync("deleteMessage", new { chat_id = recipientId, message_id = messageId }, cancellationToken);
 
@@ -74,9 +88,15 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
 
     private async Task<JsonElement> CallAsync(string method, object body, CancellationToken cancellationToken)
     {
+        using var content = JsonContent.Create(body);
+        return await PostAsync(method, content, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<JsonElement> PostAsync(string method, HttpContent content, CancellationToken cancellationToken)
+    {
         try
         {
-            using var response = await http.PostAsJsonAsync(new Uri(_baseUrl + method), body, cancellationToken).ConfigureAwait(false);
+            using var response = await http.PostAsync(new Uri(_baseUrl + method), content, cancellationToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode)
             {

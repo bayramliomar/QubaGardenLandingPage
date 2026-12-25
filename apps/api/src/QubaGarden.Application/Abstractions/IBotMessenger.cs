@@ -17,6 +17,9 @@ public interface IBotMessenger
     /// <summary>Mesajın nömrəsini qaytarır.</summary>
     Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken);
 
+    /// <summary>Fayl göndərir, telefonda səs çıxarmadan.</summary>
+    Task SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken);
+
     Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken);
 
     /// <summary>Yazı xanasının yanındakı "Menu" siyahısı. Yalnız <paramref name="recipientId"/> görür.</summary>

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Alerts;
 using QubaGarden.Bot;
 using QubaGarden.Infrastructure;
 using Shouldly;
@@ -58,6 +59,9 @@ public sealed class BotTests
             Sent.Add((recipientId, text));
             return Task.FromResult((long)Sent.Count);
         }
+
+        public Task SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
 
         public (long To, IReadOnlyList<BotCommand> Commands)? Menu { get; private set; }
 
@@ -179,6 +183,41 @@ public sealed class BotTests
 
         stub.Address!.Host.ShouldBe("api.telegram.org");
         stub.Request.ShouldContain("\"link_preview_options\":{\"is_disabled\":true}");
+    }
+
+    [Fact]
+    public async Task En_yeni_hazir_nusxe_fayl_kimi_sessiz_gedir()
+    {
+        var path = Directory.CreateTempSubdirectory("qg-backups-").FullName;
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(path, "qubagarden-20261228-000000.backup"), "köhnə");
+            await File.WriteAllTextAsync(Path.Combine(path, "qubagarden-20270104-000000.backup"), "kilidli məzmun");
+            await File.WriteAllTextAsync(Path.Combine(path, "qubagarden-20270111-000000.backup.part"), "yarımçıq");
+            using var stub = new Stub(HttpStatusCode.OK, """{"ok":true,"result":{"message_id":9}}""");
+            await using var services = new ServiceCollection()
+                .AddSingleton(Configure(("Telegram:Token", Token), ("Bot:BackupsPath", path)))
+                .AddTelegram()
+                .AddHttpClient(nameof(IBotMessenger)).ConfigurePrimaryHttpMessageHandler(() => stub).Services
+                .AddAlerts()
+                .AddSingleton(TimeProvider.System)
+                .AddSingleton<SendBackup>()
+                .BuildServiceProvider();
+
+            var state = await services.GetRequiredService<SendBackup>().ExecuteAsync(null, Owner);
+
+            state.LastName.ShouldBe("qubagarden-20270104-000000.backup");
+            stub.Address!.Host.ShouldBe("api.telegram.org");
+            stub.Address.AbsolutePath.ShouldEndWith("/sendDocument");
+            stub.Request.ShouldContain("kilidli məzmun");
+            stub.Request.ShouldContain("filename=qubagarden-20270104-000000.backup");
+            stub.Request.ShouldContain("name=disable_notification");
+            stub.Request.ShouldContain($"{Owner}");
+        }
+        finally
+        {
+            Directory.Delete(path, recursive: true);
+        }
     }
 
     [Fact]

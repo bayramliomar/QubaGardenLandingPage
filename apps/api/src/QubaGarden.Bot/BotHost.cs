@@ -34,6 +34,7 @@ public static class BotHost
         builder.Services.AddScoped<GetVisitStats>();
         builder.Services.AddScoped<VisitReports>();
         builder.Services.AddSingleton<ServiceAlerts>();
+        builder.Services.AddSingleton<SendBackup>();
         builder.Logging.AddErrorReports(builder.Configuration, "bot");
         builder.Services.AddSingleton(BotOptions.Read(builder.Configuration));
         builder.Services.AddHostedService<CommandWorker>();

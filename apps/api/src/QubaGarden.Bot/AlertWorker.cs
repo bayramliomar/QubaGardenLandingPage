@@ -8,7 +8,7 @@ namespace QubaGarden.Bot;
 /// <summary>Hər 30 saniyədən bir yoxlayır və yeni xəbəri göndərir.</summary>
 public sealed partial class AlertWorker(
     IServiceScopeFactory scopeFactory, IBotMessenger messenger, BotOptions options, TimeProvider timeProvider,
-    ServiceAlerts serviceAlerts, ILogger<AlertWorker> logger) : BackgroundService
+    ServiceAlerts serviceAlerts, SendBackup sendBackup, ILogger<AlertWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(30);
 
@@ -57,7 +57,15 @@ public sealed partial class AlertWorker(
                 await messenger.SendAsync(options.OwnerId, message, cancellationToken).ConfigureAwait(false);
             }
 
-            await SaveAsync(next with { ReportedUntil = reportedUntil }, cancellationToken).ConfigureAwait(false);
+            next = next with { ReportedUntil = reportedUntil };
+            await SaveAsync(next, cancellationToken).ConfigureAwait(false);
+
+            // Ən sonda: fayl göndərilməsə də, yuxarıdakı xəbərlər təkrarlanmır.
+            var backup = await sendBackup.ExecuteAsync(next.Backup, options.OwnerId, cancellationToken).ConfigureAwait(false);
+            if (backup != next.Backup)
+            {
+                await SaveAsync(next with { Backup = backup }, cancellationToken).ConfigureAwait(false);
+            }
         }
     }
 

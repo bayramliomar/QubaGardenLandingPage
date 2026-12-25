@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IErrorReports>(provider => new ErrorReportDirectory(provider.GetRequiredService<IConfiguration>()));
+        services.AddSingleton<IBackupFiles, BackupDirectory>();
         services.AddHttpClient<IServiceProbe, LocalServiceProbe>(client => client.Timeout = TimeSpan.FromSeconds(5))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false })
             .RemoveAllLoggers();

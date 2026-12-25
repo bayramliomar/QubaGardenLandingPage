@@ -1,0 +1,11 @@
+[Unit]
+Description=Quba Garden - weekly locked copy
+
+[Timer]
+# The night from Sunday to Monday. The server's own clock shows another country's time.
+OnCalendar=Mon *-*-* 00:00:00 Asia/Baku
+# If the server was off at that moment, the copy is made when it starts.
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

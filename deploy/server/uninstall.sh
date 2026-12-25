@@ -27,13 +27,13 @@ for site in calendar.qubagarden.com admin.qubagarden.com; do
   fi
 done
 
-for unit in qubagarden-videos.path qubagarden-{worker,api,admin,bot,videos}.service; do systemctl disable --now "$unit" 2>/dev/null || true; done
-rm -f /etc/systemd/system/qubagarden-{worker,api,admin,bot,videos}.service /etc/systemd/system/qubagarden-videos.path
+for unit in qubagarden-videos.path qubagarden-backup.timer qubagarden-{worker,api,admin,bot,videos,backup}.service; do systemctl disable --now "$unit" 2>/dev/null || true; done
+rm -f /etc/systemd/system/qubagarden-{worker,api,admin,bot,videos,backup}.service /etc/systemd/system/qubagarden-videos.path /etc/systemd/system/qubagarden-backup.timer
 systemctl daemon-reload
 
 runuser -u postgres -- psql -v ON_ERROR_STOP=1 -Xq \
-  -c "drop database if exists qubagarden" -c "drop role if exists qubagarden" -c 'drop role if exists "qubagarden-admin"' -c 'drop role if exists "qubagarden-bot"'
-for user in qubagarden qubagarden-admin qubagarden-bot; do
+  -c "drop database if exists qubagarden" -c "drop role if exists qubagarden" -c 'drop role if exists "qubagarden-admin"' -c 'drop role if exists "qubagarden-bot"' -c 'drop role if exists "qubagarden-backup"'
+for user in qubagarden qubagarden-admin qubagarden-backup qubagarden-bot; do
   if id "$user" &>/dev/null; then userdel "$user"; fi
 done
 if getent group qubagarden-errors >/dev/null; then groupdel qubagarden-errors; fi

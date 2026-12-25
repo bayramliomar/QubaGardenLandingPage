@@ -117,7 +117,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 | `DROP TABLE`, `TRUNCATE`, `WHERE`-siz `DELETE` — code review-da avtomatik rədd |
 | Tətbiq DB istifadəçisi `SUPERUSER` deyil; yalnız `SELECT/INSERT/UPDATE/DELETE` + öz sxemi |
 | Raw SQL yalnız əsaslandırma ilə və **həmişə parametrli** — string konkatenasiya qadağan |
-| Gündəlik avtomatik backup; **bərpa rübdə bir test edilir** (test edilməmiş backup = backup yoxdur) |
+| Həftəlik avtomatik, kilidli backup (sahibkarın qərarı: 2026-12-25); açan açar serverdə saxlanılmır; **bərpa rübdə bir test edilir** (test edilməmiş backup = backup yoxdur) |
 | Bütün yazılar repository vasitəsilə; use case-dən kənarda DbContext-ə toxunulmur |
 | `EXCLUDE USING gist` constraint — eyni mənbədən üst-üstə düşən blok DB səviyyəsində rədd |
 

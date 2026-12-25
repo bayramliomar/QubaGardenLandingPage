@@ -11,7 +11,9 @@ namespace QubaGarden.Application.Alerts;
 /// <param name="CheckedUntil">Bu ana qədər olan hadisələr artıq bildirilib.</param>
 /// <param name="StaleFeeds">Oxunmadığı artıq bildirilmiş təqvimlər.</param>
 /// <param name="ReportedUntil">Bu günə qədər olan statistika özətləri göndərilib.</param>
-public sealed record AlertState(DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null);
+/// <param name="Backup">Ehtiyat nüsxənin göndərilməsi.</param>
+public sealed record AlertState(
+    DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null, BackupState? Backup = null);
 
 /// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
 public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs or updates the Quba Garden worker, API, admin panel and Telegram bot. Run as root, from the unpacked package:
 #   ./install.sh <release-id>
-# Expects next to it: app/{worker,api,admin,bot} (published), schema.sql, {admin,bot}-access.sql, unit files, scripts, README.md.
+# Expects next to it: app/{worker,api,admin,bot} (published), schema.sql, {admin,bot}-access.sql, unit files, scripts, backup-public.pem, README.md.
 # config/worker.env must already exist - it holds the secret calendar links.
 set -euo pipefail
 
@@ -16,7 +16,7 @@ release=${1:?release id is required}
 command -v ffmpeg >/dev/null || { echo "ffmpeg is missing: apt-get install --no-install-recommends ffmpeg" >&2; exit 1; }
 
 id "$name" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$name"
-for user in "$name-admin" "$name-bot"; do
+for user in "$name-admin" "$name-bot" "$name-backup"; do
   id "$user" &>/dev/null || useradd --system --no-create-home --home-dir "$root" --shell /usr/sbin/nologin "$user"
 done
 # Members may leave error reports for the bot.
@@ -27,14 +27,16 @@ usermod -aG "$name-errors" "$name-admin"
 # Postgres recognises the system user over the local socket, so there is no password to store.
 pg() { (cd / && runuser -u postgres -- psql -v ON_ERROR_STOP=1 -XAtq "$@"); }
 [[ $(pg -c "select 1 from pg_roles where rolname='$name'") == 1 ]] || pg -c "create role $name login"
-for role in "$name-admin" "$name-bot"; do
+for role in "$name-admin" "$name-bot" "$name-backup"; do
   [[ $(pg -c "select 1 from pg_roles where rolname='$role'") == 1 ]] || pg -c "create role \"$role\" login"
 done
 if [[ $(pg -c "select 1 from pg_database where datname='$name'") != 1 ]]; then
   pg -c "create database $name owner $name template template0 encoding 'UTF8' locale_provider icu icu_locale 'und-x-icu'"
   pg -c "revoke all on database $name from public"
 fi
-pg -c "grant connect on database $name to \"$name-admin\", \"$name-bot\""
+pg -c "grant connect on database $name to \"$name-admin\", \"$name-bot\", \"$name-backup\""
+# A copy needs every row. It reads and cannot write.
+pg -c "alter role \"$name-backup\" bypassrls" -c "alter role \"$name-backup\" set default_transaction_read_only = on" -c "grant pg_read_all_data to \"$name-backup\""
 
 install -d -m 755 "$root" "$root/releases"
 # Uploaded pictures and videos are public; the keys protect the Authenticator secret.
@@ -42,6 +44,8 @@ install -d -m 755 -o "$name-admin" -g "$name-admin" "$root/media"
 install -d -m 700 -o "$name-admin" -g "$name-admin" "$root/admin-keys"
 install -d -m 700 -o "$name-bot" -g "$name-bot" "$root/bot-state"
 install -d -m 770 -o "$name-bot" -g "$name-errors" "$root/errors"
+# Locked copies: the bot reads them and sends the newest to the owner.
+install -d -m 750 -o "$name-backup" -g "$name-bot" "$root/backups"
 # No secrets here: the database is reached over the local socket.
 cat > "$root/config/api.env" <<'ENV'
 ConnectionStrings__Postgres="Host=/var/run/postgresql;Database=qubagarden;Username=qubagarden"
@@ -66,6 +70,7 @@ ConnectionStrings__Postgres="Host=/var/run/postgresql;Database=qubagarden;Userna
 DOTNET_ENVIRONMENT=Production
 Admin__PublicBaseUrl=https://admin.qubagarden.com
 Bot__StatePath=/opt/qubagarden/bot-state/alerts.json
+Bot__BackupsPath=/opt/qubagarden/backups
 Bot__Services__api=http://127.0.0.1:5150/health/live
 Bot__Services__admin=http://127.0.0.1:5151/
 ENV
@@ -88,8 +93,9 @@ chmod 755 "$root/releases/$release/worker/QubaGarden.Worker" "$root/releases/$re
   "$root/releases/$release/admin/QubaGarden.Admin" "$root/releases/$release/bot/QubaGarden.Bot"
 install -m 644 "$here/README.md" "$root/README.md"
 install -m 644 "$here"/nginx-{calendar,admin}.qubagarden.com.conf "$root/"
-install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot}.sh "$root/"
-install -m 755 "$here/convert-videos.sh" "$root/"
+install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot,restore}.sh "$root/"
+install -m 755 "$here"/{convert-videos,backup}.sh "$root/"
+install -m 644 "$here/backup-public.pem" "$root/"
 
 (cd / && runuser -u "$name" -- psql -v ON_ERROR_STOP=1 -Xq -d "$name") < "$here/schema.sql"
 for part in admin bot; do
@@ -97,10 +103,10 @@ for part in admin bot; do
 done
 
 ln -sfn "$root/releases/$release" "$root/current"
-install -m 644 "$here/$name"-{worker,api,admin,bot,videos}.service "$here/$name-videos.path" /etc/systemd/system/
+install -m 644 "$here/$name"-{worker,api,admin,bot,videos,backup}.service "$here/$name-videos.path" "$here/$name-backup.timer" /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --quiet "$name"-{worker,api,admin,bot} "$name-videos.path"
-systemctl restart "$name"-{worker,api,admin,bot} "$name-videos.path"
+systemctl enable --quiet "$name"-{worker,api,admin,bot} "$name-videos.path" "$name-backup.timer"
+systemctl restart "$name"-{worker,api,admin,bot} "$name-videos.path" "$name-backup.timer"
 # Videos uploaded before this version; the folder itself starts the rest.
 systemctl start --no-block "$name-videos.service"
 echo "installed $release"

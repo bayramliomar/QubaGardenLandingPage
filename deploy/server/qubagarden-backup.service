@@ -1,0 +1,30 @@
+[Unit]
+Description=Quba Garden - locked copy of the database and pictures
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=qubagarden-backup
+Group=qubagarden-bot
+ExecStart=/opt/qubagarden/backup.sh /opt/qubagarden
+TimeoutStartSec=30min
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=1G
+
+# It sees the whole database, so it has no network and no settings: the only way out is the locked file.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/qubagarden/backups
+InaccessiblePaths=/opt/qubagarden/config /opt/qubagarden/admin-keys /opt/qubagarden/bot-state /opt/qubagarden/errors
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+UMask=0027
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=

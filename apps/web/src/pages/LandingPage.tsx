@@ -18,7 +18,8 @@ import {
 import { DateField } from "@/DateField";
 import { HeroBackdrop } from "@/HeroBackdrop";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
-import { roomPhotos } from "@/roomPhotos";
+import { HouseMap } from "@/HouseMap";
+import { coverFirst, roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
@@ -761,15 +762,18 @@ export default function LandingPage() {
             <div className="w-16 h-1 bg-secondary mx-auto mb-5 sm:mb-6" />
             <p className="text-muted-foreground max-w-2xl mx-auto">{t.floors.subtitle}</p>
           </Reveal>
+          <Reveal className="mb-16 sm:mb-20">
+            <HouseMap floors={t.floors} onSelect={id => { setSelectedFloor(id); scrollTo(id); }} />
+          </Reveal>
           <div className="space-y-16 sm:space-y-20">
             {/* The video fills the space under the photos, so both columns end on the same line. */}
             {([["floor1", floor1Imgs, floor1Video], ["floor2", floor2Imgs, floor2Video]] as const).map(([id, images, video], index) => {
               const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
               const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
               return (
-                <div key={id} className="grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
+                <div key={id} id={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
                   <Reveal className={`md:row-start-1 ${mediaColumn}`}>
-                    <FloorCarousel images={images} testId={`carousel-floor-${index + 1}`} />
+                    <FloorCarousel images={coverFirst(id, images)} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>
                   <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
                     <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images)} />

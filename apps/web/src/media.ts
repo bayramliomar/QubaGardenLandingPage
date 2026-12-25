@@ -22,6 +22,9 @@ const uploaded = (name: string): SiteMedia => ({ kind: "image", url: `https://ca
 /** Shown behind the videos until they load. */
 export const BACKDROP_URL = imageUrl("outdoor", 1);
 
+/** The house from outside, both floors and the first floor's door in view. */
+export const HOUSE_URL = imageUrl("floor1", 0);
+
 /** Used until the server answers, and whenever it cannot. */
 export const defaultContent: SiteContent = {
   hero: [video("Winter_2"), video("Winter_1"), video("cover")],

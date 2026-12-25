@@ -17,7 +17,7 @@ export const translations = {
     hero: {
       location: 'Quba, Azərbaycan',
       title: 'Quba Garden Resort-da Unudulmaz İstirahət',
-      subtitle: 'Dağ mənzərəli iki ayrı ev',
+      subtitle: 'Ailəniz və dostlarınızla Qubanın təmiz havasında, dağ mənzərəsi ilə rahat istirahət edin.',
       book: 'Rezervasiya et',
       whatsapp: 'WhatsApp ilə əlaqə',
       airbnb: 'Airbnb-də bütün listlər',
@@ -166,7 +166,7 @@ export const translations = {
     hero: {
       location: 'Quba, Azerbaijan',
       title: 'Unforgettable Stay at Quba Garden Resort',
-      subtitle: 'Two separate homes with mountain views',
+      subtitle: 'Relax with your family and friends in the fresh mountain air of Quba, surrounded by stunning natural scenery.',
       book: 'Book Now',
       whatsapp: 'Contact on WhatsApp',
       airbnb: 'View all Airbnb listings',
@@ -315,7 +315,7 @@ export const translations = {
     hero: {
       location: 'Куба, Азербайджан',
       title: 'Незабываемый Отдых в Quba Garden Resort',
-      subtitle: 'Два отдельных дома с видом на горы',
+      subtitle: 'Отдохните с семьёй и друзьями на свежем горном воздухе Кубы в окружении живописной природы.',
       book: 'Забронировать',
       whatsapp: 'Написать в WhatsApp',
       airbnb: 'Все объявления Airbnb',

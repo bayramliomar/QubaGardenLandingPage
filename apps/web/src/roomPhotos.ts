@@ -26,6 +26,15 @@ function numbered(floor: Floor, ...numbers: number[]): string[] {
   return numbers.map(number => `/${floor}-${number}-optimized.jpg`);
 }
 
+/** What only this floor has: the terrace on the grass, the outside stairs to its own door. */
+const COVER: Record<Floor, string> = { floor1: "/floor1-18-optimized.jpg", floor2: "/floor2-6-optimized.jpg" };
+
+/** The floor's own view comes first, the rest keep the panel's order. */
+export function coverFirst(floor: Floor, gallery: readonly string[]): string[] {
+  const isCover = (url: string) => url.endsWith(COVER[floor]);
+  return [...gallery.filter(isCover), ...gallery.filter(url => !isCover(url))];
+}
+
 /** Pictures of each room, only those the panel still keeps in the floor's gallery. */
 export const roomPhotos = (floor: Floor, gallery: readonly string[]): string[][] =>
   PHOTOS[floor].map(room => room.flatMap(end => gallery.find(url => url.endsWith(end)) ?? []));

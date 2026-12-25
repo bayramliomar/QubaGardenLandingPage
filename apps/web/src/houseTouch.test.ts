@@ -22,14 +22,14 @@ test("turning two fingers turns the yard the same way and hardly brings it neare
   for (const way of [1, -1]) {
     const { zoom, turn, right, down } = play(t => around(way * t * 1.2, 80));
     assert.ok(turn * way > 0.9 && turn * way <= 1.2, `${turn}`);
-    assert.ok(Math.abs(zoom - 1) < 0.02 && right === 0 && down === 0);
+    assert.ok(Math.abs(zoom - 1) < 0.02 && Math.abs(right) < 2 && Math.abs(down) < 2);
   }
 });
 
 test("a thumb held still while the other finger goes round it turns the yard too", () => {
   const thumb = { x: 80, y: 300 };
-  const { turn, right } = play(t => [thumb, { x: 80 + 160 * Math.cos(-1 + t), y: 300 + 160 * Math.sin(-1 + t) }]);
-  assert.ok(turn > 0.7 && right === 0);
+  const { turn } = play(t => [thumb, { x: 80 + 160 * Math.cos(-1 + t), y: 300 + 160 * Math.sin(-1 + t) }]);
+  assert.ok(turn > 0.7);
 });
 
 test("spreading two fingers only brings the yard nearer", () => {
@@ -43,6 +43,13 @@ test("sliding both fingers neither spreads nor turns", () => {
   assert.ok(right > 100 && right <= 120 && down > 0);
   assert.equal(zoom, 1);
   assert.equal(turn, 0);
+});
+
+test("both fingers may slide and spread at once, and what was spread can be taken back", () => {
+  const { zoom, right } = play(t => [{ x: 100 + 100 * t, y: 200 }, { x: 180 + 220 * t, y: 200 }]);
+  assert.ok(right > 140 && zoom > 1.8, `${right} ${zoom}`);
+  const back = play(t => around(0, 60 + 60 * Math.sin(t * Math.PI)));
+  assert.ok(back.zoom < 1 && back.zoom > 0.8, `${back.zoom}`);
 });
 
 test("two resting fingers do nothing", () => {

@@ -18,8 +18,8 @@ void main() {
 }`;
 const FRAGMENT = "precision mediump float; varying vec4 shade; void main() { gl_FragColor = shade; }";
 
-/** How wide the viewer sees, in radians from top to bottom: wide enough for the sky to stand above the mountains while the house is seen from a little above. */
-const FIELD = 0.95;
+/** The tangent of half the angle the viewer sees from top to bottom. A wide angle seen from near makes whatever is close swell, so this is no wider than the sky above the mountains needs; an upright picture gets more, or the viewer would have to stand too far away. */
+const halfOf = (aspect: number) => 0.45 / Math.sqrt(Math.min(1, aspect));
 /** Numbers a corner in the lists of the scene. */
 const FLOATS = 7, LAND_FLOATS = 5;
 /** The part of the picture kept for the floors' names: at the left on a wide one, at the bottom on a narrow one. */
@@ -31,7 +31,7 @@ function look(center: Point, yaw: number, pitch: number, distance: number, aspec
   const up = cross(back, right);
   const eye: Point = [center[0] + back[0] * distance, center[1] + back[1] * distance, center[2] + back[2] * distance];
   const shift = (axis: Point) => -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2]);
-  const scale = 1 / Math.tan(FIELD / 2);
+  const scale = 1 / halfOf(aspect);
   const near = 1, far = 260;
   const depth = (far + near) / (near - far), offset = 2 * far * near / (near - far);
   const column = (x: number, y: number, z: number, w: number) => [x * scale / aspect - z * shiftX, y * scale - z * shiftY, z * depth + w, -z];
@@ -51,25 +51,29 @@ const between = (from: number, to: number, value: number) => {
 export interface Gaze { x: number; z: number; yaw: number; pitch: number; zoom: number }
 
 /** Farther than this the viewer would stand behind the mountains. */
-const MOST_AWAY = 48;
+const MOST_AWAY = 60;
 
 const distanceOf = (zoom: number, width: number, height: number) => {
   const { left, bottom } = namesRoom(width);
-  return Math.min(MOST_AWAY, Math.max(8 * height / (height - bottom), 9.4 * height / (width - left)) / Math.tan(FIELD / 2) / zoom);
+  return Math.max(8 * height / (height - bottom), 9.4 * height / (width - left)) / halfOf(width / height) / zoom;
 };
 
-/** Where on the picture, in pixels, the place looked at stands. */
-export const middleOf = (width: number, height: number) => {
-  const { left, bottom } = namesRoom(width);
-  return { x: (width + left) / 2, y: (height - bottom) / 2 };
-};
+/** The smallest zoom of a picture of this size: with a smaller one the hand would move and the picture would not. */
+export const farthestZoom = (width: number, height: number) => distanceOf(1, width, height) / MOST_AWAY;
 
-/** Metres of the yard under one pixel in the middle of the picture. */
-export const metresPerPixel = (zoom: number, width: number, height: number) => 2 * Math.tan(FIELD / 2) * distanceOf(zoom, width, height) / height;
+/** The place under a point of the picture, in pixels, on ground of the height `floor`. Above the horizon there is none; there it stays on the way to it. */
+export function groundUnder(gaze: Gaze, right: number, down: number, width: number, height: number, heights: Float32Array, floor = heightAt(heights, gaze.x, gaze.z)): [x: number, z: number] {
+  const { x, z, yaw, pitch, zoom } = gaze, { left, bottom } = namesRoom(width), distance = distanceOf(zoom, width, height), half = halfOf(width / height);
+  const aside = (2 * right / width - 1 - left / width) * half * width / height, up = (1 - 2 * down / height - bottom / height) * half;
+  const fall = Math.sin(pitch) - up * Math.cos(pitch), eye = levelAt(heights, x, z) - floor + distance * Math.sin(pitch);
+  const way = Math.min(fall > 0 ? eye / fall : Infinity, distance * 2.5);
+  const ahead = way * (Math.cos(pitch) + up * Math.sin(pitch)) - distance * Math.cos(pitch), across = way * aside;
+  return [x + across * Math.cos(yaw) - ahead * Math.sin(yaw), z - across * Math.sin(yaw) - ahead * Math.cos(yaw)];
+}
 
 export type View = ReturnType<typeof viewOf>;
 
-function heightAt(heights: Float32Array, x: number, z: number) {
+export function heightAt(heights: Float32Array, x: number, z: number) {
   const inside = (value: number) => Math.min(GRID.side - 1.001, Math.max(0, value / GRID.step + GRID.middle));
   const column = inside(x), row = inside(z), left = Math.floor(column), top = Math.floor(row), t = column - left, u = row - top;
   const at = (dx: number, dz: number) => heights[(top + dz) * GRID.side + left + dx];

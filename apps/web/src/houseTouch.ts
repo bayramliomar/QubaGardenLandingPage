@@ -1,34 +1,30 @@
-/** Two fingers on the 3D yard, as on a map: turning them turns it, spreading them brings it nearer, and sliding both walks over it. */
+/** Two fingers on the 3D yard, as on any map: the ground follows them, spreading them brings it nearer and turning them turns it, all at once. */
 export interface Finger { x: number; y: number }
 /** What one move of two fingers asks for: `turn` is in radians clockwise on the screen, `right` and `down` in pixels. */
 export interface PairMove { zoom: number; turn: number; right: number; down: number }
 
-/** The fingers travel this many pixels before it is clear what they do. */
-const DECIDE = 10;
-/** A pinch is never quite straight: a turn smaller than this is not meant. */
-const TURN_FROM = 0.1;
-
-export const NO_MOVE: PairMove = { zoom: 1, turn: 0, right: 0, down: 0 };
+/** Fingers are never quite still or parallel: what stays below these is not meant. In pixels, as a share of their distance, in radians. */
+const SLIDE_FROM = 5, SPREAD_FROM = 0.14, TURN_FROM = 0.22;
 
 /** Follows two fingers from where they came down; feed it their places after every move. */
 export function followPair(downA: Finger, downB: Finger): (a: Finger, b: Finger) => PairMove {
-  // Copies, because the caller moves its own fingers on.
-  const [firstA, firstB] = [{ ...downA }, { ...downB }];
-  let [lastA, lastB] = [firstA, firstB], sliding: boolean | undefined, turned = 0;
+  const between = (a: Finger, b: Finger) => ({
+    x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, reach: Math.hypot(b.x - a.x, b.y - a.y) || 1, angle: Math.atan2(b.y - a.y, b.x - a.x),
+  });
+  const first = between(downA, downB);
+  let last = first, slides = false, spreads = false, turns = false, turned = 0;
   return (a, b) => {
-    if (sliding === undefined) {
-      const [ax, ay, bx, by] = [a.x - firstA.x, a.y - firstA.y, b.x - firstB.x, b.y - firstB.y], [wayA, wayB] = [Math.hypot(ax, ay), Math.hypot(bx, by)];
-      if (Math.max(wayA, wayB) < DECIDE) return NO_MOVE;
-      sliding = Math.min(wayA, wayB) > DECIDE * 0.4 && ax * bx + ay * by > 0.6 * wayA * wayB;
-    }
-    const before = [lastB.x - lastA.x, lastB.y - lastA.y], after = [b.x - a.x, b.y - a.y];
-    const right = (a.x + b.x - lastA.x - lastB.x) / 2, down = (a.y + b.y - lastA.y - lastB.y) / 2;
-    lastA = { ...a };
-    lastB = { ...b };
-    if (sliding) return { zoom: 1, turn: 0, right, down };
-    const step = Math.atan2(before[0] * after[1] - before[1] * after[0], before[0] * after[0] + before[1] * after[1]);
-    const meant = Math.abs(turned) > TURN_FROM;
+    const now = between(a, b), step = Math.atan2(Math.sin(now.angle - last.angle), Math.cos(now.angle - last.angle));
+    // Each of the three starts from where it became clear, so that nothing jumps.
+    const move: PairMove = {
+      zoom: spreads ? now.reach / last.reach : 1, turn: turns ? step : 0,
+      right: slides ? now.x - last.x : 0, down: slides ? now.y - last.y : 0,
+    };
     turned += step;
-    return { zoom: Math.hypot(...after) / (Math.hypot(...before) || 1) || 1, turn: meant ? step : 0, right: 0, down: 0 };
+    slides ||= Math.hypot(now.x - first.x, now.y - first.y) > SLIDE_FROM;
+    spreads ||= Math.abs(Math.log(now.reach / first.reach)) > SPREAD_FROM;
+    turns ||= Math.abs(turned) > TURN_FROM;
+    last = now;
+    return move;
   };
 }

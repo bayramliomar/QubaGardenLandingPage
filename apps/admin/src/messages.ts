@@ -261,6 +261,7 @@ export const MESSAGES = {
   "həyətin girişi": m("yard gate", "вход во двор"),
   "park": m("park", "парк"),
   "məstdərgah": m("Mastdargah", "Мастдаргях"),
+  "şəlalə": m("waterfall", "водопад"),
   "evə aparan düymə": m("button to the house", "кнопка к дому"),
   "həyətə aparan düymə": m("button to the yard", "кнопка во двор"),
   "besedkaya aparan düymə": m("button to the gazebo", "кнопка к беседке"),

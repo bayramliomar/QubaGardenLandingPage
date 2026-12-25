@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bath, BedDouble, CookingPot, Flower2, Hand, Leaf, MapPin, Maximize, Minimize, Minus, Plus, Rotate3d, Snowflake, Sofa, Sun, type LucideIcon } from "lucide-react";
 import { DOORS, FLOOR_COLOR, ROOMS, type Label } from "@/houseLabels";
 import type { Scene } from "@/houseScene";
-import { clearPitch, createPainter, metresPerPixel, middleOf, project, viewOf, type Gaze } from "@/housePainter";
+import { clearPitch, createPainter, farthestZoom, groundUnder, heightAt, project, viewOf, type Gaze } from "@/housePainter";
 import type { Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
 import type { SiteTranslation } from "@/siteTexts";
@@ -11,6 +11,7 @@ import { followPair } from "@/houseTouch";
 import { GAZEBO, type PlaceId } from "@/neighbourhood";
 import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
 
+interface Point2 { x: number; y: number }
 type FloorId = "floor1" | "floor2";
 type StopId = "house" | "yard" | "gazebo" | "gate";
 
@@ -23,28 +24,25 @@ const TEXT: Record<Language, { model: string; closer: string; farther: string; f
 
 /** The house up to its attic, for names that must not stand on it. */
 const HOUSE_CORNERS: readonly Point[] = [-5, 5].flatMap(x => [-5, 5.7].map((z): Point => [x, 8, z]));
-const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort"];
+const PLACE_IDS: readonly PlaceId[] = ["gazebo", "table", "stream", "yard", "park", "resort", "waterfall"];
 /** The roof is not worth looking at from above, nor the wall from the ground. */
 const TILT = { lowest: 0.14, highest: 0.48 };
 /** The places a button leads to; the first is where the guest starts, facing the entrance with room for the road and the gate. */
 const STOPS: Record<StopId, Gaze> = {
-  house: { x: -1, z: 1, yaw: -0.5, pitch: 0.24, zoom: 0.76 },
-  yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.36, zoom: 0.42 },
-  gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.24, zoom: 0.85 },
-  gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.26, zoom: 1.3 },
+  house: { x: -1, z: 1, yaw: -0.5, pitch: 0.19, zoom: 0.76 },
+  yard: { x: 12, z: 9, yaw: 0.3, pitch: 0.31, zoom: 0.48 },
+  gazebo: { x: GAZEBO[0] - 4, z: GAZEBO[1] - 6, yaw: 1.2, pitch: 0.2, zoom: 0.8 },
+  gate: { x: -7, z: 8.5, yaw: -1, pitch: 0.2, zoom: 1.1 },
 };
 const STOP_IDS = Object.keys(STOPS) as StopId[];
 const STOP_NAME = { house: "toHouse", yard: "toYard", gazebo: "toGazebo", gate: "toGate" } as const;
 /** How far from the house one can walk. */
-const REACH = { left: -12, right: 32, back: -14, front: 30 };
-/** Closer than this to its middle, in metres, a hand is on the house. */
-const HOUSE_REACH = 9;
+const REACH = { left: -16, right: 34, back: -18, front: 32 };
 /** Radians per millisecond: a hard flick makes a bit over half a turn. */
 const TOP_SPEED = 0.006;
 /** How long the yard goes on after the hand lets go, at the speed it had. */
 const GLIDE_MS = 150;
 const CLOSEST = 2.2;
-const FARTHEST = 0.3;
 const SEASON_MS = 12_000;
 const SEASON_ICON: Record<Season, LucideIcon> = { winter: Snowflake, spring: Flower2, summer: Sun, autumn: Leaf };
 const PALETTES = Object.fromEntries(SEASONS.map(season => [season, palette(season)])) as Record<Season, Float32Array>;
@@ -295,6 +293,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       zoomRef.current(angle.current.goal.zoom * Math.exp(-event.deltaY * 0.01));
     };
     const outside = (event: PointerEvent) => { if (!frameRef.current?.contains(event.target as Node)) setHeld(false); };
+    // Said as soon as the second finger comes down, or the page would take both for scrolling.
+    canvas.addEventListener("touchstart", twoFingers, { passive: false });
     canvas.addEventListener("touchmove", twoFingers, { passive: false });
     canvas.addEventListener("wheel", pinch, { passive: false });
     document.addEventListener("pointerdown", outside);
@@ -312,6 +312,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
       seen.disconnect();
       resized.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("touchstart", twoFingers);
       canvas.removeEventListener("touchmove", twoFingers);
       canvas.removeEventListener("wheel", pinch);
       document.removeEventListener("pointerdown", outside);
@@ -386,52 +387,39 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     moved();
   };
 
-  /** How far apart on the ground two places are that lie so many pixels apart on the picture. */
-  const onGround = (right: number, down: number): [number, number] => {
-    const { zoom: near, yaw, tilt } = angle.current, size = metresPerPixel(near, canvasRef.current?.clientWidth ?? 1, canvasRef.current?.clientHeight ?? 1);
-    const aside = right * size, towards = down * size / Math.max(0.4, Math.sin(tilt));
-    return [aside * Math.cos(yaw) + towards * Math.sin(yaw), towards * Math.cos(yaw) - aside * Math.sin(yaw)];
+  const keptZoom = (zoom: number) => {
+    const { clientWidth, clientHeight } = canvasRef.current ?? { clientWidth: 1, clientHeight: 1 };
+    return Math.min(CLOSEST, Math.max(farthestZoom(clientWidth, clientHeight), zoom));
   };
 
-  /** Two fingers: what lies between them stays between them while the yard turns and comes nearer. */
-  const pinchAndTurn = (factor: number, turned: number, at: { x: number; y: number }) => {
-    const state = angle.current, canvas = canvasRef.current;
-    if (!canvas) return;
-    const frame = canvas.getBoundingClientRect(), middle = middleOf(frame.width, frame.height), [right, down] = [at.x - frame.left - middle.x, at.y - frame.top - middle.y];
-    const [oldX, oldZ] = onGround(right, down);
-    // With the fingers on the house it turns around itself, elsewhere around the ground between them.
-    const onHouse = Math.hypot(state.x + oldX, state.z + oldZ) < HOUSE_REACH, [aroundX, aroundZ] = onHouse ? [0, 0] : [state.x + oldX, state.z + oldZ];
-    state.zoom = Math.min(CLOSEST, Math.max(FARTHEST, state.zoom * factor));
-    const [newX, newZ] = onGround(right, down), fromX = state.x + oldX - newX - aroundX, fromZ = state.z + oldZ - newZ - aroundZ;
-    const [sin, cos] = [Math.sin(turned), Math.cos(turned)];
-    state.yaw += turned;
-    state.x = Math.min(REACH.right, Math.max(REACH.left, aroundX + fromX * cos + fromZ * sin));
-    state.z = Math.min(REACH.front, Math.max(REACH.back, aroundZ + fromZ * cos - fromX * sin));
-    state.goal = { ...state.goal, x: state.x, z: state.z, yaw: state.yaw, zoom: state.zoom };
-    moved();
-  };
-
-  /** Moves over the yard like a finger over a map: the ground follows the hand. */
-  const walk = (right: number, down: number) => {
-    const state = angle.current, canvas = canvasRef.current;
-    if (!canvas) return;
-    const [stepX, stepZ] = onGround(right, down), before = state.goal;
+  /** Moves over the yard as over a map: the place that was under the hand comes under its new place, nearer and turned when two fingers ask for it. */
+  const drag = (from: Point2, to: Point2, factor = 1, turned = 0) => {
+    const state = angle.current, canvas = canvasRef.current, heights = past3d.current.scene?.heights;
+    if (!canvas || !heights) return;
+    const { left, top, width, height } = canvas.getBoundingClientRect(), before = state.goal;
+    const floor = heightAt(heights, before.x, before.z);
+    const under = (gaze: Gaze, { x, y }: Point2) =>
+      groundUnder({ ...gaze, pitch: Math.max(gaze.pitch, clearPitch(gaze, width, height, heights)) }, x - left, y - top, width, height, heights, floor);
     // The hand moves the goal and the picture follows within a few frames, so that uneven touches do not show.
-    state.goal = {
-      ...state.goal,
-      x: Math.min(REACH.right, Math.max(REACH.left, state.goal.x - stepX)),
-      z: Math.min(REACH.front, Math.max(REACH.back, state.goal.z - stepZ)),
-    };
-    state.walked = true;
+    const [heldX, heldZ] = under(before, from), next = { ...before, yaw: before.yaw + turned, zoom: keptZoom(before.zoom * factor) };
+    // The viewer rises and sinks with the ground on the way, so the first answer is only close; a few more bring it under the hand.
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = under(next, to);
+      next.x = Math.min(REACH.right, Math.max(REACH.left, next.x + heldX - x));
+      next.z = Math.min(REACH.front, Math.max(REACH.back, next.z + heldZ - z));
+    }
+    state.goal = next;
+    Object.assign(state, { walked: true, speed: 0 });
     // How fast the hand goes, for the glide after it lets go.
     const time = Math.max(8, performance.now() - state.touchedAt);
-    state.fling = [state.fling[0] * 0.7 + (state.goal.x - before.x) / time * 0.3, state.fling[1] * 0.7 + (state.goal.z - before.z) / time * 0.3];
+    state.fling = factor === 1 && !turned
+      ? [state.fling[0] * 0.7 + (state.goal.x - before.x) / time * 0.3, state.fling[1] * 0.7 + (state.goal.z - before.z) / time * 0.3] : [0, 0];
     moved();
   };
 
   const zoomTo = (next: number) => {
     setHeld(true);
-    const kept = Math.min(CLOSEST, Math.max(FARTHEST, next));
+    const kept = keptZoom(next);
     setZoom(kept);
     angle.current.goal = { ...angle.current.goal, zoom: kept };
     moved();
@@ -446,7 +434,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     // The shorter way round.
     const yaw = state.yaw + Math.atan2(Math.sin(STOPS[id].yaw - state.yaw), Math.cos(STOPS[id].yaw - state.yaw));
     // A narrow picture shows the same width from farther away.
-    const narrow = id !== "house" && id !== "gazebo" && (canvasRef.current?.clientWidth ?? 0) < 600 ? 0.75 : 1, next = STOPS[id].zoom * narrow;
+    const narrow = id !== "house" && id !== "gazebo" && (canvasRef.current?.clientWidth ?? 0) < 600 ? 0.75 : 1, next = keptZoom(STOPS[id].zoom * narrow);
     Object.assign(state, { goal: { ...STOPS[id], yaw, zoom: next }, speed: 0, walked: false });
     setZoom(next);
     moved();
@@ -479,11 +467,11 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             if (second) {
               const move = pair.current?.(first, second);
               if (!move) return;
-              if (move.right || move.down) walk(move.right, move.down);
-              else if (move.zoom !== 1 || move.turn) pinchAndTurn(move.zoom, move.turn, { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 });
+              const to = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+              if (move.right || move.down || move.zoom !== 1 || move.turn) drag({ x: to.x - move.right, y: to.y - move.down }, to, move.zoom, move.turn);
               return;
             }
-            if (walking !== (event.shiftKey || event.buttons === 2)) { walk(right, down); return; }
+            if (walking !== (event.shiftKey || event.buttons === 2)) { drag({ x: event.clientX - right, y: event.clientY - down }, finger); return; }
             const yaw = -right * 0.008, speed = yaw / Math.max(8, performance.now() - state.touchedAt);
             state.speed = Math.max(-TOP_SPEED, Math.min(TOP_SPEED, speed));
             turn(yaw, event.pointerType === "mouse" ? down * 0.005 : 0);
@@ -513,7 +501,9 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
             const step = { ArrowLeft: [0.2, 0], ArrowRight: [-0.2, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[event.key];
             if (!step) return;
             event.preventDefault();
-            if (walking) walk(step[0] * 200, -step[1] * 400); else turn(step[0], step[1]);
+            if (!walking) { turn(step[0], step[1]); return; }
+            const { left, top, width, height } = event.currentTarget.getBoundingClientRect(), middle = { x: left + width / 2, y: top + height / 2 };
+            drag(middle, { x: middle.x + step[0] * 200, y: middle.y - step[1] * 400 });
           }} />
         {([...PLACE_IDS, "road"] as const).map((id, index) => (
           <span key={id} ref={element => { signs.current[index] = element; }} aria-hidden
@@ -562,7 +552,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         })}
       </div>
       <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
-        {([[Plus, text.closer, 1.3, zoom >= CLOSEST], [Minus, text.farther, 1 / 1.3, zoom <= FARTHEST]] as const).map(([Icon, label, factor, disabled]) => (
+        {([[Plus, text.closer, 1.3, zoom >= CLOSEST], [Minus, text.farther, 1 / 1.3, zoom <= keptZoom(0)]] as const).map(([Icon, label, factor, disabled]) => (
           <button key={label} type="button" aria-label={label} disabled={disabled} onClick={() => zoomTo(zoom * factor)}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-foreground/70 shadow-sm transition-colors hover:bg-white disabled:opacity-40">
             <Icon className="h-4 w-4" />

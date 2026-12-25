@@ -3,7 +3,7 @@ import test from "node:test";
 import { distanceTo, GAZEBO, GRILL, HOUSES, isTaken, MONUMENT, OPEN_TABLE, PLACES, RESORT, ROAD_SIGNS, ROADS, SAMOVAR, STREAM } from "./neighbourhood.ts";
 import { YARD } from "./houseShape.ts";
 import { above, buildLandscape, LANDSCAPE_FLOATS } from "./landscape.ts";
-import { clearPitch, inSight, project, viewOf, type Gaze } from "./housePainter.ts";
+import { clearPitch, farthestZoom, groundUnder, inSight, project, viewOf, type Gaze } from "./housePainter.ts";
 import { buildScene, HOUSE_FLOATS, LAND_FLOATS } from "./houseScene.ts";
 import { KIND_COUNT, palette, seasonOf, SEASONS } from "./seasons.ts";
 
@@ -123,4 +123,25 @@ test("nothing bends: what is straight in the yard and the valley is straight in 
       assert.ok(Math.abs((c.left - a.left) * (b.top - a.top) - (c.top - a.top) * (b.left - a.left)) < 1e-3 * length * Math.max(1, length), `${[width, x, z, zoom, yaw]}`);
     }
   }
+});
+
+test("the ground under a finger is the ground drawn there", () => {
+  const { heights } = buildScene();
+  for (const [width, height] of [[342, 410], [390, 844], [896, 597]]) for (const [x, z] of [[0, 0], [20, 15]]) for (const zoom of [0.6, 1.4]) for (const yaw of [-0.5, 2]) {
+    const gaze: Gaze = { x, z, yaw, zoom, pitch: 0.3 }, view = viewOf(gaze, width, height, heights), flat = above([x, z], 0)[1];
+    for (const [right, down] of [[0.5, 0.5], [0.2, 0.8], [0.8, 0.45]]) {
+      const [groundX, groundZ] = groundUnder(gaze, right * width, down * height, width, height, heights);
+      const { left, top } = project(view, [groundX, flat, groundZ]);
+      assert.ok(Math.abs(left - right * 100) < 1 && Math.abs(top - down * 100) < 1, `${[width, x, zoom, yaw]}: ${left} ${top}`);
+    }
+  }
+});
+
+test("Afurja stands in its true direction, south-east of the house", () => {
+  const [x, z] = PLACES.waterfall.at, compass = (245 - Math.atan2(x, z) * 180 / Math.PI + 360) % 360;
+  assert.ok(Math.abs(compass - 109) < 3, `${compass}`);
+});
+
+test("the whole yard fits before the picture stops going away", () => {
+  for (const [width, height] of [[342, 410], [390, 844], [896, 597], [1920, 1080]]) assert.ok(farthestZoom(width, height) < 0.7);
 });

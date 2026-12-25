@@ -53,6 +53,14 @@ export const PARK_FENCES: readonly (readonly Spot[])[] = [
 export const MONUMENT: Spot = [-20.5, 53.5];
 export const RESORT: readonly Spot[] = [[-52, 36], [-49, 31], [-55, 29], [-55, 41], [-50.5, 25]];
 
+/** `degrees` is the model's own direction, `from` and `to` a part of the cliff's height. The first three are on the rocks over the resort; the last is Afurja, whose direction is true (south-east, 109 degrees of the compass) and whose 28 kilometres are not. */
+export const WATERFALLS: readonly { degrees: number; from: number; to: number; width: number }[] = [
+  { degrees: 306, from: 0.1, to: 0.86, width: 2 },
+  { degrees: 299, from: 0.5, to: 0.84, width: 1.2 },
+  { degrees: 314, from: 0.45, to: 0.82, width: 1.1 },
+  { degrees: 136, from: 0.05, to: 0.9, width: 2.6 },
+];
+
 export const HOUSES: readonly { at: Spot; size: number; roof: Kind; wall: Kind }[] = [
   // Behind the house, along the dirt road.
   { at: [21, -43], size: 1.5, roof: "slate", wall: "stone" }, { at: [50, -28.5], size: 1.1, roof: "roof", wall: "wall" },
@@ -117,6 +125,7 @@ export const PLACES = {
   stream: { at: [33.5, 11], height: 0.7 },
   park: { at: MONUMENT, height: 9 },
   resort: { at: RESORT[0], height: 6 },
+  waterfall: { at: [49.3, -51.1], height: 17 },
 } as const satisfies Record<string, { at: Spot; height: number }>;
 /** The road's name goes to the first of these that is in the picture. */
 export const ROAD_SIGNS: readonly Spot[] = [[-13, 3], [-13, -3], [-15, -9], [-18, -15], [-13.5, 10], [-23, -25], [-22, 32], [-32, 37.5]];

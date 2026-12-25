@@ -5,17 +5,17 @@ import { tryAlternateImageFormat } from "@/media";
 const SHOWN = 3;
 const SWIPE_PX = 40;
 
-/** Small pictures next to a room's name; a click opens them large. */
+/** Small pictures under a room's things; a click opens them large. */
 export function PhotoStrip({ name, photos }: { name: string; photos: readonly string[] }) {
   const [opened, setOpened] = useState<number | null>(null);
   if (photos.length === 0) return null;
   const hidden = photos.length - SHOWN;
   return (
     <>
-      <div className="flex shrink-0 gap-1.5">
+      <div className="grid max-w-58 grid-cols-3 gap-2">
         {photos.slice(0, SHOWN).map((url, index) => (
           <button key={url} type="button" data-action="photos" onClick={() => setOpened(index)} aria-label={`${name} ${index + 1}/${photos.length}`}
-            className="relative h-14 w-14 overflow-hidden rounded-lg ring-primary transition hover:ring-2 focus-visible:ring-2">
+            className="relative aspect-square overflow-hidden rounded-lg ring-primary transition hover:ring-2 focus-visible:ring-2">
             <img src={url} alt="" loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="h-full w-full object-cover" />
             {hidden > 0 && index === SHOWN - 1 && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-medium text-white">+{hidden}</span>

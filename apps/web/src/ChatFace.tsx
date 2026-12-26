@@ -7,14 +7,14 @@ const WINDOWS = [13.5, 27];
 
 /**
  * Qubi's face: our house, with windows for eyes and the door under them. The blinds blink and the door opens now and then.
- * With `isGreeting` the lights go on, the door opens and the house hops, with sparks flying from under it.
+ * With `isGreeting` the lights go on, the door opens, the chimney smokes and the house hops, with sparks flying from under it.
  * With `isFalling` (inside `.qubi-fall`) it squashes on the ground, squeezes its eyes shut, shakes itself and lets out a puff of smoke in relief.
  */
 export function ChatFace({ className = "", isGreeting = false, isFalling = false }: { className?: string; isGreeting?: boolean; isFalling?: boolean }) {
   return (
     <svg viewBox="0 0 48 48" className={`overflow-visible ${isGreeting ? "qubi-greeting" : ""} ${isFalling ? "qubi-landing" : ""} ${className}`} aria-hidden>
-      {isFalling && [0, 1, 2].map((puff) => (
-        <circle key={puff} className="qubi-smoke" cx="35" cy="5" r={2 + puff * 0.7} fill="#b9b2a6" style={{ animationDelay: `${0.4 + puff * 0.22}s` }} />
+      {(isFalling || isGreeting) && [0, 1, 2].map((puff) => (
+        <circle key={puff} className="qubi-smoke" cx="35" cy="5" r={2 + puff * 0.7} fill={isGreeting ? "#e9e4da" : "#b9b2a6"} style={{ animationDelay: `${0.4 + puff * (isGreeting ? 0.6 : 0.22)}s` }} />
       ))}
       {isGreeting && SPARKS.map(([x, y], index) => (
         <circle key={index} className="qubi-spark" cx={x < 0 ? 10 : 38} cy="42" r={index % 2 ? 1.5 : 2.1} fill={index % 2 ? "#fbf8f1" : "#ffd98a"}

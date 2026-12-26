@@ -32,17 +32,17 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const end = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const fall = useRef<HTMLSpanElement>(null);
-  /** Only the first time: someone who comes back to the chat wants to read. */
   const [isFalling, setIsFalling] = useState(true);
 
   // Next to the chat Qubi lands on the level of its foot. On a phone the chat fills the screen, so there it lands on the box for writing.
   useLayoutEffect(() => {
-    if (!isOpen || !isFalling || !fall.current || !panel.current || !foot.current) return;
+    // Ready for the next opening.
+    if (!isOpen) { setIsFalling(true); return; }
+    if (!fall.current || !panel.current || !foot.current) return;
     const isBeside = window.matchMedia("(width >= 48rem)").matches;
     fall.current.style.setProperty("--aside", isBeside ? "-3.75rem" : "0px");
     fall.current.style.setProperty("--fall", `${(isBeside ? panel.current.offsetHeight : foot.current.offsetTop) - FACE_FOOT}px`);
-    return () => setIsFalling(false);
-  }, [isOpen, isFalling]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;

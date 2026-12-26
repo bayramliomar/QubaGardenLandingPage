@@ -158,16 +158,16 @@
 }
 /*
   The chat opens: Qubi jumps out of the bar, falls next to its first message, comes to itself, vanishes and is back in its place.
-  Twice; every part shares the 6 seconds. --fall is set in ChatWindow.tsx.
+  Once; every part shares the 6 seconds. --fall is set in ChatWindow.tsx.
 */
 .qubi-smoke, .qubi-spark, .qubi-puff { opacity: 0; }
 .qubi-smoke { filter: blur(1px); }
 .qubi-puff { background: radial-gradient(closest-side, #f7f5f0, transparent); }
 @media (prefers-reduced-motion: no-preference) {
-  .qubi-fall { animation: qubi-fall 6s 0.4s 2; }
-  .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s 2; }
-  .qubi-fall .qubi-blind { animation: qubi-squeeze 6s ease-out 0.4s 2; }
-  .qubi-fall .qubi-smoke { transform-box: fill-box; transform-origin: center; animation: qubi-smoke 6s ease-out 2; }
+  .qubi-fall { animation: qubi-fall 6s 0.4s; }
+  .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s; }
+  .qubi-fall .qubi-blind { animation: qubi-squeeze 6s ease-out 0.4s; }
+  .qubi-fall .qubi-smoke { transform-box: fill-box; transform-origin: center; animation: qubi-smoke 6s ease-out; }
 }
 @keyframes qubi-fall {
   0% { transform: none; animation-timing-function: ease-out; }

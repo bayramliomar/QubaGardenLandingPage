@@ -52,7 +52,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi sizi salamlayır!",
     title: "Qubi",
     close: "Bağla",
-    hello: "Salam, xoş gəlmisiniz! Mən Qubi, Quba Garden Resort-un rəqəmsal köməkçisiyəm. Boş günləri yoxlamaqda, ev və yol barədə suallarınızda sizə məmnuniyyətlə kömək edərəm.",
+    hello: "Salam, xoş gəlmisiniz! Mən Qubi, Quba Garden Resort-un rəqəmsal köməkçisiyəm. İstirahətinizlə bağlı sizə necə kömək edə bilərəm?",
     questions: [
       "Bu həftəsonu boş yer var?", "8 nəfərik, hansı mərtəbə uyğundur?", "Evdə və həyətdə nə var?",
       "Bura necə gəlmək olar?", "Qışda yol açıqdır?", "Yaxınlıqda nə görmək olar?",
@@ -67,14 +67,14 @@ export const chatTexts: Record<Language, {
     limit: "Bu gün üçün sual sayı bitdi. WhatsApp-da yazın, ev sahibi cavab verəcək.",
     held: "Bu suala burada cavab verə bilmirəm. WhatsApp-da yazın, ev sahibi cavab verəcək.",
     failed: "Cavab gəlmədi. Bir az sonra yenidən göndərin və ya WhatsApp-da yazın.",
-    privacy: "Cavabları süni intellekt (Claude, Anthropic) yazır, səhv ola bilər. Yazışma 30 gün saxlanılır. Kart və sənəd məlumatı yazmayın.",
+    privacy: "Cavablar süni intellekt tərəfindən hazırlanır və məlumat xarakteri daşıyır. Təhlükəsizliyiniz üçün kart və sənəd məlumatlarını paylaşmayın.",
   },
   en: {
     open: "Ask Qubi",
     greeting: "Qubi says hello!",
     title: "Qubi",
     close: "Close",
-    hello: "Hello and welcome! I am Qubi, the digital assistant of Quba Garden Resort. I will gladly check free dates for you and answer your questions about the house and the way here.",
+    hello: "Hello and welcome! I am Qubi, the digital assistant of Quba Garden Resort. How may I help you with your stay?",
     questions: [
       "Is there a free place this weekend?", "We are 8, which floor suits us?", "What is in the house and the yard?",
       "How do we get there?", "Is the road open in winter?", "What is there to see nearby?",
@@ -89,14 +89,14 @@ export const chatTexts: Record<Language, {
     limit: "No more questions can be asked today. Write on WhatsApp and the host will answer.",
     held: "I cannot answer this here. Write on WhatsApp and the host will answer.",
     failed: "No answer came. Send it again a little later or write on WhatsApp.",
-    privacy: "Answers are written by artificial intelligence (Claude, Anthropic) and can be wrong. The chat is kept for 30 days. Do not write card or document details.",
+    privacy: "Answers are prepared by artificial intelligence and are for information only. For your security, please do not share card or document details.",
   },
   ru: {
     open: "Спросить Qubi",
     greeting: "Qubi приветствует вас!",
     title: "Qubi",
     close: "Закрыть",
-    hello: "Здравствуйте, добро пожаловать! Я Qubi, цифровой помощник Quba Garden Resort. С удовольствием проверю свободные даты и отвечу на вопросы о доме и дороге.",
+    hello: "Здравствуйте, добро пожаловать! Я Qubi, цифровой помощник Quba Garden Resort. Чем могу помочь с вашим отдыхом?",
     questions: [
       "Есть ли место на эти выходные?", "Нас 8, какой этаж подойдёт?", "Что есть в доме и во дворе?",
       "Как к вам доехать?", "Открыта ли дорога зимой?", "Что посмотреть рядом?",
@@ -111,14 +111,14 @@ export const chatTexts: Record<Language, {
     limit: "На сегодня вопросы закончились. Напишите в WhatsApp, хозяин ответит.",
     held: "Здесь я не могу на это ответить. Напишите в WhatsApp, хозяин ответит.",
     failed: "Ответ не пришёл. Отправьте ещё раз чуть позже или напишите в WhatsApp.",
-    privacy: "Ответы пишет искусственный интеллект (Claude, Anthropic), возможны ошибки. Переписка хранится 30 дней. Не пишите данные карт и документов.",
+    privacy: "Ответы подготовлены искусственным интеллектом и носят информационный характер. В целях безопасности не сообщайте данные карт и документов.",
   },
   it: {
     open: "Chiedi a Qubi",
     greeting: "Qubi vi saluta!",
     title: "Qubi",
     close: "Chiudi",
-    hello: "Buongiorno e benvenuti! Sono Qubi, l’assistente digitale di Quba Garden Resort. Sarò lieto di verificare le date libere e di rispondere alle vostre domande sulla casa e su come arrivare.",
+    hello: "Buongiorno e benvenuti! Sono Qubi, l’assistente digitale di Quba Garden Resort. Come posso aiutarvi per il vostro soggiorno?",
     questions: [
       "C’è posto questo fine settimana?", "Siamo in 8, quale piano va bene?", "Cosa c’è nella casa e nel cortile?",
       "Come si arriva?", "La strada è aperta in inverno?", "Cosa c’è da vedere nei dintorni?",
@@ -133,6 +133,6 @@ export const chatTexts: Record<Language, {
     limit: "Per oggi non si possono fare altre domande. Scrivete su WhatsApp e il proprietario risponderà.",
     held: "Qui non posso rispondere. Scrivete su WhatsApp e il proprietario risponderà.",
     failed: "La risposta non è arrivata. Riprovate tra poco o scrivete su WhatsApp.",
-    privacy: "Le risposte sono scritte dall’intelligenza artificiale (Claude, Anthropic) e possono contenere errori. La chat è conservata per 30 giorni. Non scrivete dati di carte o documenti.",
+    privacy: "Le risposte sono elaborate dall’intelligenza artificiale e hanno carattere informativo. Per la vostra sicurezza, non condividete dati di carte o documenti.",
   },
 };

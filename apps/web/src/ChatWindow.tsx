@@ -94,9 +94,10 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
 
   const submit = (event: FormEvent) => { event.preventDefault(); void send(draft); };
 
+  // Next to the page the chat stays below the top bar and one layer under it, so that the language list opens over it. On a phone it covers everything.
   return (
     <div ref={panel} role="dialog" aria-label={t.title} tabIndex={-1} hidden={!isOpen} data-testid="chat-window"
-      className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(40rem,calc(100dvh-3rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
+      className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:z-[45] md:h-[min(40rem,calc(100dvh-6rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
       <div className="flex items-center justify-between bg-primary py-1 pl-4 pr-1 text-primary-foreground">
         <span ref={fall} aria-hidden onAnimationEnd={event => { if (event.animationName === "qubi-fall") setIsFalling(false); }}
           className={`pointer-events-none absolute left-4 top-2 z-10 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>

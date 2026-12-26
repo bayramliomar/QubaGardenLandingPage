@@ -30,18 +30,17 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const foot = useRef<HTMLDivElement>(null);
+  const hello = useRef<HTMLDivElement>(null);
   const fall = useRef<HTMLSpanElement>(null);
   const [isFalling, setIsFalling] = useState(true);
 
-  // Next to the chat Qubi lands on the level of its foot. On a phone the chat fills the screen, so there it lands on the box for writing.
+  // Qubi lands on the empty place to the left of its first message. In a conversation already scrolled on, other words stand there, so it stays in the bar.
   useLayoutEffect(() => {
     // Ready for the next opening.
     if (!isOpen) { setIsFalling(true); return; }
-    if (!fall.current || !panel.current || !foot.current) return;
-    const isBeside = window.matchMedia("(width >= 48rem)").matches;
-    fall.current.style.setProperty("--aside", isBeside ? "-3.75rem" : "0px");
-    fall.current.style.setProperty("--fall", `${(isBeside ? panel.current.offsetHeight : foot.current.offsetTop) - FACE_FOOT}px`);
+    if (!fall.current || !hello.current) return;
+    if (hello.current.parentElement!.scrollTop > 0) { setIsFalling(false); return; }
+    fall.current.style.setProperty("--fall", `${hello.current.offsetTop + hello.current.offsetHeight - FACE_FOOT}px`);
   }, [isOpen]);
 
   useEffect(() => {
@@ -75,6 +74,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
     const text = question.trim();
     if (!text || isWaiting) return;
     countAction("chat");
+    setIsFalling(false);
     setMessages(current => [...current, { isGuest: true, text }]);
     setDraft("");
     setFailure(null);
@@ -95,10 +95,11 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(draft); };
 
   return (
-    <>
     <div ref={panel} role="dialog" aria-label={t.title} tabIndex={-1} hidden={!isOpen} data-testid="chat-window"
       className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(40rem,calc(100dvh-3rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
       <div className="flex items-center justify-between bg-primary py-1 pl-4 pr-1 text-primary-foreground">
+        <span ref={fall} aria-hidden onAnimationEnd={event => { if (event.animationName === "qubi-fall") setIsFalling(false); }}
+          className={`pointer-events-none absolute left-4 top-2 z-10 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>
         <p className="flex h-11 items-center pl-11 font-medium">
           {t.title}
         </p>
@@ -106,7 +107,10 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-[15px] leading-relaxed" aria-live="polite">
-        <Bubble isGuest={false} text={t.hello} />
+        {/* Moved by a transform, so that the words keep their lines when it slides back. */}
+        <div ref={hello} className={`max-w-[calc(100%-2.75rem)] transition-transform duration-700 ease-in-out ${isFalling ? "motion-safe:translate-x-11" : ""}`}>
+          <Bubble isGuest={false} text={t.hello} isWide />
+        </div>
         {messages.length === 0 && !isWaiting && (
           <div className="flex flex-wrap gap-2">
             {t.questions.map(question => (
@@ -131,7 +135,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         <div ref={end} />
       </div>
 
-      <div ref={foot} className="space-y-2 border-t border-border bg-card p-3">
+      <div className="space-y-2 border-t border-border bg-card p-3">
         <form onSubmit={submit} className="flex items-end gap-2">
           <textarea ref={input} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={MAX_QUESTION}
             onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event); }}
@@ -145,18 +149,12 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         <p className="text-xs leading-snug text-muted-foreground">{t.privacy}</p>
       </div>
     </div>
-    {/* Apart from the chat, which cuts off whatever leaves it. It stands where the chat's bar is. */}
-    <div hidden={!isOpen} aria-hidden className="pointer-events-none fixed left-0 top-[var(--chat-top,0px)] z-[61] size-0 md:bottom-6 md:left-auto md:right-[25.5rem] md:top-auto md:h-[min(40rem,calc(100dvh-3rem))]">
-      <span ref={fall} onAnimationEnd={event => { if (event.animationName === "qubi-fall") setIsFalling(false); }}
-        className={`absolute left-4 top-2 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>
-    </div>
-    </>
   );
 }
 
-function Bubble({ isGuest, text }: Message) {
+function Bubble({ isGuest, text, isWide = false }: Message & { isWide?: boolean }) {
   return (
-    <p className={`w-fit max-w-[88%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 ${isGuest ? "ml-auto bg-primary text-primary-foreground" : "bg-card"}`}>
+    <p className={`w-fit ${isWide ? "" : "max-w-[88%]"} whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 ${isGuest ? "ml-auto bg-primary text-primary-foreground" : "bg-card"}`}>
       {isGuest ? text : splitLinks(text).map(({ part, isLink }, index) =>
         isLink ? <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="underline">{part}</a> : part)}
     </p>

@@ -67,7 +67,7 @@ export const chatTexts: Record<Language, {
     limit: "Bu gün üçün sual sayı bitdi. WhatsApp-da yazın, ev sahibi cavab verəcək.",
     held: "Bu suala burada cavab verə bilmirəm. WhatsApp-da yazın, ev sahibi cavab verəcək.",
     failed: "Cavab gəlmədi. Bir az sonra yenidən göndərin və ya WhatsApp-da yazın.",
-    privacy: "Cavablar süni intellekt tərəfindən hazırlanır və məlumat xarakteri daşıyır. Təhlükəsizliyiniz üçün kart və sənəd məlumatlarını paylaşmayın.",
+    privacy: "Qubi səhv edə bilər, vacib məlumatı dəqiqləşdirin. Kart və sənəd məlumatlarını paylaşmayın.",
   },
   en: {
     open: "Ask Qubi",
@@ -89,7 +89,7 @@ export const chatTexts: Record<Language, {
     limit: "No more questions can be asked today. Write on WhatsApp and the host will answer.",
     held: "I cannot answer this here. Write on WhatsApp and the host will answer.",
     failed: "No answer came. Send it again a little later or write on WhatsApp.",
-    privacy: "Answers are prepared by artificial intelligence and are for information only. For your security, please do not share card or document details.",
+    privacy: "Qubi can make mistakes, so please check important information. Do not share card or document details.",
   },
   ru: {
     open: "Спросить Qubi",
@@ -111,7 +111,7 @@ export const chatTexts: Record<Language, {
     limit: "На сегодня вопросы закончились. Напишите в WhatsApp, хозяин ответит.",
     held: "Здесь я не могу на это ответить. Напишите в WhatsApp, хозяин ответит.",
     failed: "Ответ не пришёл. Отправьте ещё раз чуть позже или напишите в WhatsApp.",
-    privacy: "Ответы подготовлены искусственным интеллектом и носят информационный характер. В целях безопасности не сообщайте данные карт и документов.",
+    privacy: "Qubi может ошибаться, уточняйте важную информацию. Не сообщайте данные карт и документов.",
   },
   it: {
     open: "Chiedi a Qubi",
@@ -133,6 +133,6 @@ export const chatTexts: Record<Language, {
     limit: "Per oggi non si possono fare altre domande. Scrivete su WhatsApp e il proprietario risponderà.",
     held: "Qui non posso rispondere. Scrivete su WhatsApp e il proprietario risponderà.",
     failed: "La risposta non è arrivata. Riprovate tra poco o scrivete su WhatsApp.",
-    privacy: "Le risposte sono elaborate dall’intelligenza artificiale e hanno carattere informativo. Per la vostra sicurezza, non condividete dati di carte o documenti.",
+    privacy: "Qubi può commettere errori: verificate le informazioni importanti. Non condividete dati di carte o documenti.",
   },
 };

@@ -36,6 +36,8 @@ public sealed class CalendarFeedClientTests
     {
         public List<string> Messages { get; } = [];
 
+        public List<string> Errors { get; } = [];
+
         public ILogger CreateLogger(string categoryName) => this;
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
@@ -44,8 +46,14 @@ public sealed class CalendarFeedClientTests
 
         public void Log<TState>(
             LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) =>
+            Func<TState, Exception?, string> formatter)
+        {
             Messages.Add($"{formatter(state, exception)} {exception}");
+            if (logLevel >= LogLevel.Error)
+            {
+                Errors.Add(Messages[^1]);
+            }
+        }
 
         public void Dispose()
         {
@@ -133,6 +141,35 @@ public sealed class CalendarFeedClientTests
 
         (await FetchAsync(services)).ShouldBe(Calendar);
         handler.Calls.ShouldBe(3);
+    }
+
+    /// <summary>İlk cəhd cavabsız qalır, ikincisi alınır. Real 10 saniyəlik hədd gözlənilir.</summary>
+    private sealed class SlowOnceHandler : HttpMessageHandler
+    {
+        private int _calls;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (++_calls == 1)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
+            return Ok(Calendar);
+        }
+    }
+
+    [Fact]
+    public async Task Bir_cehdin_gecikmesi_xeta_kimi_yazilmir()
+    {
+        using var handler = new SlowOnceHandler();
+        using var logs = new CapturingLoggerProvider();
+        await using var services = Services(GoodUrl, handler, logs);
+
+        (await FetchAsync(services)).ShouldBe(Calendar);
+
+        logs.Messages.ShouldContain(message => message.Contains("OnTimeout"));
+        logs.Errors.ShouldBeEmpty();
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Logging;
 using Polly;
+using Polly.Telemetry;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Infrastructure.Calendar;
 using QubaGarden.Infrastructure.Content;
@@ -140,6 +141,10 @@ public static class DependencyInjection
         services.AddSingleton<FeedUrlProvider>();
         services.AddSingleton<IIcsParser, IcsParser>();
         services.AddScoped<ISyncWriter, SyncWriter>();
+
+        // Bir cəhdin gecikməsi xəta deyil: arxasınca təkrar cəhd gəlir. Hamısı alınmasa, bunu worker özü yazır.
+        services.Configure<TelemetryOptions>(options => options.SeverityProvider = arguments =>
+            arguments.Event.Severity > ResilienceEventSeverity.Warning ? ResilienceEventSeverity.Warning : arguments.Event.Severity);
 
         services.AddHttpClient<ICalendarFeedClient, CalendarFeedClient>(client =>
             {

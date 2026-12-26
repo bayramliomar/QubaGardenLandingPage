@@ -34,15 +34,19 @@ public sealed class RecordVisit(IVisitStore store, TimeProvider timeProvider)
                 var isOwner = address is not null
                     && await store.IsOwnerAsync(address, now - OwnerAddress.Window, cancellationToken).ConfigureAwait(false);
                 visit = SiteVisit.Start(id, now, day, country, address, !known, isOwner);
-                store.Add(visit);
+                visit.Update(seconds, actions, steps);
+
+                if (await store.AddAsync(visit, cancellationToken).ConfigureAwait(false))
+                {
+                    return;
+                }
+
+                continue;
             }
 
             visit.Update(seconds, actions, steps);
-
-            if (await store.SaveAsync(cancellationToken).ConfigureAwait(false))
-            {
-                return;
-            }
+            await store.SaveAsync(cancellationToken).ConfigureAwait(false);
+            return;
         }
     }
 }

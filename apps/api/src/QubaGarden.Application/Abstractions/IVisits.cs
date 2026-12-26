@@ -15,10 +15,10 @@ public interface IVisitStore
     /// <summary>Bu ünvandan <paramref name="since"/>-dən sonra panelə girilib.</summary>
     Task<bool> IsOwnerAsync(string address, DateTimeOffset since, CancellationToken cancellationToken);
 
-    void Add(SiteVisit visit);
-
     /// <summary><c>false</c> — eyni girişi paralel sorğu artıq yaradıb və heç nə yazılmayıb.</summary>
-    Task<bool> SaveAsync(CancellationToken cancellationToken);
+    Task<bool> AddAsync(SiteVisit visit, CancellationToken cancellationToken);
+
+    Task SaveAsync(CancellationToken cancellationToken);
 
     /// <summary>Köhnə girişlərin internet ünvanını silir.</summary>
     Task ForgetAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken);

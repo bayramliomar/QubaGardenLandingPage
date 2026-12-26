@@ -14,6 +14,4 @@ public sealed class OwnerAddress
 
     /// <summary>Paneldə sonuncu dəfə nə vaxt görünüb.</summary>
     public DateTimeOffset SeenAt { get; private set; }
-
-    public static OwnerAddress See(string address, DateTimeOffset now) => new() { Address = address, SeenAt = now };
 }

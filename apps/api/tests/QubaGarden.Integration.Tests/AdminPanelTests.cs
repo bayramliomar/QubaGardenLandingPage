@@ -643,6 +643,40 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         later.GetProperty("totals").GetProperty("people").GetInt32().ShouldBe(2);
     }
 
+    /// <summary>Bir səhifə iki sorğunu eyni anda göndərə bilir. 27.12.2026-da bu, sahibkara xəta mesajı kimi getmişdi.</summary>
+    [Fact]
+    public async Task Eyni_anda_gelen_sorgular_xeta_mesaji_yaratmir()
+    {
+        var errors = Directory.CreateTempSubdirectory("qg-errors-").FullName;
+        try
+        {
+            await using var host = new ApiFactory { ConnectionString = AdminDatabase.OwnerConnectionString, ErrorsPath = errors };
+            using var browser = host.CreateClient();
+            var ids = Enumerable.Range(0, 10).Select(_ => Guid.NewGuid()).ToList();
+
+            async Task SendAsync(Guid id, int seconds)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/visits", UriKind.Relative));
+                request.Content = JsonContent.Create(new { id, seconds });
+                request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 Chrome/140");
+                using var response = await browser.SendAsync(request);
+                response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            await Task.WhenAll(ids.SelectMany(id => Enumerable.Range(1, 5).Select(seconds => SendAsync(id, seconds))));
+
+            await using var context = AdminDatabase.CreateContext();
+            (await context.Visits.CountAsync(visit => ids.Contains(visit.Id))).ShouldBe(ids.Count);
+            Directory.GetFiles(errors).ShouldBeEmpty();
+
+            await context.Visits.Where(visit => ids.Contains(visit.Id)).ExecuteDeleteAsync();
+        }
+        finally
+        {
+            Directory.Delete(errors, recursive: true);
+        }
+    }
+
     [Fact]
     public async Task Sahibkarin_oz_girisleri_sayilmir()
     {

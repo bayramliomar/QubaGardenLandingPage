@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Visits;
@@ -20,21 +19,17 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
     public Task<bool> IsOwnerAsync(string address, DateTimeOffset since, CancellationToken cancellationToken) =>
         context.OwnerAddresses.AnyAsync(a => a.Address == address && a.SeenAt >= since, cancellationToken);
 
-    public void Add(SiteVisit visit) => context.Visits.Add(visit);
+    // Təkrar sətir burada adi haldır: EF ilə yazılsaydı, hər dəfə log-a xəta düşər və bot sahibkara xəbərdarlıq göndərərdi.
+    public async Task<bool> AddAsync(SiteVisit visit, CancellationToken cancellationToken) =>
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            insert into site_visits (id, started_at, day, country, address, is_new_person, is_owner, seconds, actions, steps)
+            values ({visit.Id}, {visit.StartedAt}, {visit.Day}, {visit.Country}, {visit.Address}, {visit.IsNewPerson}, {visit.IsOwner}, {visit.Seconds}, {visit.Actions}, {visit.Steps})
+            on conflict (id) do nothing
+            """,
+            cancellationToken).ConfigureAwait(false) > 0;
 
-    public async Task<bool> SaveAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            context.ChangeTracker.Clear();
-            return false;
-        }
-    }
+    public Task SaveAsync(CancellationToken cancellationToken) => context.SaveChangesAsync(cancellationToken);
 
     public Task ForgetAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
         context.Visits
@@ -46,22 +41,18 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
 
     public async Task MarkAsync(string address, DateTimeOffset now, DateTimeOffset since, CancellationToken cancellationToken)
     {
-        // Əvvəl ünvan: bu anda açılan giriş ikisindən birinə mütləq düşür.
-        if (await SeeAgainAsync().ConfigureAwait(false) == 0)
-        {
-            context.OwnerAddresses.Add(OwnerAddress.See(address, now));
-            // Panel açılanda bir neçə sorğu eyni anda gəlir, birinci yazan qalır.
-            await SaveAsync(cancellationToken).ConfigureAwait(false);
-        }
+        // Əvvəl ünvan: bu anda açılan giriş ikisindən birinə mütləq düşür. Panel açılanda bir neçə sorğu eyni anda gəlir.
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            insert into owner_addresses (address, seen_at) values ({address}, {now})
+            on conflict (address) do update set seen_at = excluded.seen_at
+            """,
+            cancellationToken).ConfigureAwait(false);
 
         await context.Visits
             .Where(v => v.Address == address && v.StartedAt >= since && !v.IsOwner)
             .ExecuteUpdateAsync(set => set.SetProperty(v => v.IsOwner, true), cancellationToken)
             .ConfigureAwait(false);
-
-        Task<int> SeeAgainAsync() => context.OwnerAddresses
-            .Where(a => a.Address == address)
-            .ExecuteUpdateAsync(set => set.SetProperty(a => a.SeenAt, now), cancellationToken);
     }
 
     public Task<int> CountOwnerAsync(DateRange days, CancellationToken cancellationToken) =>

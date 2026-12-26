@@ -75,6 +75,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     internal string ConnectionString { get; init; } =
         "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test;Timeout=1;Command Timeout=1";
 
+    /// <summary>Botun oxuduğu xətalar bura yazılır.</summary>
+    internal string? ErrorsPath { get; init; }
+
     protected override IHost CreateHost(IHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -83,6 +86,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Postgres"] = ConnectionString,
+                ["Errors:Path"] = ErrorsPath,
             }));
 
         return base.CreateHost(builder);

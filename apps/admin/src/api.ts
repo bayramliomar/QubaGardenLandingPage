@@ -35,6 +35,13 @@ export interface Impact {
 }
 export interface HistoryEntry { occurredAt: string; action: string; unit: Unit | null; actor: string; details: string }
 
+export interface Assistant {
+  notes: { version: number; text: string };
+  /** Dollars spent in the last 30 days. */
+  cost: number;
+  conversations: { id: string; startedAt: string; messages: { isGuest: boolean; text: string }[] }[];
+}
+
 export interface VisitTotals { people: number; visits: number; averageSeconds: number }
 export interface VisitDay { day: string; people: number }
 export interface VisitCount { name: string; count: number }
@@ -145,6 +152,8 @@ export const api = {
   /** `waiting`: the days open after the hold; otherwise they are open already. */
   open: (dates: Dates) => send<{ waiting: true } | undefined>("POST", "calendar/open", dates),
   undo: (dates: Dates) => send<void>("POST", "calendar/undo", dates),
+  assistant: () => send<Assistant>("GET", "assistant"),
+  saveAssistantNotes: (version: number, text: string) => send<void>("PUT", "assistant/notes", { version, text }),
   history: () => send<HistoryEntry[]>("GET", "history"),
   stats: (days: number) => send<Stats>("GET", `stats?days=${days}`),
 };

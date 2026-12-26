@@ -7,6 +7,7 @@ using Polly;
 using Polly.Telemetry;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Infrastructure.Calendar;
+using QubaGarden.Infrastructure.Chat;
 using QubaGarden.Infrastructure.Content;
 using QubaGarden.Infrastructure.Diagnostics;
 using QubaGarden.Infrastructure.Persistence;
@@ -77,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<IAuditReader, AdminStore>();
         services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
+        services.AddScoped<IChatReader, ChatStore>();
+        services.AddScoped<IAssistantNotesStore, ChatStore>();
         services.AddSingleton<IPasswordHasher, Argon2PasswordHasher>();
         services.AddSingleton<ISecretTokens, SecretTokens>();
         services.AddSingleton<ITotp, Totp>();
@@ -110,6 +113,24 @@ public static class DependencyInjection
         return configuration[ErrorReportDirectory.PathSetting] is { Length: > 0 } path
             ? logging.AddProvider(new ErrorReportLogger(service, new ErrorReportDirectory(path), TimeProvider.System))
             : logging;
+    }
+
+    /// <summary>Söhbətlərin saxlanması. Açar olmayanda da lazımdır: vaxtı keçmiş söhbətlər silinməlidir.</summary>
+    public static IServiceCollection AddChatStore(this IServiceCollection services) => services.AddScoped<IChatStore, ChatStore>();
+
+    /// <summary>Dil modeli — yalnız API istifadə edir. <c>api.anthropic.com</c>-dan başqa ünvana çıxmır.</summary>
+    public static IServiceCollection AddAssistant(this IServiceCollection services, ChatOptions options)
+    {
+        services.AddHttpClient(nameof(ClaudeAssistant))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+            })
+            .RemoveAllLoggers();
+
+        return services.AddSingleton<IAssistant>(provider => new ClaudeAssistant(
+            options, provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(ClaudeAssistant))));
     }
 
     /// <summary>Telegram-a mesaj göndərmək — yalnız Bot istifadə edir.</summary>

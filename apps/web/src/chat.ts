@@ -1,0 +1,109 @@
+import type { Language } from "./i18n.ts";
+
+/** The days the server looked up in the calendar, apart from what the assistant says about them. */
+export interface Stay {
+  checkIn: string;
+  checkOut: string;
+  free: Record<"floor1" | "floor2" | "wholeHouse", boolean>;
+}
+export interface Answer { id: string; text: string; stay: Stay | null }
+export type Failure = "limit" | "failed";
+
+/** The longest question the server takes. */
+export const MAX_QUESTION = 500;
+const CHAT_URL = `${import.meta.env?.BASE_URL ?? "/"}api/chat`;
+
+/** Whether the owner has turned the chat on. */
+export async function isChatOpen(): Promise<boolean> {
+  try {
+    const response = await fetch(CHAT_URL);
+    return response.ok && ((await response.json()) as { enabled?: unknown }).enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+export async function ask(id: string | undefined, text: string): Promise<Answer | Failure> {
+  try {
+    const response = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, text }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (response.status === 429) return "limit";
+    return response.ok ? (await response.json()) as Answer : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+/** Splits an answer so that the map can be pressed. No other address becomes a link. */
+export const splitLinks = (text: string) =>
+  text.split(/(https:\/\/www\.google\.com\/maps[^\s<>"]*[^\s<>".,;:!?)])/).map((part, index) => ({ part, isLink: index % 2 === 1 }));
+
+export const chatTexts: Record<Language, {
+  open: string; title: string; close: string; hello: string; questions: string[]; placeholder: string; send: string;
+  writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; privacy: string;
+}> = {
+  az: {
+    open: "Sual verin",
+    title: "Suallarınıza cavab",
+    close: "Bağla",
+    hello: "Salam! Mən saytın köməkçisiyəm, insan deyiləm. Boş günləri təqvimdən yoxlayıram, ev və yol haqqında danışıram.",
+    questions: [
+      "Bu həftəsonu boş yer var?", "8 nəfərik, hansı mərtəbə uyğundur?", "Evdə və həyətdə nə var?",
+      "Bura necə gəlmək olar?", "Qışda yol açıqdır?", "Yaxınlıqda nə görmək olar?",
+    ],
+    placeholder: "Sualınızı yazın",
+    send: "Göndər",
+    writing: "Cavab yazılır",
+    free: "boşdur",
+    taken: "tutulub",
+    whatsapp: "WhatsApp-da ev sahibinə yazın",
+    whatsappDays: "Bu günləri WhatsApp-da soruşun",
+    limit: "Bu gün üçün sual sayı bitdi. WhatsApp-da yazın, ev sahibi cavab verəcək.",
+    failed: "Cavab gəlmədi. Bir az sonra yenidən göndərin və ya WhatsApp-da yazın.",
+    privacy: "Cavabları süni intellekt (Claude, Anthropic) yazır, səhv ola bilər. Yazışma 30 gün saxlanılır. Kart və sənəd məlumatı yazmayın.",
+  },
+  en: {
+    open: "Ask a question",
+    title: "Questions and answers",
+    close: "Close",
+    hello: "Hello! I am the site's assistant, not a person. I check free days in the calendar and tell about the house and the way here.",
+    questions: [
+      "Is there a free place this weekend?", "We are 8, which floor suits us?", "What is in the house and the yard?",
+      "How do we get there?", "Is the road open in winter?", "What is there to see nearby?",
+    ],
+    placeholder: "Type your question",
+    send: "Send",
+    writing: "Writing an answer",
+    free: "free",
+    taken: "taken",
+    whatsapp: "Write to the host on WhatsApp",
+    whatsappDays: "Ask about these days on WhatsApp",
+    limit: "No more questions can be asked today. Write on WhatsApp and the host will answer.",
+    failed: "No answer came. Send it again a little later or write on WhatsApp.",
+    privacy: "Answers are written by artificial intelligence (Claude, Anthropic) and can be wrong. The chat is kept for 30 days. Do not write card or document details.",
+  },
+  ru: {
+    open: "Задать вопрос",
+    title: "Вопросы и ответы",
+    close: "Закрыть",
+    hello: "Здравствуйте! Я помощник сайта, не человек. Проверяю свободные дни по календарю, рассказываю о доме и дороге.",
+    questions: [
+      "Есть ли место на эти выходные?", "Нас 8, какой этаж подойдёт?", "Что есть в доме и во дворе?",
+      "Как к вам доехать?", "Открыта ли дорога зимой?", "Что посмотреть рядом?",
+    ],
+    placeholder: "Напишите вопрос",
+    send: "Отправить",
+    writing: "Пишется ответ",
+    free: "свободно",
+    taken: "занято",
+    whatsapp: "Написать хозяину в WhatsApp",
+    whatsappDays: "Спросить об этих днях в WhatsApp",
+    limit: "На сегодня вопросы закончились. Напишите в WhatsApp, хозяин ответит.",
+    failed: "Ответ не пришёл. Отправьте ещё раз чуть позже или напишите в WhatsApp.",
+    privacy: "Ответы пишет искусственный интеллект (Claude, Anthropic), возможны ошибки. Переписка хранится 30 дней. Не пишите данные карт и документов.",
+  },
+};

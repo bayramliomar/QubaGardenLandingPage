@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using QubaGarden.Application.Visits;
@@ -31,7 +30,7 @@ internal static partial class VisitEndpoint
         if (agent.Length > 0 && !Robot().IsMatch(agent))
         {
             await recordVisit.ExecuteAsync(
-                    request.Id, request.Seconds, request.Actions ?? [], CountryOf(http.Headers), AddressOf(http.Headers), cancellationToken)
+                    request.Id, request.Seconds, request.Actions ?? [], CountryOf(http.Headers), VisitorAddress.Of(http.Headers), cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -43,12 +42,6 @@ internal static partial class VisitEndpoint
         headers["CF-IPCountry"] is [{ } country] ? country
         : headers["CF-Connecting-IP"].Count == 0 ? headers["X-Vercel-IP-Country"].ToString()
         : null;
-
-    private static string? AddressOf(IHeaderDictionary headers)
-    {
-        var value = headers["CF-Connecting-IP"] is [{ } visitor] ? visitor : headers["X-Forwarded-For"].ToString().Split(',')[0];
-        return IPAddress.TryParse(value.Trim(), out var address) ? address.ToString() : null;
-    }
 
     [GeneratedRegex("bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|curl|python|wget|monitor", RegexOptions.IgnoreCase)]
     private static partial Regex Robot();

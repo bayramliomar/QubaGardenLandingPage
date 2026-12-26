@@ -33,6 +33,10 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
   </ItemGroup>
 
+  <ItemGroup Label="Chat">
+    <PackageVersion Include="Anthropic" Version="13.25.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Admin">
     <PackageVersion Include="FluentValidation" Version="12.1.1" />
     <!-- .NET-də Argon2id yoxdur; SECURITY.md §4 onu tələb edir. -->

@@ -1,3 +1,4 @@
+using QubaGarden.Domain.Chat;
 using QubaGarden.Domain.Content;
 
 namespace QubaGarden.Infrastructure.Content;
@@ -36,6 +37,9 @@ internal static class DefaultSiteContent
 
     /// <summary>Boşdur: ilkin mətnlər saytın kodundadır.</summary>
     public static IEnumerable<SiteTexts> Texts => Enum.GetValues<TextGroup>().Select(group => SiteTexts.Create(group, SeededAt));
+
+    /// <summary>Boşdur: qaydaları sahibkar paneldə yazır.</summary>
+    public static AssistantNotes Notes => AssistantNotes.Create(SeededAt);
 
     private static MediaAsset Video(int id, string name) =>
         MediaAsset.Create(IdOf(id), MediaKind.Video, $"{BaseUrl}/videos/{name}.mp4", 0, SeededAt);

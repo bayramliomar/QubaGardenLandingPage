@@ -167,6 +167,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     [InlineData("POST", "calendar/open")]
     [InlineData("POST", "calendar/undo")]
     [InlineData("GET", "history")]
+    [InlineData("GET", "assistant")]
+    [InlineData("PUT", "assistant/notes")]
     [InlineData("GET", "stats?days=7")]
     [InlineData("DELETE", "sessions")]
     public async Task Girissiz_hec_bir_unvan_acilmir(string method, string path)
@@ -513,6 +515,50 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         messenger.Sent[2].Text.ShouldContain("blokdan çıxdı");
         messenger.Sent[3].Text.ShouldContain("bloklu deyil");
         (await PostAsync("session", new { password = "sehv", code = "000000" })).ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Sohbet_yazilir_panelde_gorunur_ve_qaydalar_deyisir()
+    {
+        await using var factory = new ApiFactory { ConnectionString = AdminDatabase.OwnerConnectionString };
+        await using var host = ChatEndpointTests.CreateHost(factory);
+        using var guest = host.CreateClient();
+        guest.DefaultRequestHeaders.Add("CF-Connecting-IP", "203.0.113.77");
+
+        async Task<JsonElement> AskAsync(object body)
+        {
+            using var response = await guest.PostAsJsonAsync(new Uri("/v1/chat", UriKind.Relative), body);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK);
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }
+
+        var id = (await AskAsync(new { text = "Salam" })).GetProperty("id").GetGuid();
+        var second = await AskAsync(new { id, text = "Yer var?" });
+        second.GetProperty("id").GetGuid().ShouldBe(id);
+        second.GetProperty("text").GetString().ShouldBe("3. cavab");
+
+        await SignInAsync();
+        var assistant = await GetJsonAsync("assistant");
+        var chat = assistant.GetProperty("conversations").EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == id);
+        chat.GetProperty("messages").EnumerateArray().Select(m => m.GetProperty("text").GetString())
+            .ShouldBe(["Salam", "1. cavab", "Yer var?", "3. cavab"]);
+        assistant.GetRawText().ShouldNotContain("203.0.113.77");
+        assistant.GetProperty("cost").GetDecimal().ShouldBeGreaterThanOrEqualTo(0.02m);
+
+        var version = assistant.GetProperty("notes").GetProperty("version").GetInt32();
+        using var saved = await _client.PutAsJsonAsync(Api("assistant/notes"), new { version, text = "Giriş 14:00" });
+        saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var stale = await _client.PutAsJsonAsync(Api("assistant/notes"), new { version, text = "köhnə" });
+        stale.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await GetJsonAsync("assistant")).GetProperty("notes").GetProperty("text").GetString().ShouldBe("Giriş 14:00");
+
+        // Panel söhbəti nə silə, nə dəyişə bilər.
+        await using var panel = AdminDatabase.CreateContext(AdminDatabase.ConnectionString);
+        await Should.ThrowAsync<PostgresException>(() => panel.Conversations.ExecuteDeleteAsync());
+
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IChatStore>().DeleteStartedBeforeAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+        (await GetJsonAsync("assistant")).GetProperty("conversations").GetArrayLength().ShouldBe(0);
     }
 
     [Fact]

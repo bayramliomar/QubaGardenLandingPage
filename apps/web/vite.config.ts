@@ -85,6 +85,7 @@ const siteApiProxy = {
   "/api/site": { target: "http://localhost:5127", rewrite: () => "/v1/site" },
   "/api/closed-days": { target: "http://localhost:5127", rewrite: () => "/v1/availability" },
   "/api/visit": { target: "http://localhost:5127", rewrite: () => "/v1/visits" },
+  "/api/chat": { target: "http://localhost:5127", rewrite: () => "/v1/chat" },
 };
 
 export default defineConfig(({ mode }) => ({

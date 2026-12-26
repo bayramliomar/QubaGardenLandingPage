@@ -7,6 +7,7 @@
   "rewrites": [
     { "source": "/api/site", "destination": "https://calendar.qubagarden.com/v1/site" },
     { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" },
-    { "source": "/api/visit", "destination": "https://calendar.qubagarden.com/v1/visits" }
+    { "source": "/api/visit", "destination": "https://calendar.qubagarden.com/v1/visits" },
+    { "source": "/api/chat", "destination": "https://calendar.qubagarden.com/v1/chat" }
   ]
 }

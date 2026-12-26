@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChartLine, History, House, Images, LogOut, Type } from "lucide-react";
+import { CalendarDays, ChartLine, History, House, Images, LogOut, MessageCircle, Type } from "lucide-react";
 import { api, ApiError, setSignedOutHandler } from "./api";
 import { language, restoreLanguage, setLanguage, t, type Language } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
+import { AssistantPage } from "./pages/AssistantPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ContentPage } from "./pages/ContentPage";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -17,6 +18,7 @@ const TABS = [
   { id: "content", label: "Şəkil və video", icon: Images },
   { id: "texts", label: "Mətnlər", icon: Type },
   { id: "model", label: "3D ev", icon: House },
+  { id: "assistant", label: "Söhbət botu", icon: MessageCircle },
   { id: "calendar", label: "Təqvim", icon: CalendarDays },
   { id: "stats", label: "Statistika", icon: ChartLine },
   { id: "history", label: "Tarixçə", icon: History },
@@ -89,6 +91,7 @@ export function App() {
         {tab === "content" && <ContentPage onUnsavedChange={setUnsaved} />}
         {tab === "texts" && <TextsPage onUnsavedChange={setUnsaved} />}
         {tab === "model" && <ModelPage onUnsavedChange={setUnsaved} />}
+        {tab === "assistant" && <AssistantPage onUnsavedChange={setUnsaved} />}
         {tab === "calendar" && <CalendarPage />}
         {tab === "stats" && <StatsPage />}
         {tab === "history" && (

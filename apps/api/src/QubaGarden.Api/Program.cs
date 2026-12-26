@@ -38,6 +38,7 @@ if (servesSiteContent)
     builder.Services.AddScoped<RecordVisit>();
     builder.Services.AddScoped<ForgetVisitors>();
     builder.Services.AddHostedService<VisitCleanup>();
+    builder.Services.AddChat(builder.Configuration);
 }
 
 builder.Services.AddScoped<BuildChannelFeed>();
@@ -73,6 +74,8 @@ if (servesSiteContent)
     app.MapSiteContent();
     app.MapAvailability();
     app.MapVisits();
+    app.UseRateLimiter();
+    app.MapChat();
 }
 
 // Liveness — proses ayaqdadır. Asılılıqları yoxlamır, yoxsa DB düşəndə

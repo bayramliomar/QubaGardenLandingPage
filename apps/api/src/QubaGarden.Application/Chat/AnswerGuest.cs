@@ -1,0 +1,121 @@
+using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Alerts;
+using QubaGarden.Domain.Chat;
+
+namespace QubaGarden.Application.Chat;
+
+/// <param name="MaxCost">Son 30 günün xərc həddi, dollarla.</param>
+public sealed record ChatLimits(decimal MaxCost)
+{
+    /// <summary>Bir internet ünvanından gündə.</summary>
+    public const int PerVisitor = 30;
+
+    /// <summary>Ünvanı saxtalaşdırmaq olar, ona görə ümumi hədd də var.</summary>
+    public const int PerDay = 500;
+}
+
+public enum ChatOutcome
+{
+    Answered,
+    /// <summary>Qonağın və ya günün mesaj həddi dolub.</summary>
+    LimitReached,
+    /// <summary>Son 30 günün xərc həddi dolub.</summary>
+    BudgetSpent,
+    /// <summary>Model cavab vermədi və ya imtina etdi.</summary>
+    Unavailable,
+}
+
+/// <param name="Stay">Söhbətdə son yoxlanan günlər — sayt onu modelin sözündən asılı olmadan göstərir.</param>
+public sealed record ChatAnswer(ChatOutcome Outcome, Guid? ConversationId = null, string? Text = null, Stay? Stay = null);
+
+/// <summary>Qonağın sualına cavab verir. Təqvimə, qiymətə və rezervasiyaya toxunmur.</summary>
+public sealed class AnswerGuest(
+    IChatStore store, IAssistant assistant, CheckStay checkStay, ISiteTextReader texts, ChatLimits limits, TimeProvider timeProvider)
+{
+    public async Task<ChatAnswer> ExecuteAsync(
+        Guid? conversationId, string question, string? address, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+
+        if (await store.GetCostAsync(cancellationToken).ConfigureAwait(false) >= limits.MaxCost)
+        {
+            return new ChatAnswer(ChatOutcome.BudgetSpent);
+        }
+
+        if (await IsLimitReachedAsync(address, now, cancellationToken).ConfigureAwait(false))
+        {
+            return new ChatAnswer(ChatOutcome.LimitReached);
+        }
+
+        // Vaxtı bitib silinmiş söhbət yenidən başlayır.
+        var conversation = conversationId is { } id
+            ? await store.FindAsync(id, cancellationToken).ConfigureAwait(false)
+            : null;
+        if (conversation is null)
+        {
+            conversation = Conversation.Start(address, now);
+            store.Add(conversation);
+        }
+
+        if (conversation.Messages.Count(message => message.IsGuest) >= Conversation.MaxGuestMessages)
+        {
+            return new ChatAnswer(ChatOutcome.LimitReached);
+        }
+
+        conversation.Ask(question, now);
+        // Modeldən əvvəl yazılır: eyni anda gələn sorğular da həddə düşsün.
+        await store.SaveAsync(cancellationToken).ConfigureAwait(false);
+
+        var notes = await store.GetNotesAsync(cancellationToken).ConfigureAwait(false);
+        var changes = await texts.GetPublishedAsync(now, cancellationToken).ConfigureAwait(false);
+        Stay? stay = null;
+
+        AssistantReply reply;
+        try
+        {
+            reply = await assistant.ReplyAsync(
+                new AssistantRequest(AssistantRules.Write(BakuTime.DayOf(now), notes.Text, changes), conversation.Messages),
+                async dates =>
+                {
+                    var answer = await checkStay.ExecuteAsync(dates, cancellationToken).ConfigureAwait(false);
+                    stay = answer.Stay ?? stay;
+                    return answer;
+                },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (AssistantException error)
+        {
+            conversation.AddCost(error.Cost);
+            await store.SaveAsync(cancellationToken).ConfigureAwait(false);
+            throw;
+        }
+
+        conversation.AddCost(reply.Cost);
+        if (reply.Text is not null)
+        {
+            conversation.Answer(reply.Text, timeProvider.GetUtcNow());
+        }
+
+        await store.SaveAsync(cancellationToken).ConfigureAwait(false);
+
+        return reply.Text is null
+            ? new ChatAnswer(ChatOutcome.Unavailable, conversation.Id)
+            : new ChatAnswer(ChatOutcome.Answered, conversation.Id, reply.Text, stay);
+    }
+
+    private async Task<bool> IsLimitReachedAsync(string? address, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var dayAgo = now - TimeSpan.FromDays(1);
+
+        return await store.CountQuestionsAsync(address: null, dayAgo, cancellationToken).ConfigureAwait(false) >= ChatLimits.PerDay
+            || (address is not null
+                && await store.CountQuestionsAsync(address, dayAgo, cancellationToken).ConfigureAwait(false) >= ChatLimits.PerVisitor);
+    }
+}
+
+/// <summary>30 gündən köhnə söhbətləri silir.</summary>
+public sealed class ForgetConversations(IChatStore store, TimeProvider timeProvider)
+{
+    public Task ExecuteAsync(CancellationToken cancellationToken = default) =>
+        store.DeleteStartedBeforeAsync(timeProvider.GetUtcNow() - Conversation.Lifetime, cancellationToken);
+}

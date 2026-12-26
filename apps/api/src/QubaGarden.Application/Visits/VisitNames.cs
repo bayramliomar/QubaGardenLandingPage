@@ -20,6 +20,7 @@ public static class VisitNames
         [VisitActions.Video] = "Videoya baxmaq",
         [VisitActions.Model] = "3D evi gəzmək",
         [VisitActions.ModelFullScreen] = "3D evi tam ekranda açmaq",
+        [VisitActions.Chat] = "Söhbət botuna sual vermək",
     };
 
     private static readonly Dictionary<string, string> Countries = new(StringComparer.Ordinal)

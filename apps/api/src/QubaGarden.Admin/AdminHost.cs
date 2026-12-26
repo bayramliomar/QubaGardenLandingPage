@@ -8,6 +8,7 @@ using QubaGarden.Admin.Endpoints;
 using QubaGarden.Admin.Security;
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Calendar;
+using QubaGarden.Application.Chat;
 using QubaGarden.Application.Content;
 using QubaGarden.Application.Visits;
 using QubaGarden.Infrastructure;
@@ -71,6 +72,7 @@ public sealed class AdminHost
         services.AddScoped<AdminSetup>();
         services.AddScoped<UpdateSection>();
         services.AddScoped<UpdateTexts>();
+        services.AddScoped<UpdateNotes>();
         services.AddScoped<UploadMedia>();
         services.AddScoped<ManualBlocks>();
         services.AddSingleton<PendingOpenings>();
@@ -135,6 +137,7 @@ public sealed class AdminHost
         api.MapAccess();
         api.MapContent();
         api.MapTexts();
+        api.MapAssistant();
         api.MapCalendar();
         api.MapHistory();
         api.MapStats();

@@ -3,6 +3,7 @@ using QubaGarden.Domain.Admin;
 using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Chat;
 using QubaGarden.Domain.Content;
 using QubaGarden.Domain.Visits;
 
@@ -33,6 +34,10 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
     public DbSet<AdminSession> AdminSessions => Set<AdminSession>();
 
     public DbSet<SiteVisit> Visits => Set<SiteVisit>();
+
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+
+    public DbSet<AssistantNotes> AssistantNotes => Set<AssistantNotes>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

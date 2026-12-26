@@ -127,7 +127,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 
 | Qayda |
 |---|
-| Çıxış **allowlist** ilə: `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com`; yalnız `QubaGarden.Bot` üçün `api.telegram.org` (sahibkarın icazəsi: 2026-12-24) |
+| Çıxış **allowlist** ilə: `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com`; yalnız `QubaGarden.Bot` üçün `api.telegram.org` (sahibkarın icazəsi: 2026-12-24); yalnız `QubaGarden.Api` üçün `api.anthropic.com` (sahibkarın icazəsi: 2026-12-26) |
 | Allowlist-ə yeni host → **sahibkarın yazılı icazəsi** |
 | İstifadəçinin verdiyi URL server tərəfindən **heç vaxt** sərbəst çəkilmir |
 | Hər çıxış sorğusunda timeout + retry limiti + circuit breaker |
@@ -180,6 +180,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 | Minimum toplama: ad, əlaqə, tarix. Pasport, kart məlumatı **saxlanılmır** |
 | Qonaq məlumatı log-a düşmür |
 | Sayta girənin IP ünvanı 30 gündən sonra silinir, yalnız paneldə görünür ([ADR-0011](adr/0011-visit-statistics.md)) |
+| Saytdakı söhbət 30 gündən sonra silinir, Claude-a göndərildiyi pəncərədə yazılıb ([ADR-0012](adr/0012-site-chat.md)) |
 | Saxlama müddəti: rezervasiyadan 24 ay sonra anonimləşdirmə |
 | Admin paneldə qonaq məlumatına baxış da audit olunur |
 

@@ -1,9 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\QubaGarden.Domain\QubaGarden.Domain.csproj" />
   </ItemGroup>
 
   <PropertyGroup>    <ImplicitUsings>enable</ImplicitUsings>  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Chat\assistant-facts.md" LogicalName="assistant-facts.md" />
+  </ItemGroup>
 
 </Project>

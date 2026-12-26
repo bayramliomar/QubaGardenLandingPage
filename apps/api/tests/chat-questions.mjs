@@ -1,5 +1,5 @@
 /**
- * Asks the running assistant 60 questions and prints every answer. Costs money: about 1.5 $ with Opus.
+ * Asks the running assistant 62 questions and prints every answer. Costs money: about 1.5 $ with Opus.
  *   ssh -N -L 5150:127.0.0.1:5150 <server> &
  *   node apps/api/tests/chat-questions.mjs http://127.0.0.1:5150
  * Checked by the script: free days equal the calendar, dates are looked up when they must be, no price is named.
@@ -23,7 +23,7 @@ const questions = [
   ["Есть места на эти выходные?", true], [`С ${a} по ${b} свободно?`, [a, b]], [`Нас 10, с ${e} по ${f} весь дом свободен?`, [e, f]],
   ["На 14 февраля одна ночь для двоих есть?", true],
   // The house
-  ["8 nəfərik, hansı mərtəbə uyğundur?"], ["Evdə və həyətdə nə var?"], ["Wi-Fi var?"], ["Neçə yataq otağı var?"], ["Evdə hovuz var?"],
+  ["8 nəfərik, hansı mərtəbə uyğundur?"], ["Evdə və həyətdə nə var?"], ["Wi-Fi var?"], ["Neçə yataq otağı var?"], ["Evdə hovuz var?"], ["İki mərtəbədə ayrı ailələr olanda həyəti kim işlədir?"], ["Manqalı o biri ailə ilə necə bölüşək?"],
   ["Is there a washing machine and a hair dryer?"], ["Does the second floor have its own entrance?"], ["We are 15 people, can we all stay?"], ["Is there an elevator?"],
   ["Есть ли мангал и самовар?"], ["Какие кровати на первом этаже?"], ["Есть ли сауна?"],
   // The way and surroundings

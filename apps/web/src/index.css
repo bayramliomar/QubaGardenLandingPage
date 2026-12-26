@@ -155,7 +155,7 @@
   .qubi-greeting .qubi-door { animation: none; transform: scaleX(0.25); transition: transform 0.5s ease-in-out; }
   .qubi-puff { animation: qubi-puff 2.6s ease-out infinite; }
   .qubi-hello { animation: qubi-hello 7s both; }
-  .qubi-hello::after { animation: qubi-shine 1.3s ease-in-out 2.3s; }
+  .qubi-hello::after { animation: qubi-drift 7s ease-in-out; }
   .qubi-letter { animation: qubi-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 /*
@@ -165,9 +165,13 @@
 .qubi-smoke, .qubi-spark, .qubi-puff { opacity: 0; }
 .qubi-smoke { filter: blur(1px); }
 .qubi-puff { background: radial-gradient(closest-side, #f7f5f0, transparent); }
-.qubi-hello { transform-origin: right; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
-/* A warm light from the windows passes over the words once. */
-.qubi-hello::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(100deg, transparent 25%, rgb(255 217 138 / 0.55) 50%, transparent 75%); }
+/* See-through, with edges that melt into the page. Only the haze is blurred, never the words. */
+.qubi-hello { isolation: isolate; transform-origin: right; }
+.qubi-hello::before, .qubi-hello::after { content: ""; position: absolute; z-index: -1; border-radius: 9999px; }
+.qubi-hello::before { inset: -5px -8px; background: rgb(44 41 36 / 0.6); filter: blur(7px); }
+.qubi-hello-green::before { background: var(--color-primary); filter: blur(3px); }
+/* A pale smoke drifts behind the words. */
+.qubi-hello::after { inset: 2px 12%; background: linear-gradient(90deg, rgb(247 245 240 / 0.26), rgb(247 245 240 / 0.08) 50%, rgb(247 245 240 / 0.22)); filter: blur(9px); }
 @media (prefers-reduced-motion: no-preference) {
   .qubi-fall { animation: qubi-fall 6s 0.4s 3; }
   .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s 3; }
@@ -215,4 +219,4 @@
   100% { opacity: 0; transform: translateX(24px) scale(0.7); }
 }
 @keyframes qubi-letter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes qubi-shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes qubi-drift { from { transform: translateX(16px); } to { transform: translateX(-16px); } }

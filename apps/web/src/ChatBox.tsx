@@ -48,15 +48,16 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
   );
 }
 
-/** A thin smoke from the chimney, and next to the house the greeting, letter by letter. */
+/** A thin smoke from the chimney, and next to the house the greeting, letter by letter. On the video its haze is smoke, on the light sections the green of the button. */
 function Greeting({ text }: { text: string }) {
+  const [isOnVideo] = useState(() => window.scrollY < window.innerHeight / 3);
   return (
     <>
       <span aria-hidden className="absolute right-4 top-3 size-0 md:left-9 md:right-auto">
         {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
       </span>
-      <span className="qubi-hello pointer-events-none absolute right-full mr-3 overflow-hidden whitespace-pre rounded-full bg-card px-5 py-2.5 text-sm font-medium text-foreground" data-testid="text-chat-greeting">
-        {[...text].map((letter, index) => <span key={index} className="qubi-letter inline-block" style={{ animationDelay: `${1.1 + index * 0.04}s` }}>{letter}</span>)}
+      <span className={`qubi-hello ${isOnVideo ? "" : "qubi-hello-green"} pointer-events-none absolute inset-y-0 right-full my-auto mr-5 h-fit whitespace-pre rounded-full px-4 py-1.5 text-sm font-medium text-[#fbf8f1]`} data-testid="text-chat-greeting">
+        {[...text].map((letter, index) => <span key={index} className="qubi-letter relative inline-block" style={{ animationDelay: `${1.1 + index * 0.04}s` }}>{letter}</span>)}
       </span>
     </>
   );

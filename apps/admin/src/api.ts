@@ -69,6 +69,8 @@ export interface Stats {
   changePercent: number | null;
   /** Set when counting began inside the period. */
   countedSince: string | null;
+  /** The owner's own visits in the period; no other number contains them. */
+  ownerVisits: number;
   countries: CountryCount[];
   actions: VisitCount[];
   days: VisitDay[];

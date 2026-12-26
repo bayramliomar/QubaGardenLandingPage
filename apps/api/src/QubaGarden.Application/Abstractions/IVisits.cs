@@ -12,6 +12,9 @@ public interface IVisitStore
 
     Task<bool> IsKnownAsync(DateOnly day, string address, CancellationToken cancellationToken);
 
+    /// <summary>Bu ünvandan <paramref name="since"/>-dən sonra panelə girilib.</summary>
+    Task<bool> IsOwnerAsync(string address, DateTimeOffset since, CancellationToken cancellationToken);
+
     void Add(SiteVisit visit);
 
     /// <summary><c>false</c> — eyni girişi paralel sorğu artıq yaradıb və heç nə yazılmayıb.</summary>
@@ -19,6 +22,8 @@ public interface IVisitStore
 
     /// <summary>Köhnə girişlərin internet ünvanını silir.</summary>
     Task ForgetAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken);
+
+    Task ForgetOwnerAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken);
 }
 
 /// <param name="People">Nəfər: eyni ünvan gündə bir dəfə sayılır.</param>
@@ -36,7 +41,7 @@ public sealed record StoredVisit(
     Guid Id, DateTimeOffset StartedAt, string? Country, string? Address, int Seconds,
     IReadOnlyList<string> Actions, IReadOnlyList<string> Steps);
 
-/// <summary>Statistika — panel və bot.</summary>
+/// <summary>Statistika — panel və bot. Sahibkarın öz girişləri heç birində yoxdur.</summary>
 public interface IVisitReader
 {
     /// <summary>Sayılmağa başlanan gün; hələ giriş yoxdursa <c>null</c>.</summary>

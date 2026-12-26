@@ -13,7 +13,7 @@ internal static class StatsEndpoints
         api.MapGet("/stats/visits", GetVisitsAsync);
     }
 
-    private static async Task<IResult> GetAsync(int days, GetVisitStats stats, IVisitReader reader, CancellationToken cancellationToken)
+    private static async Task<IResult> GetAsync(int days, GetVisitStats stats, IVisitReader reader, IOwnerVisits owner, CancellationToken cancellationToken)
     {
         if (!Periods.Contains(days))
         {
@@ -30,6 +30,7 @@ internal static class StatsEndpoints
             result.Previous,
             result.ChangePercent,
             result.CountedSince,
+            OwnerVisits = await owner.CountOwnerAsync(result.Days, cancellationToken).ConfigureAwait(false),
             Countries = result.Countries.Select(country => new { Code = country.Name ?? string.Empty, Name = VisitNames.OfCountry(country.Name), country.Count }),
             Actions = result.Actions.Select(action => action with { Name = VisitNames.OfAction(action.Name) }),
             Days = await reader.GetDaysAsync(result.Days, cancellationToken).ConfigureAwait(false),

@@ -79,6 +79,8 @@ public sealed class AdminHost
         services.AddScoped<PreviewBlockImpact>();
         services.AddScoped<GetVisitStats>();
         services.AddScoped<GetVisitors>();
+        services.AddSingleton<OwnerSightings>();
+        services.AddScoped<ExcludeOwner>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("QubaGarden.Admin");
         if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)
@@ -134,7 +136,7 @@ public sealed class AdminHost
         app.UseAuthorization();
         app.UseRateLimiter();
 
-        var api = app.MapGroup("/api/v1").AddEndpointFilter<SameSiteFilter>();
+        var api = app.MapGroup("/api/v1").AddEndpointFilter<SameSiteFilter>().AddEndpointFilter<OwnerVisitFilter>();
         api.MapAccess();
         api.MapContent();
         api.MapTexts();

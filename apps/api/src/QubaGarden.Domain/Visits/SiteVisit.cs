@@ -32,6 +32,9 @@ public sealed class SiteVisit
     /// <summary>Bu ünvandan həmin gün ilk giriş. "Neçə nəfər" bununla sayılır və ünvan silinəndən sonra da qalır.</summary>
     public bool IsNewPerson { get; private set; }
 
+    /// <summary>Sahibkarın öz girişi: statistikada sayılmır.</summary>
+    public bool IsOwner { get; private set; }
+
     /// <summary>Səhifənin ekranda olduğu vaxt.</summary>
     public int Seconds { get; private set; }
 
@@ -41,7 +44,7 @@ public sealed class SiteVisit
     public List<string> Steps { get; private set; } = [];
 
     public static SiteVisit Start(
-        Guid id, DateTimeOffset now, DateOnly day, string? country, string? address, bool isNewPerson) => new()
+        Guid id, DateTimeOffset now, DateOnly day, string? country, string? address, bool isNewPerson, bool isOwner) => new()
     {
         Id = id,
         StartedAt = now,
@@ -49,6 +52,7 @@ public sealed class SiteVisit
         Country = NormalizeCountry(country),
         Address = address,
         IsNewPerson = isNewPerson,
+        IsOwner = isOwner,
     };
 
     /// <summary>Brauzer həmişə cəmi göndərir: təkrar və ya gec gələn sorğu nəticəni azaltmır və ikiqat saymır.</summary>

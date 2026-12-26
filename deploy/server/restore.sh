@@ -27,9 +27,9 @@ sql -c "create database $new owner $name template template0 encoding 'UTF8' loca
 sql -c "revoke all on database $new from public"
 sql -c "grant connect on database $new to \"$name-admin\", \"$name-bot\", \"$name-backup\""
 pg pg_restore --exit-on-error --single-transaction -d "$new" < "$work/database.dump"
-# Copies made before the steps were counted have one column less.
-steps=$(awk -F'\t' 'NR == 1 && NF == 8 { print ", steps" }' "$work/visits.tsv")
-sql -d "$new" -c "copy site_visits (id, started_at, day, country, is_new_person, seconds, actions$steps) from stdin" < "$work/visits.tsv"
+# Older copies have fewer columns.
+later=$(awk -F'\t' 'NR == 1 { if (NF >= 8) printf ", steps"; if (NF >= 9) printf ", is_owner" }' "$work/visits.tsv")
+sql -d "$new" -c "copy site_visits (id, started_at, day, country, is_new_person, seconds, actions$later) from stdin" < "$work/visits.tsv"
 
 programs=("$name"-{worker,api,admin,bot})
 trap 'rm -rf "${work:?}"; systemctl start "${programs[@]}"' EXIT

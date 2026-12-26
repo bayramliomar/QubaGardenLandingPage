@@ -10,6 +10,9 @@ grant select (id, started_at, cost) on chat_conversations to "qubagarden-admin";
 grant insert on calendar_blocks, audit_log, media_assets,
   site_section_revisions, site_text_revisions, admin_accounts, admin_sessions to "qubagarden-admin";
 grant update on site_sections, site_texts, assistant_notes, admin_accounts, admin_sessions to "qubagarden-admin";
+-- The owner's own visits are taken out of the statistics; the panel can change nothing else about a visit.
+grant update (is_owner) on site_visits to "qubagarden-admin";
+grant select, insert, update on owner_addresses to "qubagarden-admin";
 grant delete on calendar_blocks, admin_sessions to "qubagarden-admin";
 
 -- The bot may add one kind of row here (bot-access.sql); the panel adds any, nobody changes or deletes.

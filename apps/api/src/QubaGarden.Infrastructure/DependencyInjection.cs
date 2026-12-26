@@ -77,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IManualBlockWriter, ManualBlockWriter>();
         services.AddScoped<IAdminStore, AdminStore>();
         services.AddScoped<IAuditReader, AdminStore>();
+        services.AddScoped<IOwnerVisits, VisitStore>();
         services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
         services.AddScoped<IChatReader, ChatStore>();

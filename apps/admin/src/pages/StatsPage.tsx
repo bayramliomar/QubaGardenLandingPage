@@ -152,6 +152,7 @@ export function StatsPage() {
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!stats && !error && <p className="text-soft">{t("Yüklənir…")}</p>}
+      {stats && stats.ownerVisits > 0 && <p className="text-sm text-soft">{t("Sizin öz girişləriniz sayılmır: {count}. Panelə girdiyiniz internetdən açılan sayt sizin sayılır.", { count: stats.ownerVisits })}</p>}
       {stats && stats.totals.visits === 0 && <Notice tone="info">{t("Bu dövrdə sayta giriş qeydə alınmayıb.")}</Notice>}
       {stats && stats.totals.visits > 0 && (
         <>

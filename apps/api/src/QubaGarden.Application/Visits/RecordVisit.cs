@@ -31,7 +31,9 @@ public sealed class RecordVisit(IVisitStore store, TimeProvider timeProvider)
 
                 var known = address is not null
                     && await store.IsKnownAsync(day, address, cancellationToken).ConfigureAwait(false);
-                visit = SiteVisit.Start(id, now, day, country, address, !known);
+                var isOwner = address is not null
+                    && await store.IsOwnerAsync(address, now - OwnerAddress.Window, cancellationToken).ConfigureAwait(false);
+                visit = SiteVisit.Start(id, now, day, country, address, !known, isOwner);
                 store.Add(visit);
             }
 

@@ -15,10 +15,10 @@ trap 'rm -rf "${work:?}"' EXIT
 umask 027
 
 # Addresses and chats are deleted from the database after 30 days; a copy would keep them longer.
-pg_dump --format=custom --exclude-table-data=admin_sessions --exclude-table-data=site_visits \
+pg_dump --format=custom --exclude-table-data=admin_sessions --exclude-table-data=site_visits --exclude-table-data=owner_addresses \
   --exclude-table-data=chat_conversations --exclude-table-data=chat_messages > "$work/database.dump"
 psql -v ON_ERROR_STOP=1 -Xq \
-  -c "copy (select id, started_at, day, country, is_new_person, seconds, actions, steps from site_visits) to stdout" > "$work/visits.tsv"
+  -c "copy (select id, started_at, day, country, is_new_person, seconds, actions, steps, is_owner from site_visits) to stdout" > "$work/visits.tsv"
 
 mkdir "$work/media"
 find "$root/media" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.png' -o -name '*.webp' \) -exec cp -t "$work/media" -- {} +

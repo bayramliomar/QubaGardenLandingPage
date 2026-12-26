@@ -173,6 +173,7 @@ export const MESSAGES = {
   "Eyni IP ünvanından gələnlər bir nəfər kimi göstərilir. Ünvan 30 gündən sonra silinir, ondan sonra hər giriş ayrıca görünür.": m("Visits from one IP address are shown as one person. The address is deleted after 30 days, and each visit then stands alone.", "Посещения с одного IP-адреса показаны как один человек. Адрес удаляется через 30 дней, после этого каждое посещение отдельно."),
   "Ölkə": m("Country", "Страна"),
   "Bütün ölkələr": m("All countries", "Все страны"),
+  "Sizin öz girişləriniz sayılmır: {count}. Panelə girdiyiniz internetdən açılan sayt sizin sayılır.": m("Your own visits are not counted: {count}. The site opened from the internet connection you use for the panel counts as yours.", "Ваши собственные посещения не считаются: {count}. Сайт, открытый из интернета, через который вы входите в панель, считается вашим."),
   "Göstərilir: son {count} giriş.": m("Shown: the last {count} visits.", "Показаны последние посещения: {count}."),
   "Açıb dərhal çıxıb": m("Left right away", "Сразу ушёл"),
   "Bu girişdə addımların sırası hələ yazılmırdı.": m("The order of steps was not recorded yet for this visit.", "Для этого посещения порядок шагов ещё не записывался."),

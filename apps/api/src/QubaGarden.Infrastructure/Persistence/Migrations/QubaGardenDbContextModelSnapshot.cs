@@ -1145,6 +1145,22 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                     b.ToTable("site_text_revisions", (string)null);
                 });
 
+            modelBuilder.Entity("QubaGarden.Domain.Visits.OwnerAddress", b =>
+                {
+                    b.Property<string>("Address")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("address");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.HasKey("Address");
+
+                    b.ToTable("owner_addresses", (string)null);
+                });
+
             modelBuilder.Entity("QubaGarden.Domain.Visits.SiteVisit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1173,6 +1189,12 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsNewPerson")
                         .HasColumnType("boolean")
                         .HasColumnName("is_new_person");
+
+                    b.Property<bool>("IsOwner")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_owner");
 
                     b.Property<int>("Seconds")
                         .HasColumnType("integer")

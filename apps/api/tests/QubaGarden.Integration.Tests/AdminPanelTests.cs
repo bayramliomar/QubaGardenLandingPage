@@ -644,6 +644,80 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     }
 
     [Fact]
+    public async Task Sahibkarin_oz_girisleri_sayilmir()
+    {
+        await using var host = new ApiFactory { ConnectionString = AdminDatabase.OwnerConnectionString };
+        using var browser = host.CreateClient();
+        var owner = _client.DefaultRequestHeaders.GetValues("X-Forwarded-For").Single();
+
+        async Task<Guid> VisitAsync(string address)
+        {
+            var id = Guid.NewGuid();
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/visits", UriKind.Relative));
+            request.Content = JsonContent.Create(new { id, seconds = 10, actions = Array.Empty<string>() });
+            request.Headers.Add("CF-Connecting-IP", address);
+            request.Headers.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 Chrome/140");
+            using var response = await browser.SendAsync(request);
+            response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            return id;
+        }
+
+        async Task<bool> IsOwnerAsync(Guid id)
+        {
+            await using var context = AdminDatabase.CreateContext();
+            return await context.Visits.Where(visit => visit.Id == id).Select(visit => visit.IsOwner).SingleAsync();
+        }
+
+        var old = await VisitAsync(owner);
+        await using (var context = AdminDatabase.CreateContext())
+        {
+            await context.Visits.Where(visit => visit.Id == old)
+                .ExecuteUpdateAsync(set => set.SetProperty(visit => visit.StartedAt, DateTimeOffset.UtcNow.AddDays(-8)));
+        }
+
+        var before = await VisitAsync(owner);
+        var guest = await VisitAsync("203.0.113.90");
+
+        // Giriş səhifəsini açmaq kifayət deyil, panelə daxil olmaq lazımdır.
+        using (var refused = await _client.GetAsync(Api("stats?days=7")))
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        (await IsOwnerAsync(before)).ShouldBeFalse();
+
+        await SignInAsync();
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => GetJsonAsync("texts")));
+        var after = await VisitAsync(owner);
+
+        (await IsOwnerAsync(before)).ShouldBeTrue();
+        (await IsOwnerAsync(after)).ShouldBeTrue();
+        (await IsOwnerAsync(guest)).ShouldBeFalse();
+        (await IsOwnerAsync(old)).ShouldBeFalse();
+
+        var listed = (await GetJsonAsync("stats/visits?days=7")).EnumerateArray().Select(visit => visit.GetProperty("id").GetGuid()).ToList();
+        listed.ShouldContain(guest);
+        listed.ShouldNotContain(before);
+        listed.ShouldNotContain(after);
+        (await GetJsonAsync("stats?days=7")).GetProperty("ownerVisits").GetInt32().ShouldBe(2);
+
+        // Ünvan başqasına keçəndən sonra yeni girişlər yenə sayılır.
+        await using var scope = host.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IVisitStore>()
+            .ForgetOwnerAddressesAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+        (await IsOwnerAsync(await VisitAsync(owner))).ShouldBeFalse();
+        (await IsOwnerAsync(before)).ShouldBeTrue();
+
+        // Panel girişin başqa heç nəyini dəyişə bilmir.
+        await using var panel = AdminDatabase.CreateContext(AdminDatabase.ConnectionString);
+        await Should.ThrowAsync<PostgresException>(
+            () => panel.Visits.ExecuteUpdateAsync(set => set.SetProperty(visit => visit.Seconds, 0)));
+
+        await using var cleanup = AdminDatabase.CreateContext();
+        await cleanup.Visits.ExecuteDeleteAsync();
+    }
+
+    [Fact]
     public async Task Ayrilmis_yer_dolanda_yukleme_dayanir()
     {
         await using var full = _factory.WithWebHostBuilder(host => host.UseSetting("Media:MaxTotalBytes", "64"));

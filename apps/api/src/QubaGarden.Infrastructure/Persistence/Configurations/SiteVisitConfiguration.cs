@@ -19,6 +19,7 @@ internal sealed class SiteVisitConfiguration : IEntityTypeConfiguration<SiteVisi
         builder.Property(v => v.Country).HasColumnName("country").HasMaxLength(2);
         builder.Property(v => v.Address).HasColumnName("address").HasMaxLength(45);
         builder.Property(v => v.IsNewPerson).HasColumnName("is_new_person").IsRequired();
+        builder.Property(v => v.IsOwner).HasColumnName("is_owner").IsRequired().HasDefaultValue(false);
         builder.Property(v => v.Seconds).HasColumnName("seconds").IsRequired();
         builder.Property(v => v.Actions).HasColumnName("actions").IsRequired();
         builder.Property(v => v.Steps).HasColumnName("steps").IsRequired().HasDefaultValueSql("'{}'");

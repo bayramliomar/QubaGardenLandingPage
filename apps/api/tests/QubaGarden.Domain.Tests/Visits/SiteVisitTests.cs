@@ -8,7 +8,7 @@ public sealed class SiteVisitTests
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 8, 0, 0, TimeSpan.Zero);
 
     private static SiteVisit Start(string? country = "AZ") =>
-        SiteVisit.Start(Guid.NewGuid(), Now, new DateOnly(2027, 1, 10), country, "203.0.113.5", isNewPerson: true);
+        SiteVisit.Start(Guid.NewGuid(), Now, new DateOnly(2027, 1, 10), country, "203.0.113.5", isNewPerson: true, isOwner: false);
 
     [Fact]
     public void Gec_gelen_sorgu_vaxti_azaltmir_emeliyyati_ikiqat_saymir()

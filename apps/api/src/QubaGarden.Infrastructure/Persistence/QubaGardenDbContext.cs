@@ -37,6 +37,8 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
 
     public DbSet<SiteVisit> Visits => Set<SiteVisit>();
 
+    public DbSet<OwnerAddress> OwnerAddresses => Set<OwnerAddress>();
+
     public DbSet<Conversation> Conversations => Set<Conversation>();
 
     public DbSet<AssistantNotes> AssistantNotes => Set<AssistantNotes>();

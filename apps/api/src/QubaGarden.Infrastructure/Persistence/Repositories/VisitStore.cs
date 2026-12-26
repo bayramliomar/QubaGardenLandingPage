@@ -6,7 +6,7 @@ using QubaGarden.Domain.Visits;
 
 namespace QubaGarden.Infrastructure.Persistence.Repositories;
 
-internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVisitReader
+internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVisitReader, IOwnerVisits
 {
     public Task<SiteVisit?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Visits.SingleOrDefaultAsync(v => v.Id == id, cancellationToken);
@@ -16,6 +16,9 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
 
     public Task<bool> IsKnownAsync(DateOnly day, string address, CancellationToken cancellationToken) =>
         context.Visits.AnyAsync(v => v.Day == day && v.Address == address, cancellationToken);
+
+    public Task<bool> IsOwnerAsync(string address, DateTimeOffset since, CancellationToken cancellationToken) =>
+        context.OwnerAddresses.AnyAsync(a => a.Address == address && a.SeenAt >= since, cancellationToken);
 
     public void Add(SiteVisit visit) => context.Visits.Add(visit);
 
@@ -37,6 +40,32 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
         context.Visits
             .Where(v => v.Address != null && v.StartedAt < before)
             .ExecuteUpdateAsync(set => set.SetProperty(v => v.Address, (string?)null), cancellationToken);
+
+    public Task ForgetOwnerAddressesAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
+        context.OwnerAddresses.Where(a => a.SeenAt < before).ExecuteDeleteAsync(cancellationToken);
+
+    public async Task MarkAsync(string address, DateTimeOffset now, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        // Əvvəl ünvan: bu anda açılan giriş ikisindən birinə mütləq düşür.
+        if (await SeeAgainAsync().ConfigureAwait(false) == 0)
+        {
+            context.OwnerAddresses.Add(OwnerAddress.See(address, now));
+            // Panel açılanda bir neçə sorğu eyni anda gəlir, birinci yazan qalır.
+            await SaveAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        await context.Visits
+            .Where(v => v.Address == address && v.StartedAt >= since && !v.IsOwner)
+            .ExecuteUpdateAsync(set => set.SetProperty(v => v.IsOwner, true), cancellationToken)
+            .ConfigureAwait(false);
+
+        Task<int> SeeAgainAsync() => context.OwnerAddresses
+            .Where(a => a.Address == address)
+            .ExecuteUpdateAsync(set => set.SetProperty(a => a.SeenAt, now), cancellationToken);
+    }
+
+    public Task<int> CountOwnerAsync(DateRange days, CancellationToken cancellationToken) =>
+        context.Visits.CountAsync(v => v.IsOwner && v.Day >= days.Start && v.Day < days.End, cancellationToken);
 
     public Task<DateOnly?> GetFirstDayAsync(CancellationToken cancellationToken) =>
         context.Visits.MinAsync(v => (DateOnly?)v.Day, cancellationToken);
@@ -99,5 +128,5 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
     }
 
     private IQueryable<SiteVisit> In(DateRange days) =>
-        context.Visits.AsNoTracking().Where(v => v.Day >= days.Start && v.Day < days.End);
+        context.Visits.AsNoTracking().Where(v => !v.IsOwner && v.Day >= days.Start && v.Day < days.End);
 }

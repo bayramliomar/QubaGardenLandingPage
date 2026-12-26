@@ -44,11 +44,12 @@ export const splitLinks = (text: string) =>
   text.split(/(https:\/\/www\.google\.com\/maps[^\s<>"]*[^\s<>".,;:!?)])/).map((part, index) => ({ part, isLink: index % 2 === 1 }));
 
 export const chatTexts: Record<Language, {
-  open: string; title: string; close: string; hello: string; questions: string[]; placeholder: string; send: string;
+  open: string; greeting: string; title: string; close: string; hello: string; questions: string[]; placeholder: string; send: string;
   writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; held: string; privacy: string;
 }> = {
   az: {
     open: "Qubidən soruşun",
+    greeting: "Qubi sizi salamlayır!",
     title: "Qubi",
     close: "Bağla",
     hello: "Salam! Mən Qubiyəm, saytın köməkçisi. İnsan deyiləm. Boş günləri təqvimdən yoxlayıram, ev və yol haqqında danışıram.",
@@ -70,6 +71,7 @@ export const chatTexts: Record<Language, {
   },
   en: {
     open: "Ask Qubi",
+    greeting: "Qubi says hello!",
     title: "Qubi",
     close: "Close",
     hello: "Hello! I am Qubi, the site's assistant, not a person. I check free days in the calendar and tell about the house and the way here.",
@@ -91,6 +93,7 @@ export const chatTexts: Record<Language, {
   },
   ru: {
     open: "Спросить Qubi",
+    greeting: "Qubi приветствует вас!",
     title: "Qubi",
     close: "Закрыть",
     hello: "Здравствуйте! Я Qubi, помощник сайта, не человек. Проверяю свободные дни по календарю, рассказываю о доме и дороге.",
@@ -109,5 +112,27 @@ export const chatTexts: Record<Language, {
     held: "Здесь я не могу на это ответить. Напишите в WhatsApp, хозяин ответит.",
     failed: "Ответ не пришёл. Отправьте ещё раз чуть позже или напишите в WhatsApp.",
     privacy: "Ответы пишет искусственный интеллект (Claude, Anthropic), возможны ошибки. Переписка хранится 30 дней. Не пишите данные карт и документов.",
+  },
+  it: {
+    open: "Chiedi a Qubi",
+    greeting: "Qubi vi saluta!",
+    title: "Qubi",
+    close: "Chiudi",
+    hello: "Buongiorno! Sono Qubi, l’assistente del sito, non una persona. Controllo i giorni liberi nel calendario e rispondo sulla casa e sulla strada.",
+    questions: [
+      "C’è posto questo fine settimana?", "Siamo in 8, quale piano va bene?", "Cosa c’è nella casa e nel cortile?",
+      "Come si arriva?", "La strada è aperta in inverno?", "Cosa c’è da vedere nei dintorni?",
+    ],
+    placeholder: "Scrivete la vostra domanda",
+    send: "Invia",
+    writing: "Sto scrivendo la risposta",
+    free: "libero",
+    taken: "occupato",
+    whatsapp: "Scrivete al proprietario su WhatsApp",
+    whatsappDays: "Chiedete di questi giorni su WhatsApp",
+    limit: "Per oggi non si possono fare altre domande. Scrivete su WhatsApp e il proprietario risponderà.",
+    held: "Qui non posso rispondere. Scrivete su WhatsApp e il proprietario risponderà.",
+    failed: "La risposta non è arrivata. Riprovate tra poco o scrivete su WhatsApp.",
+    privacy: "Le risposte sono scritte dall’intelligenza artificiale (Claude, Anthropic) e possono contenere errori. La chat è conservata per 30 giorni. Non scrivete dati di carte o documenti.",
   },
 };

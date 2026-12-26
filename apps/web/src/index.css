@@ -138,20 +138,65 @@
   h3, h4, h5, h6 { @apply font-medium; }
 }
 
-/* Qubi, the assistant's face: the blinds go down and up, the door opens now and then, and a hand greets the guest. */
+/* Qubi, the assistant's face: the blinds go down and up and the door opens now and then. */
 .qubi-blind, .qubi-door { transform-box: fill-box; }
 .qubi-blind { transform-origin: top; transform: scaleY(0.14); }
 .qubi-door { transform-origin: left; }
-.qubi-arm { transform-origin: 12px 36px; }
+.qubi-light { opacity: 0; transition: opacity 0.6s; }
+.qubi-greeting .qubi-light { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .qubi-blind { animation: qubi-blind 6s ease-in-out infinite; }
   .qubi-door { animation: qubi-door 14s ease-in-out infinite; }
-  .qubi-arm { animation: qubi-wave 6s ease-in-out infinite; }
+  /* The greeting, once: the lights are on, the door stays open, the house hops three times and the button glows. */
+  .qubi-greeting { transform-origin: bottom; animation: qubi-hop 0.75s ease-in-out 0.5s 3; }
+  .qubi-spark { animation: qubi-spark 0.75s ease-out 1.1s 3; }
+  .qubi-glow { animation: qubi-glow 0.75s ease-out 1.1s 3; }
+  .qubi-greeting .qubi-blind { animation: none; }
+  .qubi-greeting .qubi-door { animation: none; transform: scaleX(0.25); transition: transform 0.5s ease-in-out; }
+  .qubi-bubble { transform-origin: right bottom; animation: qubi-bubble 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s both; }
 }
+/*
+  The chat opens: Qubi jumps out of the bar over the left edge of the chat, falls to its foot, comes to itself, vanishes and is back in its place.
+  Three times; every part shares the 6 seconds. --aside and --fall are set in ChatWindow.tsx.
+*/
+.qubi-smoke, .qubi-spark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .qubi-fall { animation: qubi-fall 6s 0.4s 3; }
+  .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s 3; }
+  .qubi-fall .qubi-blind { animation: qubi-squeeze 6s ease-out 0.4s 3; }
+  .qubi-fall .qubi-smoke { transform-box: fill-box; transform-origin: center; animation: qubi-smoke 6s ease-out 3; }
+}
+@keyframes qubi-fall {
+  0% { transform: none; animation-timing-function: ease-out; }
+  4% { transform: translateY(3px) scale(1.12, 0.85); animation-timing-function: ease-out; }
+  12% { transform: translate(var(--aside), -14px) rotate(-16deg); animation-timing-function: cubic-bezier(0.6, 0, 0.95, 0.6); }
+  25% { transform: translate(var(--aside), var(--fall)); opacity: 1; }
+  78% { transform: translate(var(--aside), var(--fall)); opacity: 1; }
+  84% { transform: translate(var(--aside), var(--fall)) scale(0.2); opacity: 0; animation-timing-function: step-end; }
+  88% { transform: scale(0.2); opacity: 0; animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
+  95%, 100% { transform: none; opacity: 1; }
+}
+@keyframes qubi-land {
+  0%, 24.9% { transform: none; }
+  25% { transform: scale(1.35, 0.5); }
+  29% { transform: scale(0.86, 1.18); }
+  32% { transform: none; }
+  35%, 39%, 43% { transform: rotate(-10deg); }
+  37%, 41%, 45% { transform: rotate(10deg); }
+  48%, 100% { transform: none; }
+}
+@keyframes qubi-squeeze { 0%, 24% { transform: scaleY(0.14); } 25%, 46% { transform: scaleY(1); } 51%, 100% { transform: scaleY(0.14); } }
+@keyframes qubi-smoke { 0%, 56% { opacity: 0; transform: scale(0.4); } 61% { opacity: 0.95; } 76%, 100% { opacity: 0; transform: translate(4px, -17px) scale(1.8); } }
+.language-menu { transform-origin: top right; animation: language-menu 0.16s ease-out; }
+@keyframes language-menu { from { opacity: 0; transform: translateY(-6px) scale(0.97); } }
 @keyframes qubi-blind { 0%, 86%, 100% { transform: scaleY(0.14); } 91%, 94% { transform: scaleY(1); } }
 @keyframes qubi-door { 0%, 70%, 92%, 100% { transform: scaleX(1); } 76%, 86% { transform: scaleX(0.25); } }
-@keyframes qubi-wave {
-  0%, 20%, 72%, 100% { transform: rotate(0deg) scale(0); }
-  27%, 41%, 55% { transform: rotate(14deg) scale(1); }
-  34%, 48%, 62% { transform: rotate(-8deg) scale(1); }
+@keyframes qubi-hop {
+  0%, 100% { transform: none; }
+  20% { transform: scale(1.08, 0.88); }
+  50% { transform: translateY(-10px) scale(0.94, 1.08); }
+  80% { transform: scale(1.05, 0.93); }
 }
+@keyframes qubi-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes qubi-glow { from { box-shadow: 0 0 0 0 rgb(255 217 138 / 0.65); } to { box-shadow: 0 0 0 16px rgb(255 217 138 / 0); } }
+@keyframes qubi-bubble { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }

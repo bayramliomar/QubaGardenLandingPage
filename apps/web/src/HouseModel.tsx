@@ -19,6 +19,7 @@ type StopId = "house" | "yard" | "gazebo" | "door1" | "door2";
 const TEXT: Record<Language, { model: string; closer: string; farther: string; full: string; small: string }> = {
   az: { model: "Evin fırlanan maketi", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx" },
   en: { model: "Model of the house you can turn", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen" },
+  it: { model: "Modello della casa da ruotare", closer: "Ingrandisci", farther: "Riduci", full: "Schermo intero", small: "Esci da schermo intero" },
   ru: { model: "Вращающийся макет дома", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана" },
 };
 
@@ -552,7 +553,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
         {(["floor2", "floor1"] as const).map(id => {
           const there = door === id, Arrow = there ? ArrowDown : ArrowRight;
           return (
-            <button key={id} type="button" data-action="floor" data-testid={`house-model-${id}`}
+            <button key={id} type="button" data-action="floor" data-floor={id} data-testid={`house-model-${id}`}
               onClick={() => !there ? goTo(ENTRANCE[id]) : full ? closeFull(() => onSelect(id)) : onSelect(id)}
               className="cursor-pointer rounded-lg border-l-[6px] bg-white/90 py-1.5 pl-2 pr-1.5 text-left shadow-md transition hover:bg-white hover:shadow-lg active:scale-[0.98] sm:min-w-40 sm:pl-3" style={{ borderColor: FLOOR_COLOR[id] }}>
               <span className="block font-serif text-xl leading-tight tracking-tight lining-nums text-foreground/80 sm:text-2xl">{floors[id].title}</span>

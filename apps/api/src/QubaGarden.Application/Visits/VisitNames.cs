@@ -23,6 +23,17 @@ public static class VisitNames
         [VisitActions.Chat] = "Söhbət botuna sual vermək",
     };
 
+    private static readonly Dictionary<string, string> Sections = new(StringComparer.Ordinal)
+    {
+        ["hero"] = "Ana səhifə",
+        ["booking"] = "Rezervasiya bölməsi",
+        ["floors"] = "Evimiz bölməsi",
+        ["about"] = "Haqqımızda bölməsi",
+        ["amenities"] = "İmkanlar bölməsi",
+        ["whyus"] = "Niyə bizi seçməlisiniz bölməsi",
+        ["location"] = "Yer və yol bölməsi",
+    };
+
     private static readonly Dictionary<string, string> Countries = new(StringComparer.Ordinal)
     {
         ["AZ"] = "Azərbaycan", ["TR"] = "Türkiyə", ["RU"] = "Rusiya", ["GE"] = "Gürcüstan", ["KZ"] = "Qazaxıstan",
@@ -36,6 +47,8 @@ public static class VisitNames
 
     /// <summary>Siyahıda olmayan ölkə kodu ilə göstərilir.</summary>
     public static string OfCountry(string? code) => code is null ? "Məlum deyil" : Countries.GetValueOrDefault(code, code);
+
+    public static string OfSection(string code) => Sections.GetValueOrDefault(code, code);
 
     public static string OfAction(string? code) => code is null ? string.Empty : Actions.GetValueOrDefault(code, code);
 }

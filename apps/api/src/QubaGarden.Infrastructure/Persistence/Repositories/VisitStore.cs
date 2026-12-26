@@ -80,16 +80,23 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-    public async Task<IReadOnlyList<VisitorAddress>> GetAddressesAsync(DateRange days, int count, CancellationToken cancellationToken) =>
-        await In(days)
-            .Where(v => v.Address != null)
-            .GroupBy(v => new { v.Address, v.Country })
-            .OrderByDescending(visitor => visitor.Max(v => v.StartedAt))
+    public async Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(
+        DateRange days, string? country, int count, CancellationToken cancellationToken)
+    {
+        var visits = In(days);
+        if (country is not null)
+        {
+            var code = country.Length == 0 ? null : country;
+            visits = visits.Where(v => v.Country == code);
+        }
+
+        return await visits
+            .OrderByDescending(v => v.StartedAt)
             .Take(count)
-            .Select(visitor => new VisitorAddress(
-                visitor.Key.Address!, visitor.Key.Country, visitor.Count(), visitor.Max(v => v.StartedAt)))
+            .Select(v => new StoredVisit(v.Id, v.StartedAt, v.Country, v.Address, v.Seconds, v.Actions, v.Steps))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+    }
 
     private IQueryable<SiteVisit> In(DateRange days) =>
         context.Visits.AsNoTracking().Where(v => v.Day >= days.Start && v.Day < days.End);

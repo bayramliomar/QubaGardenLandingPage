@@ -21,6 +21,7 @@ internal sealed class SiteVisitConfiguration : IEntityTypeConfiguration<SiteVisi
         builder.Property(v => v.IsNewPerson).HasColumnName("is_new_person").IsRequired();
         builder.Property(v => v.Seconds).HasColumnName("seconds").IsRequired();
         builder.Property(v => v.Actions).HasColumnName("actions").IsRequired();
+        builder.Property(v => v.Steps).HasColumnName("steps").IsRequired().HasDefaultValueSql("'{}'");
 
         builder.HasIndex(v => v.Day).HasDatabaseName("ix_site_visits_day");
     }

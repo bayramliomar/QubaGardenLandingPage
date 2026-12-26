@@ -78,6 +78,7 @@ public sealed class AdminHost
         services.AddSingleton<PendingOpenings>();
         services.AddScoped<PreviewBlockImpact>();
         services.AddScoped<GetVisitStats>();
+        services.AddScoped<GetVisitors>();
 
         var dataProtection = services.AddDataProtection().SetApplicationName("QubaGarden.Admin");
         if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath)

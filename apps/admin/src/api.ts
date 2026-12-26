@@ -47,6 +47,19 @@ export interface Assistant {
 export interface VisitTotals { people: number; visits: number; averageSeconds: number }
 export interface VisitDay { day: string; people: number }
 export interface VisitCount { name: string; count: number }
+/** One opening of the site. `address` is deleted after 30 days; `steps` is empty for visits from before they were counted. */
+export interface Visit {
+  id: string;
+  startedAt: string;
+  country: string;
+  address: string | null;
+  seconds: number;
+  actions: string[];
+  /** `seconds`: how long the section was on screen; `null` for a press. */
+  steps: { at: number; name: string; floor: "floor1" | "floor2" | "whole" | null; seconds: number | null }[];
+}
+/** `code` is empty when the country is not known. */
+export interface CountryCount extends VisitCount { code: string }
 export interface Stats {
   start: string;
   end: string;
@@ -56,11 +69,10 @@ export interface Stats {
   changePercent: number | null;
   /** Set when counting began inside the period. */
   countedSince: string | null;
-  countries: VisitCount[];
+  countries: CountryCount[];
   actions: VisitCount[];
   days: VisitDay[];
   previousDays: VisitDay[];
-  addresses: { address: string; country: string; visits: number; lastVisitAt: string }[];
 }
 
 export class ApiError extends Error {
@@ -158,6 +170,7 @@ export const api = {
   saveAssistantNotes: (version: number, text: string) => send<void>("PUT", "assistant/notes", { version, text }),
   history: () => send<HistoryEntry[]>("GET", "history"),
   stats: (days: number) => send<Stats>("GET", `stats?days=${days}`),
+  visits: (days: number, country: string | null) => send<Visit[]>("GET", `stats/visits?days=${days}${country === null ? "" : `&country=${country}`}`),
 };
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : unknownError());

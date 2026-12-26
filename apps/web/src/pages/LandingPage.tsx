@@ -2,7 +2,7 @@
 import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import {
   MapPin, Phone, Mountain, Play,
-  Coffee, Wifi, Car, X, Globe, ChevronLeft, ChevronRight,
+  Coffee, Wifi, Car, X, ChevronLeft, ChevronRight,
   Tv, Wind, Refrigerator, Microwave, Utensils, Instagram,
   Check, Volume2, VolumeX, Pause,
 } from "lucide-react";
@@ -17,10 +17,12 @@ import {
 } from "@/calendarDates";
 import { ChatBox } from "@/ChatBox";
 import { DateField } from "@/DateField";
+import { firstLanguage } from "@/firstLanguage";
 import { HeroBackdrop } from "@/HeroBackdrop";
 import { FloorDetails, WholeHouse } from "@/FloorDetails";
 import { HouseMap } from "@/HouseMap";
 import { HouseModel } from "@/HouseModel";
+import { LanguageSelect } from "@/LanguageSelect";
 import { coverFirst, roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
 import { VideoFiles } from "@/VideoFiles";
@@ -33,10 +35,8 @@ const INSTAGRAM_URL = "https://www.instagram.com/qubagardenresort/";
 const INSTAGRAM_HANDLE = "@qubagardenresort";
 /* â”€â”€â”€ hooks â”€â”€â”€ */
 function useLang() {
-  const [lang, setLangState] = useState<Language>(() => {
-    const s = localStorage.getItem(LANG_KEY);
-    return s === 'az' || s === 'en' || s === 'ru' ? s : 'az';
-  });
+  const [lang, setLangState] = useState(firstLanguage);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((l: Language) => { localStorage.setItem(LANG_KEY, l); setLangState(l); }, []);
   return { lang, setLang };
 }
@@ -66,8 +66,16 @@ function useScrolled(threshold = 60) {
   return scrolled;
 }
 
+const WhatsAppIcon = ({ className }: { className: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+);
+
+const AirbnbIcon = ({ className }: { className: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden><path d="M12.001 18.275c-1.353-1.697-2.148-3.184-2.413-4.457-.263-1.027-.16-1.848.291-2.465.477-.71 1.188-1.056 2.121-1.056s1.643.345 2.12 1.063c.446.61.558 1.432.286 2.465-.291 1.298-1.085 2.785-2.412 4.458zm9.601 1.14c-.185 1.246-1.034 2.28-2.2 2.783-2.253.98-4.483-.583-6.392-2.704 3.157-3.951 3.74-7.028 2.385-9.018-.795-1.14-1.933-1.695-3.394-1.695-2.944 0-4.563 2.49-3.927 5.382.37 1.565 1.352 3.343 2.917 5.332-.98 1.085-1.91 1.856-2.732 2.333-.636.344-1.245.558-1.828.609-2.679.399-4.778-2.2-3.825-4.88.132-.345.395-.98.845-1.961l.025-.053c1.464-3.178 3.242-6.79 5.285-10.795l.053-.132.58-1.116c.45-.822.635-1.19 1.351-1.643.346-.21.77-.315 1.246-.315.954 0 1.698.558 2.016 1.007.158.239.345.557.582.953l.558 1.089.08.159c2.041 4.004 3.821 7.608 5.279 10.794l.026.025.533 1.22.318.764c.243.613.294 1.222.213 1.858zm1.22-2.39c-.186-.583-.505-1.271-.9-2.094v-.03c-1.889-4.006-3.642-7.607-5.307-10.844l-.111-.163C15.317 1.461 14.468 0 12.001 0c-2.44 0-3.476 1.695-4.535 3.898l-.081.16c-1.669 3.236-3.421 6.843-5.303 10.847v.053l-.559 1.22c-.21.504-.317.768-.345.847C-.172 20.74 2.611 24 5.98 24c.027 0 .132 0 .265-.027h.372c1.75-.213 3.554-1.325 5.384-3.317 1.829 1.989 3.635 3.104 5.382 3.317h.372c.133.027.239.027.265.027 3.37.003 6.152-3.261 4.802-6.975z"/></svg>
+);
+
 function getLocale(lang: Language): string {
-  return lang === "az" ? "az-AZ" : lang === "ru" ? "ru-RU" : "en-US";
+  return { az: "az-AZ", en: "en-US", ru: "ru-RU", it: "it-IT" }[lang];
 }
 
 function mergeDateSets(...sets: Set<string>[]): Set<string> {
@@ -177,14 +185,14 @@ function AmenityIcon({ name }: { name: string }) {
   if (n.includes('wi-fi') || n.includes('wifi')) return <Wifi className="w-6 h-6" />;
   if (n.includes('tv') || n.includes('smart')) return <Tv className="w-6 h-6" />;
   if (n.includes('kondi') || n.includes('air')) return <Wind className="w-6 h-6" />;
-  if (n.includes('soyudu') || n.includes('refrig') || n.includes('холодил')) return <Refrigerator className="w-6 h-6" />;
+  if (n.includes('soyudu') || n.includes('frig') || n.includes('холодил')) return <Refrigerator className="w-6 h-6" />;
   if (n.includes('mikrodalğa') || n.includes('micro') || n.includes('микро')) return <Microwave className="w-6 h-6" />;
-  if (n.includes('parkinq') || n.includes('parking') || n.includes('парков')) return <Car className="w-6 h-6" />;
+  if (n.includes('parkinq') || n.includes('parking') || n.includes('парков') || n.includes('parchegg')) return <Car className="w-6 h-6" />;
   if (n.includes('balkon') || n.includes('balc')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('mənzərə') || n.includes('view') || n.includes('вид')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('həyət') || n.includes('yard') || n.includes('двор')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('çaydanı') || n.includes('kettle') || n.includes('чайн')) return <Coffee className="w-6 h-6" />;
-  if (n.includes('su') || n.includes('water') || n.includes('вод')) return <Check className="w-6 h-6" />;
+  if (n.includes('mənzərə') || n.includes('view') || n.includes('вид') || n.includes('vista')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('həyət') || n.includes('yard') || n.includes('двор') || n.includes('cortile')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('çaydanı') || n.includes('kettle') || n.includes('чайн') || n.includes('bollit')) return <Coffee className="w-6 h-6" />;
+  if (n.includes('su') || n.includes('water') || n.includes('вод') || n.includes('acqua')) return <Check className="w-6 h-6" />;
   if (n.includes('mətbəx') || n.includes('kitchen') || n.includes('кухн')) return <Utensils className="w-6 h-6" />;
   return <Utensils className="w-6 h-6" />;
 }
@@ -233,6 +241,7 @@ export default function LandingPage() {
   const sliderLabels = {
     az: { previous: 'Əvvəlki video', next: 'Növbəti video', play: 'Videonu oynat', pause: 'Videonu dayandır', mute: 'Səsi bağla', unmute: 'Səsi aç', slide: 'Video' },
     en: { previous: 'Previous video', next: 'Next video', play: 'Play video', pause: 'Pause video', mute: 'Mute video', unmute: 'Unmute video', slide: 'Video' },
+    it: { previous: 'Video precedente', next: 'Video successivo', play: 'Riproduci il video', pause: 'Ferma il video', mute: 'Disattiva l’audio', unmute: 'Attiva l’audio', slide: 'Video' },
     ru: { previous: 'Предыдущее видео', next: 'Следующее видео', play: 'Воспроизвести видео', pause: 'Остановить видео', mute: 'Выключить звук', unmute: 'Включить звук', slide: 'Видео' },
   }[lang];
 
@@ -489,15 +498,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
-            <div className="flex items-center gap-0 sm:gap-0.5">
-              <Globe className={`hidden min-[380px]:block w-4 h-4 ${scrolled ? 'text-muted-foreground' : 'text-white/70'}`} />
-              {(['az','en','ru'] as Language[]).map(l => (
-                <button key={l} onClick={() => setLang(l)} data-testid={`lang-${l}`}
-                  className={`px-1 sm:px-1.5 py-0.5 text-[11px] sm:text-xs uppercase font-medium rounded transition-colors ${lang === l ? (scrolled ? 'text-primary font-bold' : 'text-white font-bold') : (scrolled ? 'text-muted-foreground hover:text-foreground' : 'text-white/60 hover:text-white')}`}>
-                  {l.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            <LanguageSelect lang={lang} onChange={setLang} isOnVideo={!scrolled} />
             <Button size="sm" onClick={() => scrollTo('booking')} data-testid="button-nav-book"
               className={`shrink-0 px-3 sm:px-4 text-xs sm:text-sm whitespace-nowrap ${!scrolled ? 'bg-white/20 hover:bg-white/30 text-white border-white/30 border backdrop-blur-sm' : ''}`}>
               {t.nav.bookNow}
@@ -537,22 +538,21 @@ export default function LandingPage() {
             </a>
             <h1 className="text-3xl sm:text-4xl md:text-6xl font-serif text-white mb-5 sm:mb-6 leading-tight drop-shadow-lg">{t.hero.title}</h1>
             <p className="text-base sm:text-lg md:text-xl text-white/90 font-light mb-8 sm:mb-10 max-w-2xl mx-auto leading-relaxed">{t.hero.subtitle}</p>
-            <div className="mx-auto grid max-w-sm gap-3 sm:max-w-xl sm:grid-cols-2 sm:gap-4">
-              <Button size="lg" onClick={() => scrollTo('booking')} className="text-base w-full px-4 py-5" data-testid="button-hero-book">
-                {t.hero.book}
-              </Button>
-              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="button-hero-whatsapp">{t.hero.whatsapp}</a>
-              </Button>
-              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
-                <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-airbnb">{t.hero.airbnb}</a>
-              </Button>
-              <Button size="lg" variant="outline" asChild className="text-base w-full px-4 py-5 bg-white/10 hover:bg-white/20 text-white border-white/40 backdrop-blur-sm">
-                <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" data-testid="button-hero-instagram">
-                  <Instagram className="w-5 h-5" />{INSTAGRAM_HANDLE}
-                </a>
-              </Button>
-            </div>
+            <Button size="lg" onClick={() => scrollTo('booking')} className="px-12 py-5 text-base" data-testid="button-hero-book">
+              {t.hero.book}
+            </Button>
+            <ul className="mt-6 flex justify-center gap-3">
+              {([
+                ["WhatsApp", whatsappUrl, <WhatsAppIcon key="icon" className="h-5 w-5" />],
+                ["Instagram", INSTAGRAM_URL, <Instagram key="icon" className="h-5 w-5" />],
+                ["Airbnb", AIRBNB_URL, <AirbnbIcon key="icon" className="h-5 w-5" />],
+              ] as const).map(([name, url, icon]) => (
+                <li key={name}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" aria-label={name} title={name} data-testid={`link-hero-${name.toLowerCase()}`}
+                    className="flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur-sm transition-colors hover:bg-white/20">{icon}</a>
+                </li>
+              ))}
+            </ul>
           </motion.div>
         </div>
         <div className="absolute bottom-5 sm:bottom-8 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 sm:gap-3 rounded-full border border-white/25 bg-black/35 px-3 py-2 text-white backdrop-blur-md" aria-label="Video slider">
@@ -591,7 +591,7 @@ export default function LandingPage() {
                 <CardContent className="min-w-0 p-2.5 min-[390px]:p-3 sm:p-6 md:p-8 space-y-4 sm:space-y-6">
                   <div className="grid grid-cols-3 gap-1 rounded-full bg-muted/70 p-1">
                     {([["floor1", t.booking.floor1], ["floor2", t.booking.floor2], ["whole", t.booking.wholeHouse]] as [FloorId, string][]).map(([id, label]) => (
-                      <button key={id} type="button" data-action="floor" onClick={() => setSelectedFloor(id)} aria-pressed={selectedFloor === id}
+                      <button key={id} type="button" data-action="floor" data-floor={id} onClick={() => setSelectedFloor(id)} aria-pressed={selectedFloor === id}
                         className={`min-w-0 rounded-full px-2 py-2 text-xs font-medium leading-tight transition-colors sm:text-sm ${selectedFloor === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                         {label}
                       </button>
@@ -774,7 +774,7 @@ export default function LandingPage() {
               const mediaColumn = index === 0 ? "md:col-start-2" : "md:col-start-1";
               const textColumn = index === 0 ? "md:col-start-1" : "md:col-start-2";
               return (
-                <div key={id} id={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
+                <div key={id} id={id} data-floor={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
                   <Reveal className={`md:row-start-1 ${mediaColumn}`}>
                     <FloorCarousel images={coverFirst(id, images)} name={t.floors[id].title} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>
@@ -968,11 +968,11 @@ export default function LandingPage() {
                 <Phone className="w-4 h-4 text-secondary" />{phone}
               </a>
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-whatsapp">
-                <svg className="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                <WhatsAppIcon className="w-4 h-4 text-secondary" />
                 WhatsApp
               </a>
               <a href={AIRBNB_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-airbnb">
-                <svg className="w-4 h-4 text-secondary" viewBox="0 0 24 24" fill="currentColor"><path d="M12.001 1.892a3.257 3.257 0 00-3.12 2.31C6.893 8.526 3.997 13.476 1.998 17.75c-.997 2.128.25 4.75 2.623 5.19 1.187.22 2.41-.164 3.25-1.024l4.128-4.222 4.128 4.222c.84.86 2.063 1.244 3.25 1.025 2.373-.44 3.62-3.063 2.623-5.19-1.999-4.274-4.895-9.224-6.883-13.548a3.257 3.257 0 00-3.12-2.31zm0 2.13c.553 0 1.058.32 1.301.82C15.29 8.895 18.2 13.87 20.2 18.15c.42.898-.117 1.942-1.08 2.12-.487.09-.98-.068-1.327-.419l-5.79-5.924-5.79 5.924a1.38 1.38 0 01-1.328.42c-.963-.18-1.5-1.223-1.08-2.121 2-4.28 4.908-9.255 6.898-13.308a1.42 1.42 0 011.3-.82z"/></svg>
+                <AirbnbIcon className="w-4 h-4 text-secondary" />
                 Airbnb
               </a>
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-instagram">
@@ -995,7 +995,7 @@ export default function LandingPage() {
       <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer"
         className="md:hidden fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center hover:bg-[#20bd5c] transition-colors"
         data-testid="mobile-whatsapp">
-        <svg viewBox="0 0 24 24" fill="currentColor" className="w-7 h-7"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        <WhatsAppIcon className="w-7 h-7" />
       </a>
 
       <ChatBox lang={lang} names={{ floor1: t.booking.floor1, floor2: t.booking.floor2, wholeHouse: t.booking.wholeHouse }} whatsappUrl={whatsappUrl} />

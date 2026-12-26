@@ -93,7 +93,7 @@ public sealed partial class SiteTexts
         && (match.Groups["language"].Value == "all") == (group == TextGroup.Contact)
         && string.Equals(match.Groups["group"].Value, group.ToString(), StringComparison.OrdinalIgnoreCase);
 
-    [GeneratedRegex(@"\A(?<language>all|az|en|ru)\.(?<group>[a-zA-Z]{1,20})(\.[a-zA-Z0-9]{1,30}){1,4}\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\A(?<language>all|az|en|ru|it)\.(?<group>[a-zA-Z]{1,20})(\.[a-zA-Z0-9]{1,30}){1,4}\z", RegexOptions.CultureInvariant)]
     private static partial Regex KeyPattern();
 
     [GeneratedRegex(@"\A\+[1-9][0-9]{7,14}\z", RegexOptions.CultureInvariant)]

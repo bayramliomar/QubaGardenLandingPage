@@ -5,17 +5,19 @@ namespace QubaGarden.Admin.Endpoints;
 
 internal static class StatsEndpoints
 {
-    private const int MaxAddresses = 100;
-
     private static readonly int[] Periods = [1, 7, 30, 90, 365, 1825];
 
-    public static void MapStats(this RouteGroupBuilder api) => api.MapGet("/stats", GetAsync);
+    public static void MapStats(this RouteGroupBuilder api)
+    {
+        api.MapGet("/stats", GetAsync);
+        api.MapGet("/stats/visits", GetVisitsAsync);
+    }
 
     private static async Task<IResult> GetAsync(int days, GetVisitStats stats, IVisitReader reader, CancellationToken cancellationToken)
     {
         if (!Periods.Contains(days))
         {
-            return Results.Problem("Belə dövr yoxdur.", statusCode: StatusCodes.Status400BadRequest);
+            return NoSuchPeriod();
         }
 
         var result = await stats.ForLastAsync(days, cancellationToken).ConfigureAwait(false);
@@ -28,15 +30,19 @@ internal static class StatsEndpoints
             result.Previous,
             result.ChangePercent,
             result.CountedSince,
-            Countries = Name(result.Countries, VisitNames.OfCountry),
-            Actions = Name(result.Actions, VisitNames.OfAction),
+            Countries = result.Countries.Select(country => new { Code = country.Name ?? string.Empty, Name = VisitNames.OfCountry(country.Name), country.Count }),
+            Actions = result.Actions.Select(action => action with { Name = VisitNames.OfAction(action.Name) }),
             Days = await reader.GetDaysAsync(result.Days, cancellationToken).ConfigureAwait(false),
             PreviousDays = await reader.GetDaysAsync(result.PreviousPeriod, cancellationToken).ConfigureAwait(false),
-            Addresses = (await reader.GetAddressesAsync(result.Days, MaxAddresses, cancellationToken).ConfigureAwait(false))
-                .Select(visitor => visitor with { Country = VisitNames.OfCountry(visitor.Country) }),
         });
     }
 
-    private static IEnumerable<VisitCount> Name(IEnumerable<VisitCount> items, Func<string?, string> nameOf) =>
-        items.Select(item => item with { Name = nameOf(item.Name) });
+    /// <param name="country">Ölkə kodu; boş — ölkəsi bilinməyənlər; yoxdursa — hamısı.</param>
+    private static async Task<IResult> GetVisitsAsync(
+        int days, string? country, GetVisitStats stats, GetVisitors visitors, CancellationToken cancellationToken) =>
+        Periods.Contains(days)
+            ? Results.Ok(await visitors.ExecuteAsync(stats.LastDays(days), country, cancellationToken).ConfigureAwait(false))
+            : NoSuchPeriod();
+
+    private static IResult NoSuchPeriod() => Results.Problem("Belə dövr yoxdur.", statusCode: StatusCodes.Status400BadRequest);
 }

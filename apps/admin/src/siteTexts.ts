@@ -12,6 +12,7 @@ const LANGUAGES: LanguageInfo[] = [
   { id: "az", name: "Azərbaycanca" },
   { id: "en", name: "İngiliscə" },
   { id: "ru", name: "Rusca" },
+  { id: "it", name: "İtalyanca" },
 ];
 
 const EVERY_LANGUAGE: LanguageInfo[] = [{ id: "all", name: "Bütün dillərdə" }];
@@ -71,8 +72,6 @@ export const textGroups = (): TextGroupInfo[] => [
     field("hero.subtitle", "Başlığın altındakı mətn"),
     field("hero.location", "Yer"),
     field("hero.book", "Düymə", "rezervasiya"),
-    { path: "hero.whatsapp", label: `${t("Düymə")}: WhatsApp` },
-    { path: "hero.airbnb", label: `${t("Düymə")}: Airbnb` },
   ] },
   { key: "about", title: t("Haqqımızda"), hint: "", fields: [
     field("about.title", "Başlıq"),

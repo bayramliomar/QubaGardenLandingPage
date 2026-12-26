@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, messageOf, type Stats, type VisitDay } from "../api";
-import { addDays, formatDay, formatMoment, monthNames, nightsBetween, weekdayNames } from "../dates";
+import { addDays, formatDay, monthNames, nightsBetween, weekdayNames } from "../dates";
 import { t, translateServer } from "../i18n";
 import { StockChart, type Point } from "../StockChart";
 import { Notice } from "../ui";
+import { VisitorList } from "../VisitorList";
 
 const PERIODS = [
   { days: 1, label: "Bu gün" },
@@ -71,7 +72,8 @@ function averages(days: VisitDay[], names: string[], groupOf: (day: string) => n
   });
 }
 
-function Bars({ title, note, items }: { title: string; note?: string; items: { name: string; value: number | null }[] }) {
+/** With `onPick` a row can be pressed. */
+function Bars({ title, note, items, onPick }: { title: string; note?: string; items: { name: string; value: number | null }[]; onPick?: (index: number) => void }) {
   const max = Math.max(1, ...items.map(({ value }) => value ?? 0));
   return (
     <section className="rounded-xl border border-line bg-white p-4">
@@ -79,9 +81,12 @@ function Bars({ title, note, items }: { title: string; note?: string; items: { n
       {note && <p className="text-sm text-soft">{note}</p>}
       {items.length === 0 && <p className="mt-3 text-sm text-soft">{t("Hələ yoxdur.")}</p>}
       <ul className="mt-3 space-y-2 text-sm">
-        {items.map(({ name, value }) => (
-          <li key={name}>
-            <div className="flex justify-between gap-3"><span>{name}</span><span className="tabular-nums">{value ?? "—"}</span></div>
+        {items.map(({ name, value }, index) => (
+          <li key={name} className="relative">
+            <div className="flex justify-between gap-3">
+              {onPick ? <button type="button" onClick={() => onPick(index)} className="underline decoration-line underline-offset-4 after:absolute after:-inset-y-1 after:inset-x-0 hover:text-forest">{name}</button> : <span>{name}</span>}
+              <span className="tabular-nums">{value ?? "—"}</span>
+            </div>
             <div className="mt-1 h-1.5 rounded-full bg-paper"><div className="h-full rounded-full bg-forest" style={{ width: `${((value ?? 0) / max) * 100}%` }} /></div>
           </li>
         ))}
@@ -117,10 +122,12 @@ export function StatsPage() {
   const [period, setPeriod] = useState(30);
   const [loaded, setLoaded] = useState<{ period: number; stats: Stats } | null>(null);
   const [error, setError] = useState("");
+  const [country, setCountry] = useState<string | null>(null);
 
   useEffect(() => {
     let current = true;
     setError("");
+    setCountry(null);
     api.stats(period).then(
       stats => { if (current) setLoaded({ period, stats }); },
       reason => { if (current) setError(messageOf(reason)); },
@@ -159,26 +166,16 @@ export function StatsPage() {
             <Total label={t("Saytda orta vaxt")} value={duration(stats.totals.averageSeconds)} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Bars title={t("Ölkələr")} note={t("Nəfər")} items={stats.countries.map(({ name, count }) => ({ name: translateServer(name), value: count }))} />
+            <Bars title={t("Ölkələr")} note={t("Nəfər")} items={stats.countries.map(({ name, count }) => ({ name: translateServer(name), value: count }))}
+              onPick={index => { setCountry(stats.countries[index].code); document.getElementById("visitors")?.scrollIntoView({ behavior: "smooth" }); }} />
             <Bars title={t("Saytda nə ediblər")} note={t("Neçə girişdə")} items={stats.actions.map(({ name, count }) => ({ name: translateServer(name), value: count }))} />
+          </div>
+          <VisitorList period={period} countries={stats.countries} country={country} onCountry={setCountry} />
+          <div className="grid gap-4 md:grid-cols-2">
             {period >= 7 && <Bars title={t("Həftənin günləri")} note={t("Gündə orta hesabla nəfər")} items={averages(days, weekdayNames(), weekdayOf)} />}
             {period >= 365 && <Bars title={t("Fəsillər")} note={t("Gündə orta hesabla nəfər")} items={averages(days, SEASONS.map(season => t(season)), seasonOf)} />}
             {period >= 365 && <Bars title={t("Aylar")} note={t("Gündə orta hesabla nəfər")} items={averages(days, monthNames(), monthOf)} />}
           </div>
-          <section className="rounded-xl border border-line bg-white p-4">
-            <h2 className="font-semibold">{t("IP ünvanları")}</h2>
-            <p className="text-sm text-soft">{t("Son 100 ünvan. 30 gündən sonra silinir, saylar qalır.")}</p>
-            <ul className="mt-3 divide-y divide-line text-sm">
-              {stats.addresses.map(({ address, country, visits, lastVisitAt }) => (
-                <li key={`${address}-${country}`} className="flex flex-wrap gap-x-4 gap-y-1 py-2">
-                  <span className="min-w-36 break-all font-mono">{address}</span>
-                  <span>{translateServer(country)}</span>
-                  <span className="text-soft">{t("Giriş: {count}", { count: visits })}</span>
-                  <time className="ml-auto text-soft tabular-nums">{formatMoment(lastVisitAt)}</time>
-                </li>
-              ))}
-            </ul>
-          </section>
         </>
       )}
     </div>

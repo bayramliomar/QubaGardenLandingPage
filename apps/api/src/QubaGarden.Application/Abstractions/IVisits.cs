@@ -29,7 +29,12 @@ public sealed record VisitDay(DateOnly Day, int People);
 
 public sealed record VisitCount(string? Name, int Count);
 
-public sealed record VisitorAddress(string Address, string? Country, int Visits, DateTimeOffset LastVisitAt);
+/// <summary>Bir giriş, baza necə saxlayırsa.</summary>
+/// <param name="Address">30 gündən sonra <c>null</c>.</param>
+/// <param name="Steps"><see cref="VisitStep"/> mətnləri.</param>
+public sealed record StoredVisit(
+    Guid Id, DateTimeOffset StartedAt, string? Country, string? Address, int Seconds,
+    IReadOnlyList<string> Actions, IReadOnlyList<string> Steps);
 
 /// <summary>Statistika — panel və bot.</summary>
 public interface IVisitReader
@@ -48,6 +53,7 @@ public interface IVisitReader
     /// <summary>Əməliyyatın edildiyi girişlərin sayı, çoxdan aza.</summary>
     Task<IReadOnlyList<VisitCount>> GetActionsAsync(DateRange days, CancellationToken cancellationToken);
 
-    /// <summary>Ən son gələn ünvanlar. Botun bu sütuna icazəsi yoxdur.</summary>
-    Task<IReadOnlyList<VisitorAddress>> GetAddressesAsync(DateRange days, int count, CancellationToken cancellationToken);
+    /// <summary>Girişlər, ən yenisi birinci. Botun ünvan və addım sütunlarına icazəsi yoxdur.</summary>
+    /// <param name="country">Yalnız bu ölkə; boş mətn — ölkəsi bilinməyənlər; <c>null</c> — hamısı.</param>
+    Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(DateRange days, string? country, int count, CancellationToken cancellationToken);
 }

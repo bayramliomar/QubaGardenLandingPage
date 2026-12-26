@@ -170,6 +170,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
     [InlineData("GET", "assistant")]
     [InlineData("PUT", "assistant/notes")]
     [InlineData("GET", "stats?days=7")]
+    [InlineData("GET", "stats/visits?days=7")]
     [InlineData("DELETE", "sessions")]
     public async Task Girissiz_hec_bir_unvan_acilmir(string method, string path)
     {
@@ -481,6 +482,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
             () => bot.AdminAccounts.ToListAsync(),
             () => bot.Blocks.ToListAsync(),
             () => bot.Visits.Select(visit => visit.Address).ToListAsync(),
+            () => bot.Visits.Select(visit => visit.Steps).ToListAsync(),
             () => bot.AuditLog.ExecuteDeleteAsync(),
             () => bot.Database.ExecuteSqlRawAsync(
                 "insert into audit_log (id, action, actor, details, occurred_at) values (gen_random_uuid(), 'admin.signed_in', 'telegram', 'IP 10.0.0.1', now())"),
@@ -574,10 +576,10 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         await using var host = new ApiFactory { ConnectionString = AdminDatabase.OwnerConnectionString };
         using var browser = host.CreateClient();
 
-        async Task VisitAsync(Guid id, int seconds, string address, string country, string[] actions, string agent = "Mozilla/5.0 Chrome/140")
+        async Task VisitAsync(Guid id, int seconds, string address, string country, string[] actions, string agent = "Mozilla/5.0 Chrome/140", string[]? steps = null)
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/v1/visits", UriKind.Relative));
-            request.Content = JsonContent.Create(new { id, seconds, actions });
+            request.Content = JsonContent.Create(new { id, seconds, actions, steps });
             request.Headers.Add("CF-Connecting-IP", address);
             request.Headers.Add("CF-IPCountry", country);
             request.Headers.TryAddWithoutValidation("User-Agent", agent);
@@ -587,7 +589,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
 
         var first = Guid.NewGuid();
         await VisitAsync(first, 0, "203.0.113.5", "AZ", []);
-        await VisitAsync(first, 60, "203.0.113.5", "AZ", ["whatsapp"]);
+        await VisitAsync(first, 60, "203.0.113.5", "AZ", ["whatsapp"], steps: ["0 hero", "10 floors", "25 photos:floor2", "40 location", "55 whatsapp"]);
         await VisitAsync(Guid.NewGuid(), 0, "203.0.113.5", "AZ", []);
         await VisitAsync(Guid.NewGuid(), 30, "203.0.113.6", "TR", ["whatsapp", "phone"]);
         await VisitAsync(Guid.NewGuid(), 30, "203.0.113.7", "US", [], "Googlebot/2.1");
@@ -604,7 +606,17 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         stats.GetProperty("countries").GetArrayLength().ShouldBe(2);
         JsonSerializer.Serialize(stats.GetProperty("actions"), Readable).ShouldBe("""[{"name":"WhatsApp","count":2},{"name":"Zəng","count":1}]""");
         stats.GetProperty("days").GetArrayLength().ShouldBe(1);
-        stats.GetProperty("addresses").GetArrayLength().ShouldBe(2);
+
+        // Hər giriş ayrıca: nə qədər qalıb, hansı bölmədə neçə saniyə, nəyə basıb.
+        (await GetJsonAsync("stats/visits?days=7")).GetArrayLength().ShouldBe(4);
+        (await GetJsonAsync("stats/visits?days=7&country=TR")).GetArrayLength().ShouldBe(2);
+        (await GetJsonAsync("stats/visits?days=7&country=")).GetArrayLength().ShouldBe(0);
+        var visit = (await GetJsonAsync("stats/visits?days=7&country=AZ")).EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == first);
+        visit.GetProperty("address").GetString().ShouldBe("203.0.113.5");
+        JsonSerializer.Serialize(visit.GetProperty("steps"), Readable).ShouldBe(
+            """[{"at":0,"name":"Ana səhifə","floor":null,"seconds":10},{"at":10,"name":"Evimiz bölməsi","floor":null,"seconds":30},"""
+            + """{"at":25,"name":"Mərtəbənin şəkillərinə baxmaq","floor":"floor2","seconds":null},"""
+            + """{"at":40,"name":"Yer və yol bölməsi","floor":null,"seconds":20},{"at":55,"name":"WhatsApp","floor":null,"seconds":null}]""");
         using var wrong = await _client.GetAsync(Api("stats?days=8"));
         wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
@@ -626,8 +638,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         await using var scope = host.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IVisitStore>()
             .ForgetAddressesAsync(DateTimeOffset.UtcNow.AddMinutes(1), CancellationToken.None);
+        (await GetJsonAsync("stats/visits?days=7")).EnumerateArray().ShouldAllBe(v => v.GetProperty("address").ValueKind == JsonValueKind.Null);
         var later = await GetJsonAsync("stats?days=7");
-        later.GetProperty("addresses").GetArrayLength().ShouldBe(0);
         later.GetProperty("totals").GetProperty("people").GetInt32().ShouldBe(2);
     }
 

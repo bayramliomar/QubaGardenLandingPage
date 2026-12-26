@@ -11,7 +11,7 @@ public sealed class RecordVisit(IVisitStore store, TimeProvider timeProvider)
     public const int MaxPerDay = 5000;
 
     public async Task ExecuteAsync(
-        Guid id, int seconds, IReadOnlyCollection<string> actions, string? country, string? address,
+        Guid id, int seconds, IReadOnlyCollection<string> actions, IReadOnlyCollection<string> steps, string? country, string? address,
         CancellationToken cancellationToken = default)
     {
         // İkinci cəhd: açılış və bağlanış sorğusu eyni anda gələ bilər.
@@ -35,7 +35,7 @@ public sealed class RecordVisit(IVisitStore store, TimeProvider timeProvider)
                 store.Add(visit);
             }
 
-            visit.Update(seconds, actions);
+            visit.Update(seconds, actions, steps);
 
             if (await store.SaveAsync(cancellationToken).ConfigureAwait(false))
             {

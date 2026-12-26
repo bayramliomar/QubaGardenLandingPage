@@ -40,8 +40,8 @@ public sealed class VisitReportsTests
         public Task<IReadOnlyList<VisitCount>> GetActionsAsync(DateRange days, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<VisitCount>>([new(VisitActions.WhatsApp, 4)]);
 
-        public Task<IReadOnlyList<VisitorAddress>> GetAddressesAsync(DateRange days, int count, CancellationToken cancellationToken) =>
-            throw new NotSupportedException("Bot ünvanları oxumamalıdır.");
+        public Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(DateRange days, string? country, int count, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("Bot ayrı-ayrı girişləri oxumamalıdır.");
     }
 
     private readonly Clock _clock = new();

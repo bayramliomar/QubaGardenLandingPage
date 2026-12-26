@@ -4,7 +4,7 @@ using QubaGarden.Application.Visits;
 
 namespace QubaGarden.Api;
 
-internal sealed record VisitRequest(Guid Id, int Seconds, string[]? Actions);
+internal sealed record VisitRequest(Guid Id, int Seconds, string[]? Actions, string[]? Steps);
 
 /// <summary><c>POST /v1/visits</c> — sayt açılanda və bağlananda brauzer göndərir.</summary>
 /// <remarks>
@@ -13,7 +13,7 @@ internal sealed record VisitRequest(Guid Id, int Seconds, string[]? Actions);
 /// </remarks>
 internal static partial class VisitEndpoint
 {
-    private const int MaxBodyBytes = 2048;
+    private const int MaxBodyBytes = 4096;
 
     public static void MapVisits(this IEndpointRouteBuilder app) =>
         app.MapPost("/v1/visits", HandleAsync).WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
@@ -30,7 +30,8 @@ internal static partial class VisitEndpoint
         if (agent.Length > 0 && !Robot().IsMatch(agent))
         {
             await recordVisit.ExecuteAsync(
-                    request.Id, request.Seconds, request.Actions ?? [], CountryOf(http.Headers), VisitorAddress.Of(http.Headers), cancellationToken)
+                    request.Id, request.Seconds, request.Actions ?? [], request.Steps ?? [], CountryOf(http.Headers),
+                    VisitorAddress.Of(http.Headers), cancellationToken)
                 .ConfigureAwait(false);
         }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Check, SendHorizontal, X } from "lucide-react";
 import { ask, chatTexts, MAX_QUESTION, splitLinks, type Failure, type Stay } from "@/chat";
 import { ChatFace } from "@/ChatFace";
@@ -15,6 +15,8 @@ export interface ChatWindowProps {
 }
 interface Message { isGuest: boolean; text: string; stay?: Stay | null }
 
+/** From the top of the chat to the ground under Qubi in the bar: the house ends a little above the edge of its picture. */
+const FACE_FOOT = 40;
 const UNITS = ["floor1", "floor2", "wholeHouse"] as const;
 
 export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }: ChatWindowProps) {
@@ -28,6 +30,19 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
+  const fall = useRef<HTMLSpanElement>(null);
+  /** Only the first time: someone who comes back to the chat wants to read. */
+  const [isFalling, setIsFalling] = useState(true);
+
+  // Next to the chat Qubi lands on the level of its foot. On a phone the chat fills the screen, so there it lands on the box for writing.
+  useLayoutEffect(() => {
+    if (!isOpen || !isFalling || !fall.current || !panel.current || !foot.current) return;
+    const isBeside = window.matchMedia("(width >= 48rem)").matches;
+    fall.current.style.setProperty("--aside", isBeside ? "-3.75rem" : "0px");
+    fall.current.style.setProperty("--fall", `${(isBeside ? panel.current.offsetHeight : foot.current.offsetTop) - FACE_FOOT}px`);
+    return () => setIsFalling(false);
+  }, [isOpen, isFalling]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -45,7 +60,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
     const visible = window.visualViewport;
     if (!isOpen || !visible) return;
     const fit = () => {
-      panel.current?.style.setProperty("--chat-top", `${visible.offsetTop}px`);
+      document.documentElement.style.setProperty("--chat-top", `${visible.offsetTop}px`);
       panel.current?.style.setProperty("--chat-height", `${visible.height}px`);
     };
     fit();
@@ -80,10 +95,13 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(draft); };
 
   return (
+    <>
     <div ref={panel} role="dialog" aria-label={t.title} tabIndex={-1} hidden={!isOpen} data-testid="chat-window"
       className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(40rem,calc(100dvh-3rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
       <div className="flex items-center justify-between bg-primary py-1 pl-4 pr-1 text-primary-foreground">
-        <p className="flex items-center gap-2 font-medium"><ChatFace className="size-9" />{t.title}</p>
+        <p className="flex h-11 items-center pl-11 font-medium">
+          {t.title}
+        </p>
         <button type="button" onClick={onClose} aria-label={t.close} data-testid="button-chat-close" className="flex size-11 items-center justify-center"><X className="size-5" aria-hidden /></button>
       </div>
 
@@ -113,7 +131,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         <div ref={end} />
       </div>
 
-      <div className="space-y-2 border-t border-border bg-card p-3">
+      <div ref={foot} className="space-y-2 border-t border-border bg-card p-3">
         <form onSubmit={submit} className="flex items-end gap-2">
           <textarea ref={input} value={draft} onChange={event => setDraft(event.target.value)} rows={1} maxLength={MAX_QUESTION}
             onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) submit(event); }}
@@ -127,6 +145,12 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         <p className="text-xs leading-snug text-muted-foreground">{t.privacy}</p>
       </div>
     </div>
+    {/* Apart from the chat, which cuts off whatever leaves it. It stands where the chat's bar is. */}
+    <div hidden={!isOpen} aria-hidden className="pointer-events-none fixed left-0 top-[var(--chat-top,0px)] z-[61] size-0 md:bottom-6 md:left-auto md:right-[25.5rem] md:top-auto md:h-[min(40rem,calc(100dvh-3rem))]">
+      <span ref={fall} onAnimationEnd={event => { if (event.animationName === "qubi-fall") setIsFalling(false); }}
+        className={`absolute left-4 top-2 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>
+    </div>
+    </>
   );
 }
 

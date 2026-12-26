@@ -9,6 +9,9 @@ public sealed class SiteVisit
     /// <summary>Açıq unudulmuş səhifə ortalamanı pozmamalıdır.</summary>
     public const int MaxSeconds = 2 * 60 * 60;
 
+    /// <summary>Saxta sorğu bazanı doldurmasın.</summary>
+    public const int MaxSteps = 60;
+
     private SiteVisit()
     {
     }
@@ -34,6 +37,9 @@ public sealed class SiteVisit
 
     public List<string> Actions { get; private set; } = [];
 
+    /// <summary>Saytdakı yolu, <see cref="VisitStep"/> mətni kimi. 27.12.2026-dan əvvəlki girişlərdə boşdur.</summary>
+    public List<string> Steps { get; private set; } = [];
+
     public static SiteVisit Start(
         Guid id, DateTimeOffset now, DateOnly day, string? country, string? address, bool isNewPerson) => new()
     {
@@ -46,12 +52,20 @@ public sealed class SiteVisit
     };
 
     /// <summary>Brauzer həmişə cəmi göndərir: təkrar və ya gec gələn sorğu nəticəni azaltmır və ikiqat saymır.</summary>
-    public void Update(int seconds, IEnumerable<string> actions)
+    public void Update(int seconds, IEnumerable<string> actions, IEnumerable<string> steps)
     {
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(steps);
 
         Seconds = Math.Max(Seconds, Math.Clamp(seconds, 0, MaxSeconds));
         Actions = [.. Actions.Union(actions.Where(VisitActions.All.Contains))];
+
+        // Addımlar yalnız artır: qısa siyahı gec gələn köhnə sorğudur.
+        List<string> known = [.. steps.Take(MaxSteps).Where(step => VisitStep.Parse(step) is not null)];
+        if (known.Count > Steps.Count)
+        {
+            Steps = known;
+        }
     }
 
     /// <summary>Cloudflare bilinməyən ölkəyə <c>XX</c>, Tor-a <c>T1</c> yazır.</summary>

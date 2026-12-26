@@ -1,4 +1,4 @@
-﻿import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import {
   MapPin, Phone, Mountain, Play,
@@ -33,7 +33,7 @@ const MAPS_EMBED = "https://maps.google.com/maps?q=41.2389011,48.3042423&output=
 const AIRBNB_URL = "https://www.airbnb.co.uk/users/profile/1720408629445485767?previous_page_name=PdpHomeMarketplace";
 const INSTAGRAM_URL = "https://www.instagram.com/qubagardenresort/";
 const INSTAGRAM_HANDLE = "@qubagardenresort";
-/* â”€â”€â”€ hooks â”€â”€â”€ */
+/* ─── hooks ─── */
 function useLang() {
   const [lang, setLangState] = useState(firstLanguage);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
@@ -101,7 +101,7 @@ function mergeUniqueStrings(...groups: string[][]): string[] {
   return merged;
 }
 
-/* â”€â”€â”€ scroll reveal â”€â”€â”€ */
+/* ─── scroll reveal ─── */
 function Reveal({ children, delay = 0, className = "", y = 14 }: {
   children: React.ReactNode; delay?: number; className?: string; y?: number;
 }) {
@@ -118,7 +118,7 @@ function Reveal({ children, delay = 0, className = "", y = 14 }: {
 }
 
 
-/* â”€â”€â”€ floor carousel â”€â”€â”€ */
+/* ─── floor carousel ─── */
 function FloorCarousel({ images, name, testId }: { images: string[]; name: string; testId: string }) {
   const [idx, setIdx] = useState(0);
   const prev = () => setIdx(i => (i - 1 + images.length) % images.length);
@@ -148,7 +148,7 @@ function FloorCarousel({ images, name, testId }: { images: string[]; name: strin
   );
 }
 
-/* â”€â”€â”€ video slot â”€â”€â”€ */
+/* ─── video slot ─── */
 function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; poster?: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -179,7 +179,7 @@ function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; 
 }
 
 
-/* â”€â”€â”€ amenity icon â”€â”€â”€ */
+/* ─── amenity icon ─── */
 function AmenityIcon({ name }: { name: string }) {
   const n = name.toLowerCase();
   if (n.includes('wi-fi') || n.includes('wifi')) return <Wifi className="w-6 h-6" />;
@@ -197,7 +197,7 @@ function AmenityIcon({ name }: { name: string }) {
   return <Utensils className="w-6 h-6" />;
 }
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• LANDING PAGE â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ─── landing page ─── */
 export default function LandingPage() {
   const { lang, setLang } = useLang();
   const content = useSiteContent();
@@ -482,7 +482,7 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-background">
 
-      {/* â”€â”€ Navbar â”€â”€ */}
+      {/* ── Navbar ── */}
       <nav className={`fixed top-0 left-0 right-0 z-50 transition-all duration-400 ${scrolled ? 'bg-white/96 backdrop-blur-md shadow-sm border-b border-border/60' : 'bg-transparent'}`}>
         <div className="container mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
           <button onClick={() => scrollTo('hero')}
@@ -516,7 +516,7 @@ export default function LandingPage() {
         </div>
       </nav>
 
-      {/* â”€â”€ Hero â”€â”€ */}
+      {/* ── Hero ── */}
       <section id="hero" ref={heroSectionRef} className="relative min-h-[100svh] flex items-center justify-center overflow-hidden pt-32 lg:pt-24 pb-28"
         onTouchStart={event => { heroTouchX.current = event.touches[0]?.clientX ?? null; }}
         onTouchEnd={event => {
@@ -577,7 +577,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ Booking / Contact â”€â”€ */}
+      {/* ── Booking / Contact ── */}
       <section id="booking" className="pt-10 pb-16 sm:pt-14 sm:pb-24 bg-card">
         <div className="container mx-auto max-w-6xl px-3 min-[420px]:px-4">
           <Reveal className="text-center mb-12">
@@ -755,7 +755,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ Floors â”€â”€ */}
+      {/* ── Floors ── */}
       <section id="floors" className="pt-10 pb-16 sm:pt-14 sm:pb-24">
         <div className="container mx-auto px-4 max-w-6xl">
           <Reveal className="text-center mb-12 sm:mb-16">
@@ -797,7 +797,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ About â”€â”€ */}
+      {/* ── About ── */}
       <section id="about" ref={aboutSectionRef} className="relative min-h-[100svh] pt-10 pb-16 sm:pt-14 sm:pb-24 overflow-hidden">
         <motion.video key={aboutVideo?.url}
           ref={aboutVideoRef}
@@ -853,7 +853,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ Amenities â”€â”€ */}
+      {/* ── Amenities ── */}
       <section id="amenities" className="pt-10 pb-16 sm:pt-14 sm:pb-24 bg-card">
         <div className="container mx-auto px-4 max-w-5xl">
           <Reveal className="text-center mb-12">
@@ -875,7 +875,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ Why Us â”€â”€ */}
+      {/* ── Why Us ── */}
       <section id="whyus" className="pt-10 pb-16 sm:pt-14 sm:pb-24">
         <div className="container mx-auto px-4 max-w-5xl">
           <Reveal className="text-center mb-12">
@@ -955,7 +955,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* â”€â”€ Footer â”€â”€ */}
+      {/* ── Footer ── */}
       <footer className="bg-zinc-950 py-12 sm:py-14 text-zinc-400">
         <div className="container mx-auto px-4 max-w-5xl">
           <div className="grid gap-8 sm:grid-cols-3 mb-10">
@@ -986,12 +986,12 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="border-t border-zinc-800 pt-6 text-center text-sm text-zinc-600">
-            Â© {new Date().getFullYear()} {t.siteName}. {t.footer.rights}
+            © {new Date().getFullYear()} {t.siteName}. {t.footer.rights}
           </div>
         </div>
       </footer>
 
-      {/* â”€â”€ Mobile sticky WhatsApp â”€â”€ */}
+      {/* ── Mobile sticky WhatsApp ── */}
       <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer"
         className="md:hidden fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center hover:bg-[#20bd5c] transition-colors"
         data-testid="mobile-whatsapp">

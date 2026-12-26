@@ -6,9 +6,9 @@ import { dateText, maskDateText, parseDateText } from "@/dateText";
 interface CalendarWords { months: readonly string[]; weekdays: readonly string[]; previous: string; next: string }
 
 /** A date that is typed, or picked from a small calendar where taken days cannot be pressed. */
-export function DateField({ label, value, min, max, placeholder, testId, opensAt, alignRight = false, calendar, canPick, onChange, onPick }: {
+export function DateField({ label, value, min, max, placeholder, testId, opensAt, alignEnd = false, calendar, canPick, onChange, onPick }: {
   label: string; value: string; min: string; max: string; placeholder: string; testId: string;
-  opensAt: string; alignRight?: boolean; calendar: CalendarWords; canPick: (day: Date) => boolean;
+  opensAt: string; alignEnd?: boolean; calendar: CalendarWords; canPick: (day: Date) => boolean;
   onChange: (key: string) => void; onPick: (key: string) => void;
 }) {
   const [draft, setDraft] = useState(dateText(value));
@@ -50,26 +50,26 @@ export function DateField({ label, value, min, max, placeholder, testId, opensAt
           className="mt-1 block w-full min-w-0 bg-transparent text-sm font-medium text-foreground placeholder:text-xs placeholder:font-normal sm:placeholder:text-sm placeholder:text-muted-foreground/70 focus:outline-none" />
       </div>
       {open && (
-        <MonthPopup key={opensAt} value={value} min={min} max={max} opensAt={opensAt} alignRight={alignRight} words={calendar} canPick={canPick}
+        <MonthPopup key={opensAt} value={value} min={min} max={max} opensAt={opensAt} alignEnd={alignEnd} words={calendar} canPick={canPick}
           onPick={key => { onPick(key); setOpen(false); }} />
       )}
     </div>
   );
 }
 
-function MonthPopup({ value, min, max, opensAt, alignRight, words, canPick, onPick }: {
-  value: string; min: string; max: string; opensAt: string; alignRight: boolean; words: CalendarWords;
+function MonthPopup({ value, min, max, opensAt, alignEnd, words, canPick, onPick }: {
+  value: string; min: string; max: string; opensAt: string; alignEnd: boolean; words: CalendarWords;
   canPick: (day: Date) => boolean; onPick: (key: string) => void;
 }) {
   const [month, setMonth] = useState(() => startOfMonth(parseDateKey(opensAt)));
   const monthKey = formatDateKey(month).slice(0, 7);
   const arrow = "flex h-9 w-9 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent disabled:invisible";
   return (
-    <div data-testid="date-popup" className={`absolute top-full z-30 mt-2 w-[min(18rem,calc(100vw-4.5rem))] rounded-2xl bg-card p-3 shadow-[0_8px_40px_rgb(0_0_0/0.14)] ${alignRight ? "right-0" : "left-0"}`}>
+    <div data-testid="date-popup" className={`absolute top-full z-30 mt-2 w-[min(18rem,calc(100vw-4.5rem))] rounded-2xl bg-card p-3 shadow-[0_8px_40px_rgb(0_0_0/0.14)] ${alignEnd ? "end-0" : "start-0"}`}>
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" className={arrow} aria-label={words.previous} disabled={monthKey <= min.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft className="h-4 w-4" /></button>
+        <button type="button" className={arrow} aria-label={words.previous} disabled={monthKey <= min.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, -1))}><ChevronLeft className="h-4 w-4 rtl:-scale-x-100" /></button>
         <p className="text-sm font-medium">{words.months[month.getMonth()]} {month.getFullYear()}</p>
-        <button type="button" className={arrow} aria-label={words.next} disabled={monthKey >= max.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight className="h-4 w-4" /></button>
+        <button type="button" className={arrow} aria-label={words.next} disabled={monthKey >= max.slice(0, 7)} onClick={() => setMonth(shiftMonth(month, 1))}><ChevronRight className="h-4 w-4 rtl:-scale-x-100" /></button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {words.weekdays.map(day => <span key={day} className="pb-1 text-[10px] text-muted-foreground">{day}</span>)}

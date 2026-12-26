@@ -38,11 +38,11 @@ export function LanguageSelect({ lang, onChange, isOnVideo }: { lang: Language; 
       </button>
       {isOpen && (
         <div role="menu" aria-label="Language" data-testid="menu-language"
-          className={`language-menu absolute right-0 top-full mt-2 w-44 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl ${isOnVideo ? "border-white/20 bg-black/60 text-white" : "border-border bg-background text-foreground"}`}>
+          className={`language-menu absolute end-0 top-full mt-2 w-44 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl ${isOnVideo ? "border-white/20 bg-black/60 text-white" : "border-border bg-background text-foreground"}`}>
           {LANGUAGES.map(id => (
             <button key={id} type="button" role="menuitemradio" aria-checked={id === lang} lang={id} data-testid={`language-${id}`}
               onClick={() => { onChange(id); setIsOpen(false); button.current?.focus(); }}
-              className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-left text-sm outline-none transition-colors ${id === lang ? "font-medium" : isOnVideo ? "text-white/80" : "text-muted-foreground"} ${isOnVideo ? "hover:bg-white/15 focus-visible:bg-white/15" : "hover:bg-primary/10 focus-visible:bg-primary/10"}`}>
+              className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-start text-sm outline-none transition-colors ${id === lang ? "font-medium" : isOnVideo ? "text-white/80" : "text-muted-foreground"} ${isOnVideo ? "hover:bg-white/15 focus-visible:bg-white/15" : "hover:bg-primary/10 focus-visible:bg-primary/10"}`}>
               {LANGUAGE_NAMES[id]}
               {id === lang && <Check className="h-4 w-4 text-secondary" aria-hidden />}
             </button>

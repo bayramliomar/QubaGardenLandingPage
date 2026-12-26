@@ -11,9 +11,16 @@ const RUSSIAN = new Set([
     "Almaty", "Qyzylorda", "Qostanay", "Aqtobe", "Aqtau", "Atyrau", "Oral", "Bishkek"].map(city => `Asia/${city}`),
 ]);
 
+/** Where Arabic is the language to start with. */
+const ARABIC = new Set([
+  ...["Riyadh", "Dubai", "Kuwait", "Qatar", "Bahrain", "Muscat", "Aden", "Baghdad", "Amman", "Beirut", "Damascus", "Gaza", "Hebron"].map(city => `Asia/${city}`),
+  ...["Cairo", "Tripoli", "Tunis", "Algiers", "Casablanca", "Khartoum"].map(city => `Africa/${city}`),
+]);
+
 export function languageOf(timeZone: string | undefined): Language {
   if (timeZone === "Asia/Baku") return "az";
   if (timeZone === "Europe/Rome") return "it";
+  if (timeZone !== undefined && ARABIC.has(timeZone)) return "ar";
   return timeZone !== undefined && RUSSIAN.has(timeZone) ? "ru" : "en";
 }
 

@@ -201,7 +201,7 @@ function TextBox({ language, lang, label, original, changed, value, onChange }: 
           </button>
         )}
       </div>
-      <textarea aria-label={`${label}, ${language}`} lang={lang === "all" ? undefined : lang} inputMode={original.kind === "phone" ? "tel" : undefined} value={text} maxLength={MAX_LENGTH} placeholder={original.text}
+      <textarea aria-label={`${label}, ${language}`} lang={lang === "all" ? undefined : lang} dir={lang === "ar" ? "rtl" : undefined} inputMode={original.kind === "phone" ? "tel" : undefined} value={text} maxLength={MAX_LENGTH} placeholder={original.text}
         rows={original.kind === "list" ? Math.min(12, text.split("\n").length + 1) : Math.min(8, Math.ceil(Math.max(text.length, 1) / 34))}
         onChange={event => onChange(event.target.value)}
         className={`w-full rounded-lg border bg-white px-3 py-2 text-base md:text-sm ${changed ? "border-forest" : "border-line"}`} />

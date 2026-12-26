@@ -13,6 +13,7 @@ const LANGUAGES: LanguageInfo[] = [
   { id: "en", name: "İngiliscə" },
   { id: "ru", name: "Rusca" },
   { id: "it", name: "İtalyanca" },
+  { id: "ar", name: "Ərəbcə" },
 ];
 
 const EVERY_LANGUAGE: LanguageInfo[] = [{ id: "all", name: "Bütün dillərdə" }];

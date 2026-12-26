@@ -26,6 +26,7 @@ public sealed class SiteTextsTests
     [Theory]
     [InlineData("az.hero.title")]
     [InlineData("it.hero.title")]
+    [InlineData("ar.hero.title")]
     [InlineData("de.whyUs.title")]
     [InlineData("all.whyUs.title")]
     [InlineData("whyUs.title")]

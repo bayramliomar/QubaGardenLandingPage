@@ -112,7 +112,7 @@ export function WholeHouse({ whole, floors }: { whole: Whole; floors: readonly [
       <div className="rounded-2xl bg-primary/10 p-5 text-center sm:p-6">
         <h4 className="text-lg">{whole.total}</h4>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{summaryLine(whole)}</p>
-        <ul className="mt-4 flex flex-col items-start gap-3 text-left sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">
+        <ul className="mt-4 flex flex-col items-start gap-3 text-start sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8">
           {whole.beds.map(item => <Item key={item} text={item} />)}
         </ul>
       </div>

@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { type Language, LANG_KEY } from "@/i18n";
+import { directionOf, type Language, LANG_KEY } from "@/i18n";
 import { BACKDROP_URL, fetchContent, loadCachedContent, tryAlternateImageFormat, type SiteMedia } from "@/media";
 import { translate } from "@/siteTexts";
 import {
@@ -36,7 +36,7 @@ const INSTAGRAM_HANDLE = "@qubagardenresort";
 /* ─── hooks ─── */
 function useLang() {
   const [lang, setLangState] = useState(firstLanguage);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = directionOf(lang); }, [lang]);
   const setLang = useCallback((l: Language) => { localStorage.setItem(LANG_KEY, l); setLangState(l); }, []);
   return { lang, setLang };
 }
@@ -75,7 +75,7 @@ const AirbnbIcon = ({ className }: { className: string }) => (
 );
 
 function getLocale(lang: Language): string {
-  return { az: "az-AZ", en: "en-US", ru: "ru-RU", it: "it-IT" }[lang];
+  return { az: "az-AZ", en: "en-US", ru: "ru-RU", it: "it-IT", ar: "ar-AE" }[lang];
 }
 
 function mergeDateSets(...sets: Set<string>[]): Set<string> {
@@ -131,11 +131,11 @@ function FloorCarousel({ images, name, testId }: { images: string[]; name: strin
       </div>
       {images.length > 1 && (
         <>
-          <button data-action="photos" onClick={prev} aria-label="prev" className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
-            <ChevronLeft className="w-5 h-5" />
+          <button data-action="photos" onClick={prev} aria-label="prev" className="absolute start-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+            <ChevronLeft className="w-5 h-5 rtl:-scale-x-100" />
           </button>
-          <button data-action="photos" onClick={next} aria-label="next" className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
-            <ChevronRight className="w-5 h-5" />
+          <button data-action="photos" onClick={next} aria-label="next" className="absolute end-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+            <ChevronRight className="w-5 h-5 rtl:-scale-x-100" />
           </button>
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
             {images.map((_, i) => (
@@ -166,7 +166,7 @@ function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; 
       </div>
       {open && (
         <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4">
-          <button onClick={() => setOpen(false)} className="absolute top-4 right-4 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-colors">
+          <button onClick={() => setOpen(false)} className="absolute top-4 end-4 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-colors">
             <X className="w-5 h-5" />
           </button>
           <div className="w-full max-w-4xl aspect-video">
@@ -183,16 +183,16 @@ function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; 
 function AmenityIcon({ name }: { name: string }) {
   const n = name.toLowerCase();
   if (n.includes('wi-fi') || n.includes('wifi')) return <Wifi className="w-6 h-6" />;
-  if (n.includes('tv') || n.includes('smart')) return <Tv className="w-6 h-6" />;
+  if (n.includes('تلفاز') || n.includes('tv') || n.includes('smart')) return <Tv className="w-6 h-6" />;
   if (n.includes('kondi') || n.includes('air')) return <Wind className="w-6 h-6" />;
-  if (n.includes('soyudu') || n.includes('frig') || n.includes('холодил')) return <Refrigerator className="w-6 h-6" />;
-  if (n.includes('mikrodalğa') || n.includes('micro') || n.includes('микро')) return <Microwave className="w-6 h-6" />;
-  if (n.includes('parkinq') || n.includes('parking') || n.includes('парков') || n.includes('parchegg')) return <Car className="w-6 h-6" />;
-  if (n.includes('balkon') || n.includes('balc')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('mənzərə') || n.includes('view') || n.includes('вид') || n.includes('vista')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('həyət') || n.includes('yard') || n.includes('двор') || n.includes('cortile')) return <Mountain className="w-6 h-6" />;
-  if (n.includes('çaydanı') || n.includes('kettle') || n.includes('чайн') || n.includes('bollit')) return <Coffee className="w-6 h-6" />;
-  if (n.includes('su') || n.includes('water') || n.includes('вод') || n.includes('acqua')) return <Check className="w-6 h-6" />;
+  if (n.includes('ثلاجة') || n.includes('soyudu') || n.includes('frig') || n.includes('холодил')) return <Refrigerator className="w-6 h-6" />;
+  if (n.includes('ميكروويف') || n.includes('mikrodalğa') || n.includes('micro') || n.includes('микро')) return <Microwave className="w-6 h-6" />;
+  if (n.includes('موقف') || n.includes('parkinq') || n.includes('parking') || n.includes('парков') || n.includes('parchegg')) return <Car className="w-6 h-6" />;
+  if (n.includes('شرفة') || n.includes('balkon') || n.includes('balc')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('إطلالة') || n.includes('mənzərə') || n.includes('view') || n.includes('вид') || n.includes('vista')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('فناء') || n.includes('həyət') || n.includes('yard') || n.includes('двор') || n.includes('cortile')) return <Mountain className="w-6 h-6" />;
+  if (n.includes('غلاية') || n.includes('çaydanı') || n.includes('kettle') || n.includes('чайн') || n.includes('bollit')) return <Coffee className="w-6 h-6" />;
+  if (n.includes('ماء') || n.includes('su') || n.includes('water') || n.includes('вод') || n.includes('acqua')) return <Check className="w-6 h-6" />;
   if (n.includes('mətbəx') || n.includes('kitchen') || n.includes('кухн')) return <Utensils className="w-6 h-6" />;
   return <Utensils className="w-6 h-6" />;
 }
@@ -242,6 +242,7 @@ export default function LandingPage() {
     az: { previous: 'Əvvəlki video', next: 'Növbəti video', play: 'Videonu oynat', pause: 'Videonu dayandır', mute: 'Səsi bağla', unmute: 'Səsi aç', slide: 'Video' },
     en: { previous: 'Previous video', next: 'Next video', play: 'Play video', pause: 'Pause video', mute: 'Mute video', unmute: 'Unmute video', slide: 'Video' },
     it: { previous: 'Video precedente', next: 'Video successivo', play: 'Riproduci il video', pause: 'Ferma il video', mute: 'Disattiva l’audio', unmute: 'Attiva l’audio', slide: 'Video' },
+    ar: { previous: 'الفيديو السابق', next: 'الفيديو التالي', play: 'تشغيل الفيديو', pause: 'إيقاف الفيديو', mute: 'كتم الصوت', unmute: 'تشغيل الصوت', slide: 'فيديو' },
     ru: { previous: 'Предыдущее видео', next: 'Следующее видео', play: 'Воспроизвести видео', pause: 'Остановить видео', mute: 'Выключить звук', unmute: 'Включить звук', slide: 'Видео' },
   }[lang];
 
@@ -523,7 +524,7 @@ export default function LandingPage() {
           if (heroTouchX.current === null) return;
           const distance = event.changedTouches[0]?.clientX - heroTouchX.current;
           heroTouchX.current = null;
-          if (distance !== undefined && Math.abs(distance) > 60) selectHeroSlide(heroIndex + (distance < 0 ? 1 : -1));
+          if (distance !== undefined && Math.abs(distance) > 60) selectHeroSlide(heroIndex + ((distance < 0) === (directionOf(lang) === "ltr") ? 1 : -1));
         }}>
         <div className="absolute inset-0 z-0">
           <HeroBackdrop slides={heroSlides} index={heroIndex % heroSlides.length} play={heroShouldPlay} muted={heroMuted} onBlocked={() => setHeroPlaying(false)} />
@@ -556,7 +557,7 @@ export default function LandingPage() {
           </motion.div>
         </div>
         <div className="absolute bottom-5 sm:bottom-8 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 sm:gap-3 rounded-full border border-white/25 bg-black/35 px-3 py-2 text-white backdrop-blur-md" aria-label="Video slider">
-          <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous" className="p-1.5 hover:text-secondary"><ChevronLeft className="h-5 w-5" /></button>
+          <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous" className="p-1.5 hover:text-secondary"><ChevronLeft className="h-5 w-5 rtl:-scale-x-100" /></button>
           <div className="flex items-center gap-2">
             {heroSlides.map((slide, index) => (
               <button key={slide.url} type="button" onClick={() => selectHeroSlide(index)}
@@ -564,7 +565,7 @@ export default function LandingPage() {
                 data-testid={`hero-video-slide-${index}`} className={`h-2.5 w-2.5 rounded-full transition-colors ${index === heroIndex ? 'bg-white' : 'bg-white/40 hover:bg-white/70'}`} />
             ))}
           </div>
-          <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next" className="p-1.5 hover:text-secondary"><ChevronRight className="h-5 w-5" /></button>
+          <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next" className="p-1.5 hover:text-secondary"><ChevronRight className="h-5 w-5 rtl:-scale-x-100" /></button>
           <span className="h-5 w-px bg-white/30" />
           <button type="button" onClick={() => { if (heroShouldPlay) setHeroPlaying(false); else { setHeroManualPlay(true); setHeroPlaying(true); } }}
             aria-label={heroShouldPlay ? sliderLabels.pause : sliderLabels.play} data-testid="hero-video-play" className="p-1.5 hover:text-secondary">
@@ -599,7 +600,7 @@ export default function LandingPage() {
                   </div>
 
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="text-center sm:text-left">
+                    <div className="text-center sm:text-start">
                       <h3 className="font-serif text-2xl font-normal lining-nums tracking-tight text-foreground/80 sm:text-3xl capitalize">{monthLabel}</h3>
                       <p className="mx-auto max-w-[250px] lg:max-w-none text-[11px] min-[390px]:text-xs sm:text-sm text-muted-foreground leading-relaxed">{t.booking.selectDates}</p>
                     </div>
@@ -610,7 +611,7 @@ export default function LandingPage() {
                         className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full bg-muted/70 text-foreground hover:bg-accent transition-colors"
                         aria-label={t.booking.previousMonth}
                       >
-                        <ChevronLeft className="w-4 h-4 mx-auto" />
+                        <ChevronLeft className="w-4 h-4 mx-auto rtl:-scale-x-100" />
                       </button>
                       <button
                         type="button"
@@ -618,7 +619,7 @@ export default function LandingPage() {
                         className="w-9 h-9 min-[390px]:w-10 min-[390px]:h-10 rounded-full bg-muted/70 text-foreground hover:bg-accent transition-colors"
                         aria-label={t.booking.nextMonth}
                       >
-                        <ChevronRight className="w-4 h-4 mx-auto" />
+                        <ChevronRight className="w-4 h-4 mx-auto rtl:-scale-x-100" />
                       </button>
                     </div>
                   </div>
@@ -662,7 +663,7 @@ export default function LandingPage() {
                               disabled={isBlocked}
                               aria-label={key}
                             >
-                              <span className="absolute top-1 left-1 lg:top-2 lg:left-2 text-[8px] min-[390px]:text-[9px] lg:text-xs leading-none">{cell.getDate()}</span>
+                              <span className="absolute top-1 start-1 lg:top-2 lg:start-2 text-[8px] min-[390px]:text-[9px] lg:text-xs leading-none">{cell.getDate()}</span>
                             </button>
                           );
                         })}
@@ -674,7 +675,7 @@ export default function LandingPage() {
                     <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full border border-green-200 bg-green-50" /> {t.booking.available}</span>
                     <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full bg-green-600" /> {t.booking.selected}</span>
                     <span className="inline-flex items-center gap-1.5 lg:gap-2"><span className="w-2.5 h-2.5 lg:w-3 lg:h-3 rounded-full border border-red-200 bg-red-100" /> {t.booking.blocked}</span>
-                    <span className="lg:ml-auto">
+                    <span className="lg:ms-auto">
                       {calendarLoading ? t.booking.refreshing : calendarRefreshedAt ? `${t.booking.updated} ${new Date(calendarRefreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : t.booking.waiting}
                     </span>
                   </div>
@@ -687,7 +688,7 @@ export default function LandingPage() {
                         <summary className="cursor-pointer list-none text-[11px] sm:text-xs font-medium text-amber-800/90">
                           {t.booking.feedErrorDetails}
                         </summary>
-                        <ul className="mt-2 list-disc pl-5 space-y-1 text-[11px] sm:text-xs">
+                        <ul className="mt-2 list-disc ps-5 space-y-1 text-[11px] sm:text-xs">
                           {calendarErrors.slice(0, 3).map(err => <li key={err}>{err}</li>)}
                         </ul>
                       </details>
@@ -723,7 +724,7 @@ export default function LandingPage() {
                         testId="input-checkin" onChange={typeDate(setCheckin)} onPick={pickCheckin} calendar={fieldCalendar}
                         opensAt={checkin || firstDate} canPick={day => canCheckIn(day, currentBlockedDates)} />
                       <DateField label={t.booking.checkout} value={checkout} min={firstDate} max={lastDate} placeholder={t.booking.datePlaceholder}
-                        testId="input-checkout" onChange={typeDate(setCheckout)} onPick={typeDate(setCheckout)} calendar={fieldCalendar} alignRight
+                        testId="input-checkout" onChange={typeDate(setCheckout)} onPick={typeDate(setCheckout)} calendar={fieldCalendar} alignEnd
                         opensAt={checkout || checkin || firstDate} canPick={day => canCheckOut(day, checkin, currentBlockedDates)} />
                     </div>
                     <div className="space-y-2">
@@ -816,7 +817,7 @@ export default function LandingPage() {
         <button
           type="button"
           onClick={toggleAboutSound}
-          className="absolute right-4 top-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/50"
+          className="absolute end-4 top-4 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/50"
           aria-label={aboutSoundOn ? "Mute waterfall sound" : "Play waterfall sound"}
           data-testid="button-about-sound"
         >
@@ -965,7 +966,7 @@ export default function LandingPage() {
             </div>
             <div className="space-y-3">
               <a href={`tel:${phone}`} className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-phone">
-                <Phone className="w-4 h-4 text-secondary" />{phone}
+                <Phone className="w-4 h-4 text-secondary" /><span dir="ltr">{phone}</span>
               </a>
               <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-whatsapp">
                 <WhatsAppIcon className="w-4 h-4 text-secondary" />
@@ -976,7 +977,7 @@ export default function LandingPage() {
                 Airbnb
               </a>
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 text-sm hover:text-zinc-200 transition-colors" data-testid="footer-instagram">
-                <Instagram className="w-4 h-4 text-secondary" />{INSTAGRAM_HANDLE}
+                <Instagram className="w-4 h-4 text-secondary" /><span dir="ltr">{INSTAGRAM_HANDLE}</span>
               </a>
             </div>
             <div className="space-y-3">
@@ -993,7 +994,7 @@ export default function LandingPage() {
 
       {/* ── Mobile sticky WhatsApp ── */}
       <a href={buildWhatsAppUrl()} target="_blank" rel="noopener noreferrer"
-        className="md:hidden fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center hover:bg-[#20bd5c] transition-colors"
+        className="md:hidden fixed bottom-4 end-4 z-40 w-12 h-12 rounded-full bg-[#25D366] text-white shadow-xl flex items-center justify-center hover:bg-[#20bd5c] transition-colors"
         data-testid="mobile-whatsapp">
         <WhatsAppIcon className="w-7 h-7" />
       </a>

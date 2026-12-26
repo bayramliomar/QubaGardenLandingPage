@@ -234,6 +234,7 @@ export const MESSAGES = {
   "İngiliscə": m("English", "Английский"),
   "Rusca": m("Russian", "Русский"),
   "İtalyanca": m("Italian", "Итальянский"),
+  "Ərəbcə": m("Arabic", "Арабский"),
   "Bütün dillərdə": m("In every language", "На всех языках"),
   "Telefon və WhatsApp": m("Phone and WhatsApp", "Телефон и WhatsApp"),
   "Qonaqların zəng etdiyi və yazdığı nömrələr. Dəyişəndən sonra saytda özünüz sınayın.": m("The numbers guests call and write to. Try them on the site after a change.", "Номера, на которые звонят и пишут гости. После изменения проверьте их на сайте."),

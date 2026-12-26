@@ -33,21 +33,23 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
   return (
     <>
       <button ref={button} type="button" onClick={() => { setWasOpened(true); setIsOpen(true); }} aria-label={open} aria-expanded={isOpen} data-testid="button-chat"
-        className="fixed bottom-20 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full px-1.5 bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:right-6 md:pl-2.5 md:pr-5">
+        className="fixed bottom-20 end-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full px-1.5 bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:end-6 md:ps-2.5 md:pe-5">
         {greets && <span className="qubi-glow absolute inset-0 rounded-full" />}
-        {greets && (
-          <span aria-hidden className="absolute left-8 top-3 size-0 md:left-9">
-            {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
-          </span>
-        )}
-        <ChatFace className="relative size-9 shrink-0" isGreeting={greets} />
+        <span className="relative">
+          {greets && (
+            <span aria-hidden className="absolute left-6.5 top-1.5 size-0">
+              {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
+            </span>
+          )}
+          <ChatFace className="relative size-9" isGreeting={greets} />
+        </span>
         {/* The greeting takes the place of the button's own words for a while. On a phone the button has none and is round again afterwards. */}
         <Label isShown={greets}>
-          <span className="inline-block pl-2 pr-3 md:pr-0" data-testid="text-chat-greeting">
-            {[...greeting].map((letter, index) => <span key={index} className={`inline-block ${greets ? "qubi-letter" : ""}`} style={{ animationDelay: `${0.35 + index * 0.04}s` }}>{letter}</span>)}
+          <span className="inline-block ps-2 pe-3 md:pe-0" data-testid="text-chat-greeting">
+            {piecesOf(greeting).map((letter, index) => <span key={index} className={`inline-block ${greets ? "qubi-letter" : ""}`} style={{ animationDelay: `${0.35 + index * 0.04}s` }}>{letter}</span>)}
           </span>
         </Label>
-        <Label isShown={!greets} className="hidden md:grid"><span className="inline-block pl-2">{open}</span></Label>
+        <Label isShown={!greets} className="hidden md:grid"><span className="inline-block ps-2">{open}</span></Label>
       </button>
       {wasOpened && (
         <Suspense fallback={null}>
@@ -57,6 +59,9 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
     </>
   );
 }
+
+/** Letters that appear one by one. Arabic letters are joined, so there whole words appear. */
+const piecesOf = (text: string) => (/\p{Script=Arabic}/u.test(text) ? text.split(/(?= )/) : [...text]);
 
 /** Words in the button that open and close sideways, so that the button grows and shrinks with them. */
 function Label({ isShown, className = "", children }: { isShown: boolean; className?: string; children: ReactNode }) {

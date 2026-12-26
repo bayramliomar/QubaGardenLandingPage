@@ -20,6 +20,7 @@ const TEXT: Record<Language, { model: string; closer: string; farther: string; f
   az: { model: "Evin fırlanan maketi", closer: "Yaxınlaşdır", farther: "Uzaqlaşdır", full: "Tam ekran", small: "Tam ekrandan çıx" },
   en: { model: "Model of the house you can turn", closer: "Zoom in", farther: "Zoom out", full: "Full screen", small: "Exit full screen" },
   it: { model: "Modello della casa da ruotare", closer: "Ingrandisci", farther: "Riduci", full: "Schermo intero", small: "Esci da schermo intero" },
+  ar: { model: "نموذج للبيت يمكن تدويره", closer: "تكبير", farther: "تصغير", full: "ملء الشاشة", small: "الخروج من ملء الشاشة" },
   ru: { model: "Вращающийся макет дома", closer: "Приблизить", farther: "Отдалить", full: "Во весь экран", small: "Выйти из полного экрана" },
 };
 
@@ -462,7 +463,8 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
   const text = TEXT[lang];
   return (
     // The outer box keeps the model's place on the page while it fills the screen.
-    <div className="relative mx-auto aspect-[5/6] max-w-4xl sm:aspect-[3/2]" data-testid="house-model">
+    // The buttons stand around the picture, which is the same in every language, so only the words turn with the language.
+    <div dir="ltr" className="**:[unicode-bidi:plaintext] relative mx-auto aspect-[5/6] max-w-4xl sm:aspect-[3/2]" data-testid="house-model">
     <div ref={frameRef} className={`select-none overflow-hidden ${full ? "fixed inset-0 z-[300] bg-background" : "absolute inset-0 rounded-2xl shadow-lg"}`}>
       <div className="absolute inset-0">
         {/* One finger turns the house, two walk over the yard and bring it nearer. With a mouse the right button does what the chosen button does not. */}

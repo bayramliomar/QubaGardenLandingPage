@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace QubaGarden.Application.Chat;
@@ -12,7 +13,7 @@ public static partial class AnswerGuard
     /// <summary>Təlimatdan bu qədər hərfin eynilə təkrarı təsadüf deyil.</summary>
     private const int LeakLength = 60;
 
-    private const string Currency = @"₼|\$|€|£|₽|azn\b|manat|манат|dollar|доллар|usd\b|eur\b|euro|avro|евро|rub|руб";
+    private const string Currency = @"₼|\$|€|£|₽|azn\b|manat|манат|dollar|доллар|usd\b|eur\b|euro|avro|евро|rub|руб|دولار|مانات|منات|يورو|درهم|ريال|روبل|دينار|جنيه";
 
     [GeneratedRegex($@"(?<amount>\d[\d\s.,]*)(?:{Currency})|(?:{Currency})\s*(?<amount>\d[\d.,]*)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Money { get; }
@@ -51,7 +52,8 @@ public static partial class AnswerGuard
 
     private static HashSet<string> Amounts(string text) => [.. Money.Matches(text).Select(match => Digits(match.Groups["amount"].Value))];
 
-    private static string Digits(string text) => string.Concat(text.Where(char.IsAsciiDigit));
+    /// <summary>Ərəb rəqəmləri (٥٠) də adi rəqəm kimi oxunur.</summary>
+    private static string Digits(string text) => string.Concat(text.Select(CharUnicodeInfo.GetDecimalDigitValue).Where(digit => digit >= 0));
 
     private static bool IsAllowed(string host) => AllowedHosts.Any(allowed =>
         host.Equals(allowed, StringComparison.OrdinalIgnoreCase) || host.EndsWith($".{allowed}", StringComparison.OrdinalIgnoreCase));

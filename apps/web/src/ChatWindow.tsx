@@ -97,11 +97,11 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   // Next to the page the chat stays below the top bar and one layer under it, so that the language list opens over it. On a phone it covers everything.
   return (
     <div ref={panel} role="dialog" aria-label={t.title} tabIndex={-1} hidden={!isOpen} data-testid="chat-window"
-      className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:z-[45] md:h-[min(40rem,calc(100dvh-6rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
-      <div className="flex items-center justify-between bg-primary py-1 pl-4 pr-1 text-primary-foreground">
+      className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:end-6 md:top-auto md:z-[45] md:h-[min(40rem,calc(100dvh-6rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
+      <div className="flex items-center justify-between bg-primary py-1 ps-4 pe-1 text-primary-foreground">
         <span ref={fall} aria-hidden onAnimationEnd={event => { if (event.animationName === "qubi-fall") setIsFalling(false); }}
-          className={`pointer-events-none absolute left-4 top-2 z-10 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>
-        <p className="flex h-11 items-center pl-11 font-medium">
+          className={`pointer-events-none absolute start-4 top-2 z-10 ${isFalling ? "qubi-fall" : ""}`}><ChatFace className="size-9" isFalling={isFalling} /></span>
+        <p className="flex h-11 items-center ps-11 font-medium">
           {t.title}
         </p>
         <button type="button" onClick={onClose} aria-label={t.close} data-testid="button-chat-close" className="flex size-11 items-center justify-center"><X className="size-5" aria-hidden /></button>
@@ -109,14 +109,14 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
 
       <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-[15px] leading-relaxed" aria-live="polite">
         {/* Moved by a transform, so that the words keep their lines when it slides back. */}
-        <div ref={hello} className={`max-w-[calc(100%-2.75rem)] transition-transform duration-700 ease-in-out ${isFalling ? "motion-safe:translate-x-11" : ""}`}>
+        <div ref={hello} className={`max-w-[calc(100%-2.75rem)] transition-transform duration-700 ease-in-out ${isFalling ? "motion-safe:translate-x-11 motion-safe:rtl:-translate-x-11" : ""}`}>
           <Bubble isGuest={false} text={t.hello} isWide />
         </div>
         {messages.length === 0 && !isWaiting && (
           <div className="flex flex-wrap gap-2">
             {t.questions.map(question => (
               <button key={question} type="button" onClick={() => void send(question)} data-testid="chat-question"
-                className="min-h-11 rounded-full border border-primary/30 bg-card px-4 py-2 text-left text-sm hover:border-primary">{question}</button>
+                className="min-h-11 rounded-full border border-primary/30 bg-card px-4 py-2 text-start text-sm hover:border-primary">{question}</button>
             ))}
           </div>
         )}
@@ -143,7 +143,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
             placeholder={t.placeholder} aria-label={t.placeholder} data-testid="input-chat"
             className="max-h-32 min-h-11 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-base leading-normal [field-sizing:content]" />
           <button type="submit" disabled={isWaiting || !draft.trim()} aria-label={t.send} data-testid="button-chat-send"
-            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40"><SendHorizontal className="size-5" aria-hidden /></button>
+            className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-40"><SendHorizontal className="size-5 rtl:-scale-x-100" aria-hidden /></button>
         </form>
         <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="link-chat-whatsapp"
           className="flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-medium hover:bg-background">{t.whatsapp}</a>
@@ -155,7 +155,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
 
 function Bubble({ isGuest, text, isWide = false }: Message & { isWide?: boolean }) {
   return (
-    <p className={`w-fit ${isWide ? "" : "max-w-[88%]"} whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 ${isGuest ? "ml-auto bg-primary text-primary-foreground" : "bg-card"}`}>
+    <p className={`w-fit ${isWide ? "" : "max-w-[88%]"} whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 ${isGuest ? "ms-auto bg-primary text-primary-foreground" : "bg-card"}`}>
       {isGuest ? text : splitLinks(text).map(({ part, isLink }, index) =>
         isLink ? <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="underline">{part}</a> : part)}
     </p>

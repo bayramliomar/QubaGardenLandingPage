@@ -5,7 +5,7 @@ import { translations } from "./i18n.ts";
 import { parseTexts, translate } from "./siteTexts.ts";
 
 test("without changes the built-in texts stay", () => {
-  for (const lang of ["az", "en", "ru", "it"] as const) assert.deepEqual(translate(lang, {}), translations[lang]);
+  for (const lang of ["az", "en", "ru", "it", "ar"] as const) assert.deepEqual(translate(lang, {}), translations[lang]);
 });
 
 test("a change shows only in its own language", () => {

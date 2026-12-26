@@ -52,7 +52,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi sizi salamlayır!",
     title: "Qubi",
     close: "Bağla",
-    hello: "Salam! Mən Qubiyəm, saytın köməkçisi. İnsan deyiləm. Boş günləri təqvimdən yoxlayıram, ev və yol haqqında danışıram.",
+    hello: "Salam, xoş gəlmisiniz! Mən Qubi, Quba Garden Resort-un rəqəmsal köməkçisiyəm. Boş günləri yoxlamaqda, ev və yol barədə suallarınızda sizə məmnuniyyətlə kömək edərəm.",
     questions: [
       "Bu həftəsonu boş yer var?", "8 nəfərik, hansı mərtəbə uyğundur?", "Evdə və həyətdə nə var?",
       "Bura necə gəlmək olar?", "Qışda yol açıqdır?", "Yaxınlıqda nə görmək olar?",
@@ -74,7 +74,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi says hello!",
     title: "Qubi",
     close: "Close",
-    hello: "Hello! I am Qubi, the site's assistant, not a person. I check free days in the calendar and tell about the house and the way here.",
+    hello: "Hello and welcome! I am Qubi, the digital assistant of Quba Garden Resort. I will gladly check free dates for you and answer your questions about the house and the way here.",
     questions: [
       "Is there a free place this weekend?", "We are 8, which floor suits us?", "What is in the house and the yard?",
       "How do we get there?", "Is the road open in winter?", "What is there to see nearby?",
@@ -96,7 +96,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi приветствует вас!",
     title: "Qubi",
     close: "Закрыть",
-    hello: "Здравствуйте! Я Qubi, помощник сайта, не человек. Проверяю свободные дни по календарю, рассказываю о доме и дороге.",
+    hello: "Здравствуйте, добро пожаловать! Я Qubi, цифровой помощник Quba Garden Resort. С удовольствием проверю свободные даты и отвечу на вопросы о доме и дороге.",
     questions: [
       "Есть ли место на эти выходные?", "Нас 8, какой этаж подойдёт?", "Что есть в доме и во дворе?",
       "Как к вам доехать?", "Открыта ли дорога зимой?", "Что посмотреть рядом?",
@@ -118,7 +118,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi vi saluta!",
     title: "Qubi",
     close: "Chiudi",
-    hello: "Buongiorno! Sono Qubi, l’assistente del sito, non una persona. Controllo i giorni liberi nel calendario e rispondo sulla casa e sulla strada.",
+    hello: "Buongiorno e benvenuti! Sono Qubi, l’assistente digitale di Quba Garden Resort. Sarò lieto di verificare le date libere e di rispondere alle vostre domande sulla casa e su come arrivare.",
     questions: [
       "C’è posto questo fine settimana?", "Siamo in 8, quale piano va bene?", "Cosa c’è nella casa e nel cortile?",
       "Come si arriva?", "La strada è aperta in inverno?", "Cosa c’è da vedere nei dintorni?",

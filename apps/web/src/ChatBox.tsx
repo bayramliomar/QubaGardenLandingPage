@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { chatTexts, isChatOpen } from "@/chat";
 import { ChatFace } from "@/ChatFace";
 import type { ChatWindowProps } from "@/ChatWindow";
@@ -33,11 +33,21 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
   return (
     <>
       <button ref={button} type="button" onClick={() => { setWasOpened(true); setIsOpen(true); }} aria-label={open} aria-expanded={isOpen} data-testid="button-chat"
-        className="fixed bottom-20 right-4 z-40 flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:right-6 md:pl-2.5 md:pr-5">
+        className="fixed bottom-20 right-4 z-40 flex h-12 min-w-12 items-center justify-center rounded-full px-1.5 bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:right-6 md:pl-2.5 md:pr-5">
         {greets && <span className="qubi-glow absolute inset-0 rounded-full" />}
-        {greets && <Greeting text={greeting} />}
-        <ChatFace className="relative size-9" isGreeting={greets} />
-        <span className="hidden text-sm font-medium md:inline">{open}</span>
+        {greets && (
+          <span aria-hidden className="absolute left-8 top-3 size-0 md:left-9">
+            {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
+          </span>
+        )}
+        <ChatFace className="relative size-9 shrink-0" isGreeting={greets} />
+        {/* The greeting takes the place of the button's own words for a while. On a phone the button has none and is round again afterwards. */}
+        <Label isShown={greets}>
+          <span className="inline-block pl-2 pr-3 md:pr-0" data-testid="text-chat-greeting">
+            {[...greeting].map((letter, index) => <span key={index} className={`inline-block ${greets ? "qubi-letter" : ""}`} style={{ animationDelay: `${0.35 + index * 0.04}s` }}>{letter}</span>)}
+          </span>
+        </Label>
+        <Label isShown={!greets} className="hidden md:grid"><span className="inline-block pl-2">{open}</span></Label>
       </button>
       {wasOpened && (
         <Suspense fallback={null}>
@@ -48,17 +58,11 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
   );
 }
 
-/** A thin smoke from the chimney, and next to the house the greeting, letter by letter. On the video its haze is smoke, on the light sections the green of the button. */
-function Greeting({ text }: { text: string }) {
-  const [isOnVideo] = useState(() => window.scrollY < window.innerHeight / 3);
+/** Words in the button that open and close sideways, so that the button grows and shrinks with them. */
+function Label({ isShown, className = "", children }: { isShown: boolean; className?: string; children: ReactNode }) {
   return (
-    <>
-      <span aria-hidden className="absolute right-4 top-3 size-0 md:left-9 md:right-auto">
-        {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
-      </span>
-      <span className={`qubi-hello ${isOnVideo ? "" : "qubi-hello-green"} pointer-events-none absolute inset-y-0 right-full my-auto mr-5 h-fit whitespace-pre rounded-full px-4 py-1.5 text-sm font-medium text-[#fbf8f1]`} data-testid="text-chat-greeting">
-        {[...text].map((letter, index) => <span key={index} className="qubi-letter relative inline-block" style={{ animationDelay: `${1.1 + index * 0.04}s` }}>{letter}</span>)}
-      </span>
-    </>
+    <span className={`grid text-sm font-medium transition-[grid-template-columns,opacity] duration-700 ease-in-out motion-reduce:transition-none ${isShown ? "grid-cols-[1fr] opacity-100" : "grid-cols-[0fr] opacity-0"} ${className}`}>
+      <span className="min-w-0 overflow-hidden whitespace-pre">{children}</span>
+    </span>
   );
 }

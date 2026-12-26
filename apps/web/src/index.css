@@ -154,29 +154,20 @@
   .qubi-greeting .qubi-blind { animation: none; }
   .qubi-greeting .qubi-door { animation: none; transform: scaleX(0.25); transition: transform 0.5s ease-in-out; }
   .qubi-puff { animation: qubi-puff 2.6s ease-out infinite; }
-  .qubi-hello { animation: qubi-hello 7s both; }
-  .qubi-hello::after { animation: qubi-drift 7s ease-in-out; }
   .qubi-letter { animation: qubi-letter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 }
 /*
   The chat opens: Qubi jumps out of the bar, falls next to its first message, comes to itself, vanishes and is back in its place.
-  Three times; every part shares the 6 seconds. --fall is set in ChatWindow.tsx.
+  Twice; every part shares the 6 seconds. --fall is set in ChatWindow.tsx.
 */
 .qubi-smoke, .qubi-spark, .qubi-puff { opacity: 0; }
 .qubi-smoke { filter: blur(1px); }
 .qubi-puff { background: radial-gradient(closest-side, #f7f5f0, transparent); }
-/* See-through, with edges that melt into the page. Only the haze is blurred, never the words. */
-.qubi-hello { isolation: isolate; transform-origin: right; }
-.qubi-hello::before, .qubi-hello::after { content: ""; position: absolute; z-index: -1; border-radius: 9999px; }
-.qubi-hello::before { inset: -5px -8px; background: rgb(44 41 36 / 0.6); filter: blur(7px); }
-.qubi-hello-green::before { background: var(--color-primary); filter: blur(3px); }
-/* A pale smoke drifts behind the words. */
-.qubi-hello::after { inset: 2px 12%; background: linear-gradient(90deg, rgb(247 245 240 / 0.26), rgb(247 245 240 / 0.08) 50%, rgb(247 245 240 / 0.22)); filter: blur(9px); }
 @media (prefers-reduced-motion: no-preference) {
-  .qubi-fall { animation: qubi-fall 6s 0.4s 3; }
-  .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s 3; }
-  .qubi-fall .qubi-blind { animation: qubi-squeeze 6s ease-out 0.4s 3; }
-  .qubi-fall .qubi-smoke { transform-box: fill-box; transform-origin: center; animation: qubi-smoke 6s ease-out 3; }
+  .qubi-fall { animation: qubi-fall 6s 0.4s 2; }
+  .qubi-fall .qubi-landing { transform-origin: bottom; animation: qubi-land 6s ease-out 0.4s 2; }
+  .qubi-fall .qubi-blind { animation: qubi-squeeze 6s ease-out 0.4s 2; }
+  .qubi-fall .qubi-smoke { transform-box: fill-box; transform-origin: center; animation: qubi-smoke 6s ease-out 2; }
 }
 @keyframes qubi-fall {
   0% { transform: none; animation-timing-function: ease-out; }
@@ -212,11 +203,4 @@
 @keyframes qubi-spark { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 @keyframes qubi-glow { from { box-shadow: 0 0 0 0 rgb(255 217 138 / 0.65); } to { box-shadow: 0 0 0 16px rgb(255 217 138 / 0); } }
 @keyframes qubi-puff { 0% { opacity: 0; transform: scale(0.5); } 25% { opacity: 0.55; } 100% { opacity: 0; transform: translate(5px, -20px) scale(1.7); } }
-/* As long as GREETING_MS in ChatBox.tsx: the greeting slides out of the house and goes back into it. */
-@keyframes qubi-hello {
-  0%, 9% { opacity: 0; transform: translateX(24px) scale(0.7); animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1); }
-  18%, 91% { opacity: 1; transform: none; animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translateX(24px) scale(0.7); }
-}
 @keyframes qubi-letter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes qubi-drift { from { transform: translateX(16px); } to { transform: translateX(-16px); } }

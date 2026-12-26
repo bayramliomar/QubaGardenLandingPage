@@ -1,5 +1,6 @@
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Application.Import;
@@ -17,6 +18,9 @@ public sealed record ImportOutcome(
     string? Error,
     int EventsRead)
 {
+    /// <summary>Platformanın bağlı göstərdiyi, rezervasiyası məlum olmayan günlər.</summary>
+    public IReadOnlyList<DateRange> Closures { get; init; } = [];
+
     /// <summary>Bazaya yazılmış yeni blok sayı.</summary>
     public int Added { get; init; }
 

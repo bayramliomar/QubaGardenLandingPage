@@ -35,6 +35,8 @@ public sealed class ImportAllFeedsTests
     private sealed class EmptyParser : IIcsParser
     {
         public IReadOnlyList<ImportedEvent> Parse(string ics) => [];
+
+        public IReadOnlyList<DateRange> ParseClosures(string ics) => [];
     }
 
     private sealed class BrokenBlockReader : IBlockReader

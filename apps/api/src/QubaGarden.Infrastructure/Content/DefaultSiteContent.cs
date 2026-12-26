@@ -38,8 +38,24 @@ internal static class DefaultSiteContent
     /// <summary>Boşdur: ilkin mətnlər saytın kodundadır.</summary>
     public static IEnumerable<SiteTexts> Texts => Enum.GetValues<TextGroup>().Select(group => SiteTexts.Create(group, SeededAt));
 
-    /// <summary>Boşdur: qaydaları sahibkar paneldə yazır.</summary>
-    public static AssistantNotes Notes => AssistantNotes.Create(SeededAt);
+    /// <summary>Sahibkarın 2026-12-26-da dediyi qaydalar. Sonra yalnız paneldən dəyişir: buradakı mətn dəyişsə, migration onun yazdığını silər.</summary>
+    public static AssistantNotes Notes => AssistantNotes.Create(
+        """
+        Giriş saat 14:00-dan, çıxış 12:00-a qədər.
+        Gəliş ən geci 22:00-dadır, gələcəyiniz saatı əvvəlcədən yazın.
+        Şənlik, ad günü məclisi və bu kimi tədbirlər keçirmək olmaz.
+        Hər yaşda uşaqla gəlmək olar. 7 yaşdan böyük uşaq böyük kimi sayılır.
+        Uşaq çarpayısı və əlavə yataq yoxdur.
+        Bir gecəlik qalmaq olur.
+        Evə heyvan buraxılmır.
+        Evin içində siqaret çəkmək olmaz, açıq havada olar.
+        Manqal, samovar və sac pulsuzdur.
+        Səhər yeməyi ödənişlidir. Qiymətini ev sahibi WhatsApp-da deyir.
+        Taksi xidməti ödənişlidir və əvvəlcədən deyilməlidir. Qiymətini ev sahibi WhatsApp-da deyir.
+        Saytdan və ya WhatsApp-dan edilən rezervasiya üçün 50 AZN beh alınır. Qonaq rezervasiyanı ləğv etsə, beh qaytarılmır, çünki həmin günlər başqa qonağa verilmir.
+        Airbnb, Booking.com və VRBO-dan edilən rezervasiyada ləğv qaydası həmin saytda yazılandır.
+        """.ReplaceLineEndings("\n"),
+        SeededAt);
 
     private static MediaAsset Video(int id, string name) =>
         MediaAsset.Create(IdOf(id), MediaKind.Video, $"{BaseUrl}/videos/{name}.mp4", 0, SeededAt);

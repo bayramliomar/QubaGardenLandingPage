@@ -1,4 +1,5 @@
 using QubaGarden.Domain.Calendar;
+using QubaGarden.Domain.Common;
 
 namespace QubaGarden.Application.Abstractions;
 
@@ -10,4 +11,7 @@ namespace QubaGarden.Application.Abstractions;
 public interface IIcsParser
 {
     IReadOnlyList<ImportedEvent> Parse(string ics);
+
+    /// <summary>Platformanın bağlı göstərdiyi, amma öz rezervasiyası olmayan günlər — birləşdirilmiş.</summary>
+    IReadOnlyList<DateRange> ParseClosures(string ics);
 }

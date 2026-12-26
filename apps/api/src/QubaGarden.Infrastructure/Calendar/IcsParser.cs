@@ -42,7 +42,7 @@ public sealed partial class IcsParser : IIcsParser
     /// panelində əl ilə bağlanan günlər. İkisi feed-də eyni görünür.
     /// </summary>
     /// <remarks>
-    /// Buraxılır, çünki idxal olunmuş gün mənbəyini itirib: Booking rezervasiyası Airbnb-dən
+    /// Rezervasiya sayılmır, çünki idxal olunmuş gün mənbəyini itirib: Booking rezervasiyası Airbnb-dən
     /// "Airbnb bloku" kimi qayıdır və Booking-ə geri göndərilərdi (ADR-0008). Siyahı dəqiq
     /// mətnlərdir — tanınmayan hadisə rezervasiya sayılır, yəni gün bağlı qalır.
     /// </remarks>
@@ -54,6 +54,28 @@ public sealed partial class IcsParser : IIcsParser
 
     /// <inheritdoc />
     public IReadOnlyList<ImportedEvent> Parse(string ics)
+    {
+        var calendarEvents = Load(ics);
+        if (calendarEvents.Count == 0)
+        {
+            return [];
+        }
+
+        var sourceUids = ReadSourceUids(ics);
+
+        return [.. calendarEvents
+            .Select(calendarEvent => ToImportedEvent(calendarEvent, sourceUids))
+            .OfType<ImportedEvent>()];
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<DateRange> ParseClosures(string ics) =>
+        DateRanges.Normalize(Load(ics)
+            .Where(calendarEvent => !IsCancelled(calendarEvent) && !IsOwnReservation(calendarEvent))
+            .Select(ReadRange)
+            .OfType<DateRange>());
+
+    private static IReadOnlyCollection<CalendarEvent> Load(string ics)
     {
         ArgumentNullException.ThrowIfNull(ics);
 
@@ -80,18 +102,7 @@ public sealed partial class IcsParser : IIcsParser
             throw new FormatException("iCal mətni oxunmadı: VCALENDAR tapılmadı.");
         }
 
-        var sourceUids = ReadSourceUids(ics);
-        var events = new List<ImportedEvent>(calendar.Events.Count);
-
-        foreach (var calendarEvent in calendar.Events)
-        {
-            if (ToImportedEvent(calendarEvent, sourceUids) is { } imported)
-            {
-                events.Add(imported);
-            }
-        }
-
-        return events;
+        return [.. calendar.Events];
     }
 
     private static HashSet<string> ReadSourceUids(string ics)
@@ -113,7 +124,7 @@ public sealed partial class IcsParser : IIcsParser
 
     private static ImportedEvent? ToImportedEvent(CalendarEvent calendarEvent, HashSet<string> sourceUids)
     {
-        if (IsCancelled(calendarEvent) || NotOwnReservation.Contains(calendarEvent.Summary?.Trim() ?? string.Empty))
+        if (IsCancelled(calendarEvent) || !IsOwnReservation(calendarEvent))
         {
             return null;
         }
@@ -126,6 +137,14 @@ public sealed partial class IcsParser : IIcsParser
             return null;
         }
 
+        return ReadRange(calendarEvent) is { } range ? new ImportedEvent(uid, range) : null;
+    }
+
+    private static bool IsOwnReservation(CalendarEvent calendarEvent) =>
+        !NotOwnReservation.Contains(calendarEvent.Summary?.Trim() ?? string.Empty);
+
+    private static DateRange? ReadRange(CalendarEvent calendarEvent)
+    {
         if (calendarEvent.DtStart?.Date is not { } start)
         {
             return null;
@@ -143,7 +162,7 @@ public sealed partial class IcsParser : IIcsParser
             end = start.AddDays(1);
         }
 
-        return new ImportedEvent(uid, new DateRange(start, end));
+        return new DateRange(start, end);
     }
 
     /// <summary>

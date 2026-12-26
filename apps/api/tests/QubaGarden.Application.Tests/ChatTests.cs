@@ -50,7 +50,7 @@ public sealed class ChatTests
             return Task.CompletedTask;
         }
 
-        public Task<AssistantNotes> GetNotesAsync(CancellationToken cancellationToken) => Task.FromResult(AssistantNotes.Create(Now));
+        public Task<AssistantNotes> GetNotesAsync(CancellationToken cancellationToken) => Task.FromResult(AssistantNotes.Create("Heyvan olmaz.", Now));
     }
 
     private sealed class Assistant : IAssistant
@@ -96,7 +96,7 @@ public sealed class ChatTests
     }
 
     private CheckStay Checker(DateTimeOffset? syncedAt, params CalendarBlock[] blocks) => new(
-        new GetAvailability(new FakeBlockReader(blocks), _clock), new FakeChannelListingReader(Listing(syncedAt)), _clock);
+        new GetAvailability(new FakeBlockReader(blocks), new FakeClosures(), _clock), new FakeChannelListingReader(Listing(syncedAt)), _clock);
 
     private AnswerGuest Answer(decimal maxCost = 20) =>
         new(_store, _assistant, Checker(Now), new Texts(), new ChatLimits(maxCost), _clock);

@@ -34,6 +34,7 @@ public static class DependencyInjection
             }));
 
         services.AddScoped<IBlockReader, BlockRepository>();
+        services.AddScoped<IPlatformClosureReader, PlatformClosureReader>();
         services.AddScoped<IChannelListingReader, ChannelListingRepository>();
 
         services.AddSingleton(TimeProvider.System);

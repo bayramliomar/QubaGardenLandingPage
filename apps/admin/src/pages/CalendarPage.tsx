@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { api, HOLD_MS, messageOf, type Block, type Dates, type Impact, type Unit, type UnitCalendar } from "../api";
+import { api, HOLD_MS, messageOf, type Block, type Closure, type Dates, type Impact, type Unit, type UnitCalendar } from "../api";
 import { addDays, formatDay, monthCells, monthNames, nightsBetween, toKey, today, weekdayNames } from "../dates";
 import { t } from "../i18n";
 import { channelName, unitName } from "../names";
@@ -13,10 +13,15 @@ const LEGEND = [
   { id: "airbnb", label: "Airbnb", color: "bg-[#c13550] text-white" },
   { id: "booking", label: "Booking.com", color: "bg-[#1d4f9e] text-white" },
   { id: "vrbo", label: "VRBO", color: "bg-[#6a3d9a] text-white" },
+  { id: "closed", label: "Platformada bağlıdır", color: "bg-[#6b6b6b] text-white" },
 ] as const;
 
-const colorOf = (block: Block) => LEGEND.find(item => item.id === (block.manual ? "manual" : block.channel))?.color ?? "bg-ink text-white";
-const sourceOf = (block: Block) => (block.manual ? t("Siz") : channelName(block.channel ?? "direct"));
+/** A block, or a closed day whose reservation is not known. */
+type Taken = Block | Closure;
+const isKnown = (taken: Taken): taken is Block => "manual" in taken;
+
+const colorOf = (taken: Taken) => LEGEND.find(item => item.id === (isKnown(taken) ? (taken.manual ? "manual" : taken.channel) : "closed"))?.color ?? "bg-ink text-white";
+const sourceOf = (taken: Taken) => (isKnown(taken) && taken.manual ? t("Siz") : channelName(taken.channel ?? "direct"));
 
 const formatDays = (first: string, last: string) => (first === last ? formatDay(first) : `${formatDay(first)} – ${formatDay(last)}`);
 
@@ -49,8 +54,10 @@ export function CalendarPage() {
   useEffect(() => { void load(); }, [load]);
 
   const blocksByDay = useMemo(() => {
-    const days = new Map<string, Block[]>();
-    for (const block of calendars?.find(calendar => calendar.unit === unit)?.blocks ?? []) {
+    const days = new Map<string, Taken[]>();
+    const shown = calendars?.find(calendar => calendar.unit === unit);
+    // Known reservations first: the first one gives the day its colour.
+    for (const block of shown ? [...shown.blocks, ...shown.closures] : []) {
       for (let day = block.start < from ? from : block.start; day < block.end && day < to; day = addDays(day, 1)) {
         days.set(day, [...(days.get(day) ?? []), block]);
       }
@@ -126,7 +133,7 @@ export function CalendarPage() {
           })}
         </div>
         <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-soft">
-          {LEGEND.map(item => <li key={item.id} className="flex items-center gap-2"><span className={`size-3 rounded ${item.color}`} aria-hidden />{item.id === "manual" ? t(item.label) : item.label}</li>)}
+          {LEGEND.map(item => <li key={item.id} className="flex items-center gap-2"><span className={`size-3 rounded ${item.color}`} aria-hidden />{item.id === "manual" || item.id === "closed" ? t(item.label) : item.label}</li>)}
         </ul>
       </section>
 
@@ -137,8 +144,9 @@ export function CalendarPage() {
             <p className="font-semibold">{formatDays(selection.start, selection.last)}</p>
             <p className="text-soft">{unitName(unit)} · {t("Gecə: {count}", { count: nightsBetween(dates.start, dates.end) })}</p>
             {firstBlocks?.map((block, index) => (
-              <p key={index} className="text-soft">{sourceOf(block)}{block.from !== unit && ` (${unitName(block.from)})`}{block.note && ` — ${block.note}`}</p>
+              <p key={index} className="text-soft">{sourceOf(block)}{block.from !== unit && ` (${unitName(block.from)})`}{isKnown(block) && block.note && ` — ${block.note}`}</p>
             ))}
+            {firstBlocks?.every(block => !isKnown(block)) && <p className="text-soft">{t("Bu gün platformada bağlıdır, amma kimin rezervasiyası olduğunu platforma yazmır.")}</p>}
           </div>
           <Button onClick={() => setAction("open")}>{t("Aç")}</Button>
           <Button tone="primary" onClick={() => setAction("close")}>{t("Bağla")}</Button>

@@ -110,6 +110,26 @@ public sealed class RepositoryTests(TestDatabase database) : IClassFixture<TestD
     }
 
     [Fact]
+    public async Task Platformada_bagli_gunler_evez_olunur_ve_blok_sayilmir()
+    {
+        await using var context = TestDatabase.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var listing = await ListingAsync(context, Channel.Vrbo, UnitId.Floor1);
+        var writer = new SyncWriter(context);
+        DateRange stays = new(new DateOnly(2027, 1, 10), new DateOnly(2027, 1, 12)), goes = new(new DateOnly(2027, 1, 20), new DateOnly(2027, 1, 21));
+
+        await writer.ApplyAsync(new ListingSync(listing.Id, [], [], [], Now) { Closures = [stays, goes] }, CancellationToken.None);
+        await writer.RecordFailureAsync(listing.Id, "HTTP 500", CancellationToken.None);
+        (await new PlatformClosureReader(context).GetAsync(January, CancellationToken.None)).Count.ShouldBe(2);
+
+        await writer.ApplyAsync(new ListingSync(listing.Id, [], [], [], Now) { Closures = [stays] }, CancellationToken.None);
+
+        (await new PlatformClosureReader(context).GetAsync(January, CancellationToken.None))
+            .ShouldBe([new ClosedByPlatform(Channel.Vrbo, UnitId.Floor1, stays)]);
+        (await new BlockRepository(context).GetBlocksAsync([UnitId.Floor1], January, CancellationToken.None)).ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Tarixi_deyisen_rezervasiya_eyni_yazida_evez_olunur()
     {
         // Unikal indeks (kanal, bölmə, UID): köhnə sətir yenisindən əvvəl silinməlidir.

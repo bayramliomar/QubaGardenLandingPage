@@ -27,11 +27,19 @@ public sealed class AvailabilityEndpointTests(ApiFactory factory) : IClassFixtur
             ]);
     }
 
+    private sealed class NoClosures : IPlatformClosureReader
+    {
+        public Task<IReadOnlyList<ClosedByPlatform>> GetAsync(DateRange window, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ClosedByPlatform>>([]);
+    }
+
     [Fact]
     public async Task Elle_baglanan_gun_verilir_qeyd_ve_diger_mertebe_verilmir()
     {
         await using var host = factory.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services.AddScoped<IBlockReader, Blocks>()));
+            builder.ConfigureTestServices(services => services
+                .AddScoped<IBlockReader, Blocks>()
+                .AddScoped<IPlatformClosureReader, NoClosures>()));
         using var client = host.CreateClient();
 
         using var response = await client.GetAsync(new Uri("/v1/availability", UriKind.Relative));

@@ -18,8 +18,12 @@ namespace QubaGarden.Application.Availability;
 /// <b>bütün üç bölmə bir sorğuda</b> yüklənir — hər bölmə üçün ayrıca DB sorğusu
 /// eyni sətirləri təkrar oxuyardı.
 /// </para>
+/// <para>
+/// Platformada bağlı, amma rezervasiyası bizə məlum olmayan günlər də dolu sayılır (ADR-0013).
+/// İxrac bu sinifdən istifadə etmir.
+/// </para>
 /// </remarks>
-public sealed class GetAvailability(IBlockReader blocks, TimeProvider timeProvider)
+public sealed class GetAvailability(IBlockReader blocks, IPlatformClosureReader closures, TimeProvider timeProvider)
 {
     private readonly IBlockReader _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
 
@@ -32,7 +36,9 @@ public sealed class GetAvailability(IBlockReader blocks, TimeProvider timeProvid
         var sources = UnitHierarchy.OccupancySources(unit);
         var loaded = await _blocks.GetBlocksAsync(sources, window, cancellationToken).ConfigureAwait(false);
 
-        return new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, Published(loaded)));
+        var closed = await closures.GetAsync(window, cancellationToken).ConfigureAwait(false);
+
+        return new UnitAvailability(unit, window, Occupied(unit, Published(loaded), closed));
     }
 
     /// <summary>Hər üç bölmənin doluluğu — bir DB sorğusu ilə.</summary>
@@ -45,10 +51,19 @@ public sealed class GetAvailability(IBlockReader blocks, TimeProvider timeProvid
             .ConfigureAwait(false);
 
         var published = Published(loaded);
+        var closed = await closures.GetAsync(window, cancellationToken).ConfigureAwait(false);
 
         return [.. UnitHierarchy.All.Select(unit =>
-            new UnitAvailability(unit, window, OccupancyCalculator.EffectiveOccupancy(unit, published)))];
+            new UnitAvailability(unit, window, Occupied(unit, published, closed)))];
     }
+
+    private static IReadOnlyList<DateRange> Occupied(
+        UnitId unit, IEnumerable<CalendarBlock> published, IEnumerable<ClosedByPlatform> closed) =>
+        DateRanges.Normalize(
+        [
+            .. OccupancyCalculator.EffectiveOccupancy(unit, published),
+            .. Closures.Closing(unit, closed).Select(closure => closure.Range),
+        ]);
 
     private List<CalendarBlock> Published(IReadOnlyList<CalendarBlock> loaded)
     {

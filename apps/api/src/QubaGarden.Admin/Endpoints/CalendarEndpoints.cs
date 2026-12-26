@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentValidation;
 using QubaGarden.Admin.Security;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Availability;
 using QubaGarden.Application.Calendar;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Common;
@@ -30,7 +31,8 @@ internal static class CalendarEndpoints
 
     /// <summary>Hər bölmə üçün onu bağlayan bütün bloklar — digər bölmədən təsir edənlər də daxil.</summary>
     private static async Task<IResult> GetAsync(
-        DateOnly from, DateOnly to, IBlockReader reader, CancellationToken cancellationToken)
+        DateOnly from, DateOnly to,
+        IBlockReader reader, IPlatformClosureReader closures, CancellationToken cancellationToken)
     {
         var window = new DateRange(from, to);
         if (window.Nights > MaxWindowDays)
@@ -39,6 +41,8 @@ internal static class CalendarEndpoints
         }
 
         var blocks = await reader.GetBlocksAsync(UnitHierarchy.All, window, cancellationToken).ConfigureAwait(false);
+
+        var closed = await closures.GetAsync(window, cancellationToken).ConfigureAwait(false);
 
         return Results.Ok(UnitHierarchy.All.Select(unit => new
         {
@@ -52,6 +56,10 @@ internal static class CalendarEndpoints
                 From = block.Unit,
                 block.Note,
             }),
+            // Yalnız yuxarıdakı bloklarla izah olunmayan günlər.
+            Closures = Closures.Closing(unit, closed).SelectMany(closure => DateRanges
+                .Subtract(closure.Range, OccupancyCalculator.EffectiveOccupancy(unit, blocks))
+                .Select(range => new { range.Start, range.End, closure.Channel, From = closure.Unit })),
         }));
     }
 

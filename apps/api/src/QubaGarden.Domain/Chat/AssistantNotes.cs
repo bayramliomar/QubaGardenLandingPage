@@ -20,7 +20,8 @@ public sealed class AssistantNotes
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public static AssistantNotes Create(DateTimeOffset createdAt) => new() { Id = SingleId, Version = 1, UpdatedAt = createdAt };
+    public static AssistantNotes Create(string text, DateTimeOffset createdAt) =>
+        new() { Id = SingleId, Text = text, Version = 1, UpdatedAt = createdAt };
 
     public void Replace(string text, DateTimeOffset now)
     {

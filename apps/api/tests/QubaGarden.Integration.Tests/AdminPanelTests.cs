@@ -407,6 +407,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         {
             context.Blocks.Add(CalendarBlock.CreateImported(
                 UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), Channel.Airbnb, "uid", DateTimeOffset.UtcNow));
+            var vrbo = await context.Listings.SingleAsync(listing => listing.Channel == Channel.Vrbo);
+            context.PlatformClosures.Add(PlatformClosure.Create(vrbo.Id, new DateRange(Start.AddDays(1), Start.AddDays(3))));
             await context.SaveChangesAsync();
         }
 
@@ -424,6 +426,11 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         Count(calendar, "floor1").ShouldBe(2);
         Count(calendar, "wholeHouse").ShouldBe(2);
         Count(calendar, "floor2").ShouldBe(0);
+        // Rezervasiya ilə izah olunan gecə təkrar göstərilmir.
+        var closure = calendar.EnumerateArray().Single(u => u.GetProperty("unit").GetString() == "floor1").GetProperty("closures")
+            .EnumerateArray().ShouldHaveSingleItem();
+        closure.GetProperty("start").GetString().ShouldBe($"{Start.AddDays(2):yyyy-MM-dd}");
+        closure.GetProperty("channel").GetString().ShouldBe("vrbo");
 
         (await PostAsync("calendar/open", free)).ShouldBe(HttpStatusCode.NoContent);
         Count(await GetJsonAsync(path), "floor1").ShouldBe(1);

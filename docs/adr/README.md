@@ -28,3 +28,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0010](0010-one-telegram-bot.md) | Bir ortaq Telegram botu | Accepted |
 | [0011](0011-visit-statistics.md) | Statistikanı özümüz sayırıq | Accepted |
 | [0012](0012-site-chat.md) | Saytdakı söhbət: Claude yazır, günləri kod yoxlayır | Accepted |
+| [0013](0013-platform-closures.md) | Platformada bağlı gün dolu sayılır, amma ixrac olunmur | Accepted |

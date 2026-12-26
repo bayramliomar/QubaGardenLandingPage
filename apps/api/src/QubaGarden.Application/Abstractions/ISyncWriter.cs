@@ -1,5 +1,6 @@
 using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Calendar;
+using QubaGarden.Domain.Common;
 
 namespace QubaGarden.Application.Abstractions;
 
@@ -14,7 +15,11 @@ public sealed record ListingSync(
     IReadOnlyList<CalendarBlock> ToAdd,
     IReadOnlyList<CalendarBlock> ToRemove,
     IReadOnlyList<AuditEntry> Audit,
-    DateTimeOffset At);
+    DateTimeOffset At)
+{
+    /// <summary>Platformanın bağlı göstərdiyi digər günlər; əvvəlkiləri tam əvəz edir.</summary>
+    public IReadOnlyList<DateRange> Closures { get; init; } = [];
+}
 
 /// <summary>Sinxronizasiyanın nəticəsini yazır.</summary>
 /// <remarks>

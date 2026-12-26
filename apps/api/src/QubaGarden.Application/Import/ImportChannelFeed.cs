@@ -44,11 +44,13 @@ public sealed class ImportChannelFeed(
         ArgumentNullException.ThrowIfNull(listing);
 
         IReadOnlyList<ImportedEvent> events;
+        IReadOnlyList<DateRange> closures;
 
         try
         {
             var ics = await _feedClient.FetchAsync(listing, cancellationToken).ConfigureAwait(false);
             events = _parser.Parse(ics);
+            closures = _parser.ParseClosures(ics);
         }
         catch (OperationCanceledException)
         {
@@ -66,7 +68,10 @@ public sealed class ImportChannelFeed(
 
         var plan = BlockReconciler.Plan(listing.Unit, listing.Channel, existing, InWindow(events, window));
 
-        return ImportOutcome.Success(listing, plan, events.Count);
+        return ImportOutcome.Success(listing, plan, events.Count) with
+        {
+            Closures = [.. closures.Where(range => range.Overlaps(window))],
+        };
     }
 
     /// <summary>

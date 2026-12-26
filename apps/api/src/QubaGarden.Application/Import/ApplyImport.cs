@@ -39,7 +39,9 @@ public sealed class ApplyImport(ISyncWriter writer, RemovalGuard guard, TimeProv
         ];
 
         await writer
-            .ApplyAsync(new ListingSync(listing.Id, added, removals.Confirmed, audit, now), cancellationToken)
+            .ApplyAsync(
+                new ListingSync(listing.Id, added, removals.Confirmed, audit, now) { Closures = outcome.Closures },
+                cancellationToken)
             .ConfigureAwait(false);
 
         guard.Forget(removals.Confirmed);

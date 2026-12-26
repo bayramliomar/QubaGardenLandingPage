@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Domain.Channels;
 
 namespace QubaGarden.Infrastructure.Persistence.Repositories;
 
@@ -28,6 +29,7 @@ internal sealed class SyncWriter(QubaGardenDbContext context) : ISyncWriter
             context.Blocks.RemoveRange(sync.ToRemove);
             context.Blocks.AddRange(sync.ToAdd);
             context.AuditLog.AddRange(sync.Audit);
+            await ReplaceClosuresAsync(sync, cancellationToken).ConfigureAwait(false);
 
             // Tək SaveChanges = tək tranzaksiya.
             await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -37,6 +39,20 @@ internal sealed class SyncWriter(QubaGardenDbContext context) : ISyncWriter
             // Uğursuz yazının qalığı növbəti elanın yazısına qarışmamalıdır.
             context.ChangeTracker.Clear();
         }
+    }
+
+    /// <summary>Hər 2 dəqiqədə eyni sətirlər yenidən yazılmasın deyə yalnız fərq yazılır.</summary>
+    private async Task ReplaceClosuresAsync(ListingSync sync, CancellationToken cancellationToken)
+    {
+        var saved = await context.PlatformClosures
+            .Where(closure => closure.ListingId == sync.ListingId)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        context.PlatformClosures.RemoveRange(saved.Where(closure => !sync.Closures.Contains(closure.Range)));
+        context.PlatformClosures.AddRange(sync.Closures
+            .Except(saved.Select(closure => closure.Range))
+            .Select(range => PlatformClosure.Create(sync.ListingId, range)));
     }
 
     /// <inheritdoc />

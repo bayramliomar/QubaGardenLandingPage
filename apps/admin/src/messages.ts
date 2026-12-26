@@ -184,6 +184,9 @@ export const MESSAGES = {
   "Saytın mətni dəyişdi": m("Site text changed", "Изменён текст сайта"),
   "Söhbət botunun qaydaları dəyişdi": m("Chat bot rules changed", "Изменены правила чат-бота"),
 
+  "Platformada bağlıdır": m("Closed on a platform", "Закрыто на площадке"),
+  "Bu gün platformada bağlıdır, amma kimin rezervasiyası olduğunu platforma yazmır.": m("This day is closed on the platform, which does not say whose reservation it is.", "Этот день закрыт на площадке, но она не пишет, чья это бронь."),
+
   // Chat bot
   "Otaqları, yolu və boş günləri bot özü bilir. Qalan qaydaları bura sadə sözlərlə yazın: giriş saatı, heyvan, siqaret, ləğv. Burada olmayan sualı WhatsApp-a yönləndirir.": m("The bot already knows the rooms, the way and the free days. Write the other rules here in plain words: check-in time, pets, smoking, cancellation. What is not here it sends to WhatsApp.", "Комнаты, дорогу и свободные дни бот знает сам. Остальные правила напишите здесь простыми словами: время заезда, животные, курение, отмена. Чего здесь нет, он отправляет в WhatsApp."),
   "Bot üçün qaydalar": m("Rules for the bot", "Правила для бота"),

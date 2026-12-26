@@ -2,7 +2,7 @@
 -- Someone who takes over the panel still cannot touch platform reservations or erase the history.
 revoke all on all tables in schema public from "qubagarden-admin";
 
-grant select on calendar_blocks, channel_listings, audit_log, media_assets,
+grant select on calendar_blocks, channel_listings, platform_closures, audit_log, media_assets,
   site_sections, site_section_revisions, site_texts, site_text_revisions, admin_accounts, admin_sessions, site_visits,
   assistant_notes, chat_messages to "qubagarden-admin";
 -- Without the visitors' addresses.

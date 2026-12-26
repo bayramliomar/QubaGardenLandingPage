@@ -236,6 +236,34 @@ public sealed class IcsParserTests
     }
 
     [Fact]
+    public void Menbeyi_bilinmeyen_bagli_gunler_birlesdirilib_ayrica_oxunur()
+    {
+        // 2027 yanvarın real halı: Booking rezervasiyanı qısa verir, VRBO qalan gecəni "Blocked" göstərir.
+        var ics = Wrap("""
+            BEGIN:VEVENT
+            DTSTART;VALUE=DATE:20261231
+            DTEND;VALUE=DATE:20270102
+            SUMMARY:Blocked
+            UID:a
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;VALUE=DATE:20270102
+            DTEND;VALUE=DATE:20270103
+            SUMMARY:Blocked
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;VALUE=DATE:20270110
+            DTEND;VALUE=DATE:20270112
+            SUMMARY:Reserved
+            UID:b
+            END:VEVENT
+            """);
+
+        Parser.ParseClosures(ics).ShouldBe([new DateRange(new DateOnly(2026, 12, 31), new DateOnly(2027, 1, 3))]);
+        Parser.Parse(ics).ShouldHaveSingleItem().Uid.ShouldBe("b");
+    }
+
+    [Fact]
     public void Pozuq_metn_istisna_atir()
     {
         // Yarımçıq nəticə qaytarmaq təhlükəlidir: oxunmamış hadisə

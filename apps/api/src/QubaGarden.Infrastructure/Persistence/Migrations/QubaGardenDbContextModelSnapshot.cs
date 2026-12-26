@@ -346,6 +346,40 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QubaGarden.Domain.Channels.PlatformClosure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ListingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("listing_id");
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "Range", "QubaGarden.Domain.Channels.PlatformClosure.Range#DateRange", b1 =>
+                        {
+                            b1.IsRequired();
+
+                            b1.Property<DateOnly>("End")
+                                .HasColumnType("date")
+                                .HasColumnName("end_date");
+
+                            b1.Property<DateOnly>("Start")
+                                .HasColumnType("date")
+                                .HasColumnName("start_date");
+                        });
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ListingId")
+                        .HasDatabaseName("ix_platform_closures_listing");
+
+                    b.ToTable("platform_closures", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_platform_closures_range_valid", "end_date > start_date");
+                        });
+                });
+
             modelBuilder.Entity("QubaGarden.Domain.Chat.AssistantNotes", b =>
                 {
                     b.Property<int>("Id")
@@ -375,7 +409,7 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
-                            Text = "",
+                            Text = "Giriş saat 14:00-dan, çıxış 12:00-a qədər.\nGəliş ən geci 22:00-dadır, gələcəyiniz saatı əvvəlcədən yazın.\nŞənlik, ad günü məclisi və bu kimi tədbirlər keçirmək olmaz.\nHər yaşda uşaqla gəlmək olar. 7 yaşdan böyük uşaq böyük kimi sayılır.\nUşaq çarpayısı və əlavə yataq yoxdur.\nBir gecəlik qalmaq olur.\nEvə heyvan buraxılmır.\nEvin içində siqaret çəkmək olmaz, açıq havada olar.\nManqal, samovar və sac pulsuzdur.\nSəhər yeməyi ödənişlidir. Qiymətini ev sahibi WhatsApp-da deyir.\nTaksi xidməti ödənişlidir və əvvəlcədən deyilməlidir. Qiymətini ev sahibi WhatsApp-da deyir.\nSaytdan və ya WhatsApp-dan edilən rezervasiya üçün 50 AZN beh alınır. Qonaq rezervasiyanı ləğv etsə, beh qaytarılmır, çünki həmin günlər başqa qonağa verilmir.\nAirbnb, Booking.com və VRBO-dan edilən rezervasiyada ləğv qaydası həmin saytda yazılandır.",
                             UpdatedAt = new DateTimeOffset(new DateTime(2026, 12, 24, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             Version = 1
                         });
@@ -1154,6 +1188,15 @@ namespace QubaGarden.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_site_visits_day");
 
                     b.ToTable("site_visits", (string)null);
+                });
+
+            modelBuilder.Entity("QubaGarden.Domain.Channels.PlatformClosure", b =>
+                {
+                    b.HasOne("QubaGarden.Domain.Channels.ChannelListing", null)
+                        .WithMany()
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("QubaGarden.Domain.Chat.ChatMessage", b =>

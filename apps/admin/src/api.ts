@@ -24,7 +24,9 @@ export type TextValues = Record<string, string>;
 export interface Texts { group: TextGroup; version: number; values: TextValues }
 export interface PreviousTexts { replacedAt: string; values: TextValues }
 export interface Block { start: string; end: string; manual: boolean; channel: Channel | null; from: Unit; note: string | null }
-export interface UnitCalendar { unit: Unit; blocks: Block[] }
+/** Days a platform shows as closed without saying whose reservation it is. */
+export interface Closure { start: string; end: string; channel: Channel; from: Unit }
+export interface UnitCalendar { unit: Unit; blocks: Block[]; closures: Closure[] }
 export interface Dates { unit: Unit; start: string; end: string; confirmed?: boolean; note?: string }
 export interface Impact {
   nights: number;

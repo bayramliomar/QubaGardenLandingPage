@@ -17,6 +17,8 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
 
     public DbSet<ChannelListing> Listings => Set<ChannelListing>();
 
+    public DbSet<PlatformClosure> PlatformClosures => Set<PlatformClosure>();
+
     public DbSet<AuditEntry> AuditLog => Set<AuditEntry>();
 
     public DbSet<MediaAsset> Media => Set<MediaAsset>();

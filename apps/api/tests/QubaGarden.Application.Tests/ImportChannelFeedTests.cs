@@ -50,6 +50,10 @@ public sealed class ImportChannelFeedTests
 
         public IReadOnlyList<ImportedEvent> Parse(string ics) =>
             Failure is not null ? throw Failure : _events;
+
+        public IReadOnlyList<DateRange> Closures { get; init; } = [];
+
+        public IReadOnlyList<DateRange> ParseClosures(string ics) => Closures;
     }
 
     private static ImportChannelFeed UseCase(
@@ -59,6 +63,17 @@ public sealed class ImportChannelFeedTests
         new(new FakeBlockReader(existing), client, parser);
 
     // ── Uğurlu yol ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Rezervasiyasi_bilinmeyen_bagli_gun_blok_olmur_ayrica_verilir()
+    {
+        var parser = new StubParser { Closures = [R(10, 12), new DateRange(new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 2))] };
+
+        var outcome = await UseCase(new StubFeedClient("ics"), parser).ExecuteAsync(AirbnbFloor1, January);
+
+        outcome.Plan!.ToAdd.ShouldBeEmpty();
+        outcome.Closures.ShouldBe([R(10, 12)]);
+    }
 
     [Fact]
     public async Task Feeddeki_yeni_hadise_plana_dusur()

@@ -28,7 +28,9 @@ import { contactFrom } from "@/contact";
 import { partnershipTexts } from "@/partnership";
 import { useLang } from "@/useLang";
 import { useSiteContent } from "@/useSiteContent";
+import { SWIPE_ITEM, SWIPE_ROW, useSwipeRow } from "@/useSwipeRow";
 import { VideoFiles } from "@/VideoFiles";
+import { countAction } from "@/visits";
 import { WhatsAppIcon } from "@/WhatsAppIcon";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
@@ -96,28 +98,31 @@ function Reveal({ children, delay = 0, className = "", y = 14 }: {
 }
 
 
+/** A round button over the first video. */
+const HERO_BUTTON = "absolute z-20 flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/35 text-white backdrop-blur-md transition-colors hover:text-secondary";
+
 /* ─── floor carousel ─── */
-function FloorCarousel({ images, name, testId }: { images: string[]; name: string; testId: string }) {
-  const [idx, setIdx] = useState(0);
-  const prev = () => setIdx(i => (i - 1 + images.length) % images.length);
-  const next = () => setIdx(i => (i + 1) % images.length);
+function FloorCarousel({ images, name, floor, testId }: { images: string[]; name: string; floor: string; testId: string }) {
+  const { row, index: idx, onScroll, show, step } = useSwipeRow(images.length, () => countAction("photos", floor));
   return (
     <div className="relative w-full rounded-2xl overflow-hidden shadow-lg" data-testid={testId}>
-      <div className="aspect-[4/3]">
-        <motion.img key={idx} src={images[idx]} alt={`Quba Garden Resort, ${name}, ${idx + 1}/${images.length}`} loading="lazy" decoding="async" onError={tryAlternateImageFormat} className="w-full h-full object-cover"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} />
+      <div ref={row} onScroll={onScroll} className={`aspect-[4/3] ${SWIPE_ROW}`}>
+        {images.map((url, i) => (
+          <img key={url} src={url} alt={`Quba Garden Resort, ${name}, ${i + 1}/${images.length}`} loading="lazy" decoding="async" draggable={false}
+            onError={tryAlternateImageFormat} className={`h-full object-cover ${SWIPE_ITEM}`} />
+        ))}
       </div>
       {images.length > 1 && (
         <>
-          <button data-action="photos" onClick={prev} aria-label="prev" className="absolute start-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+          <button data-action="photos" onClick={() => step(-1)} aria-label="prev" className="absolute start-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
             <ChevronLeft className="w-5 h-5 rtl:-scale-x-100" />
           </button>
-          <button data-action="photos" onClick={next} aria-label="next" className="absolute end-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
+          <button data-action="photos" onClick={() => step(1)} aria-label="next" className="absolute end-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center transition-colors">
             <ChevronRight className="w-5 h-5 rtl:-scale-x-100" />
           </button>
           <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5">
             {images.map((_, i) => (
-              <button key={i} data-action="photos" onClick={() => setIdx(i)} className={`w-2 h-2 rounded-full transition-colors ${i === idx ? 'bg-white' : 'bg-white/40'}`} />
+              <button key={i} data-action="photos" onClick={() => show(i)} className={`w-2 h-2 rounded-full transition-colors ${i === idx ? 'bg-white' : 'bg-white/40'}`} />
             ))}
           </div>
         </>
@@ -508,7 +513,7 @@ export default function LandingPage() {
           <HeroBackdrop slides={heroSlides} index={heroIndex % heroSlides.length} play={heroShouldPlay} muted={heroMuted} onBlocked={() => setHeroPlaying(false)} />
           <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/30 to-black/65" />
         </div>
-        <div className="relative z-10 text-center px-4 sm:px-6 max-w-4xl mx-auto">
+        <div className="relative z-10 text-center px-12 sm:px-20 max-w-4xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1 }}>
             <a href={MAPS_URL} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-2 bg-black/30 backdrop-blur-sm text-white px-4 py-2 rounded-full mb-8 hover:bg-black/40 transition-colors">
@@ -534,26 +539,28 @@ export default function LandingPage() {
             </ul>
           </motion.div>
         </div>
-        <div className="absolute bottom-5 sm:bottom-8 left-1/2 z-20 -translate-x-1/2 flex items-center gap-2 sm:gap-3 rounded-full border border-white/25 bg-black/35 px-3 py-2 text-white backdrop-blur-md" aria-label="Video slider">
-          <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous" className="p-1.5 hover:text-secondary"><ChevronLeft className="h-5 w-5 rtl:-scale-x-100" /></button>
-          <div className="flex items-center gap-2">
-            {heroSlides.map((slide, index) => (
-              <button key={slide.url} type="button" onClick={() => selectHeroSlide(index)}
-                aria-label={`${sliderLabels.slide} ${index + 1}`} aria-current={index === heroIndex ? 'true' : undefined}
-                data-testid={`hero-video-slide-${index}`} className={`h-2.5 w-2.5 rounded-full transition-colors ${index === heroIndex ? 'bg-white' : 'bg-white/40 hover:bg-white/70'}`} />
-            ))}
-          </div>
-          <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next" className="p-1.5 hover:text-secondary"><ChevronRight className="h-5 w-5 rtl:-scale-x-100" /></button>
-          <span className="h-5 w-px bg-white/30" />
-          <button type="button" onClick={() => { if (heroShouldPlay) setHeroPlaying(false); else { setHeroManualPlay(true); setHeroPlaying(true); } }}
-            aria-label={heroShouldPlay ? sliderLabels.pause : sliderLabels.play} data-testid="hero-video-play" className="p-1.5 hover:text-secondary">
-            {heroShouldPlay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          </button>
-          <button type="button" onClick={() => setHeroMuted(value => !value)} aria-label={heroMuted ? sliderLabels.unmute : sliderLabels.mute}
-            data-testid="hero-video-sound" className="p-1.5 hover:text-secondary">
-            {heroMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </button>
+        <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous"
+          className={`${HERO_BUTTON} top-1/2 start-1 -translate-y-1/2 sm:start-6`}><ChevronLeft className="h-5 w-5 rtl:-scale-x-100" /></button>
+        <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next"
+          className={`${HERO_BUTTON} top-1/2 end-1 -translate-y-1/2 sm:end-6`}><ChevronRight className="h-5 w-5 rtl:-scale-x-100" /></button>
+        <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 sm:bottom-8">
+          {heroSlides.map((slide, index) => (
+            <button key={slide.url} type="button" onClick={() => selectHeroSlide(index)}
+              aria-label={`${sliderLabels.slide} ${index + 1}`} aria-current={index === heroIndex ? 'true' : undefined}
+              data-testid={`hero-video-slide-${index}`} className="group flex h-10 w-6 items-center justify-center">
+              <span className={`h-2.5 w-2.5 rounded-full transition-colors ${index === heroIndex ? 'bg-white' : 'bg-white/40 group-hover:bg-white/70'}`} />
+            </button>
+          ))}
         </div>
+        {/* The other corner belongs to the WhatsApp button and Qubi. */}
+        <button type="button" onClick={() => { if (heroShouldPlay) setHeroPlaying(false); else { setHeroManualPlay(true); setHeroPlaying(true); } }}
+          aria-label={heroShouldPlay ? sliderLabels.pause : sliderLabels.play} data-testid="hero-video-play" className={`${HERO_BUTTON} bottom-5 start-4 sm:bottom-8 sm:start-6`}>
+          {heroShouldPlay ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+        <button type="button" onClick={() => setHeroMuted(value => !value)} aria-label={heroMuted ? sliderLabels.unmute : sliderLabels.mute}
+          data-testid="hero-video-sound" className={`${HERO_BUTTON} bottom-5 start-16 sm:bottom-8 sm:start-19`}>
+          {heroMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        </button>
       </section>
 
       {/* ── Booking / Contact ── */}
@@ -755,7 +762,7 @@ export default function LandingPage() {
               return (
                 <div key={id} id={id} data-floor={id} className="scroll-mt-6 grid gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-x-12 md:gap-y-6">
                   <Reveal className={`md:row-start-1 ${mediaColumn}`}>
-                    <FloorCarousel images={coverFirst(id, images)} name={t.floors[id].title} testId={`carousel-floor-${index + 1}`} />
+                    <FloorCarousel images={coverFirst(id, images)} name={t.floors[id].title} floor={id} testId={`carousel-floor-${index + 1}`} />
                   </Reveal>
                   <Reveal className={`space-y-5 md:row-start-1 md:row-span-2 ${textColumn}`} delay={0.1}>
                     <FloorDetails floor={t.floors[id]} photos={roomPhotos(id, images, content.rooms)} />

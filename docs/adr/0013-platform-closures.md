@@ -6,7 +6,7 @@
 
 ## Kontekst
 
-ADR-0008-ə görə `Airbnb (Not available)` və `Blocked` günləri idxal olunmur: kimin rezervasiyası olduğu bilinmir. 2026-12-26-da 1-ci mərtəbənin 1 və 2 yanvar gecələri platformalarda və saytda bağlı, bizim bazada isə boş idi. Booking həmin rezervasiyanın yalnız ilk gecəsini ixrac edir. Paneldəki təqvim səhv görünürdü, söhbət botu da "boşdur" deyəcəkdi.
+ADR-0008-ə görə `Airbnb (Not available)` və `Blocked` günləri idxal olunmur: kimin rezervasiyası olduğu bilinmir. 2026-12-26-da 1-ci mərtəbənin 1 və 2 yanvar gecələri platformalarda və saytda bağlı, bizim bazada isə boş idi. Booking-də o gecələrə iki ayrı rezervasiya var, amma Booking onları ixrac etmir: `vrbo.com` bağlantısından gələn günləri öz təqvimindən çıxarır. Paneldəki təqvim səhv görünürdü, söhbət botu da "boşdur" deyəcəkdi.
 
 ## Qərar
 

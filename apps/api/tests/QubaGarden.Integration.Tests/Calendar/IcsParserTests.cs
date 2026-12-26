@@ -238,7 +238,7 @@ public sealed class IcsParserTests
     [Fact]
     public void Menbeyi_bilinmeyen_bagli_gunler_birlesdirilib_ayrica_oxunur()
     {
-        // 2027 yanvarın real halı: Booking rezervasiyanı qısa verir, VRBO qalan gecəni "Blocked" göstərir.
+        // 2027 yanvarın real halı: Booking rezervasiyaları vermir, VRBO o gecələri "Blocked" göstərir.
         var ics = Wrap("""
             BEGIN:VEVENT
             DTSTART;VALUE=DATE:20261231

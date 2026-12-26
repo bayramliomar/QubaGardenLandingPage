@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using QubaGarden.Domain.Common;
 
 namespace QubaGarden.Domain.Chat;
@@ -34,9 +36,15 @@ public sealed class Conversation
     public static Conversation Start(string? address, DateTimeOffset now) =>
         new() { Id = Guid.NewGuid(), StartedAt = now, Address = address };
 
+    /// <summary>Gözə görünməyən simvolları silir: onlarla mətnin içində gizli əmr göndərmək olur.</summary>
+    public static string Clean(string? text) => string.Concat((text ?? string.Empty).EnumerateRunes()
+        .Where(rune => rune.Value == '\n' || Rune.GetUnicodeCategory(rune) is not (
+            UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned))
+        .Select(rune => rune.ToString())).Trim();
+
     public void Ask(string text, DateTimeOffset now)
     {
-        text = text?.Trim() ?? string.Empty;
+        text = Clean(text);
 
         if (text.Length is 0 or > MaxTextLength)
         {

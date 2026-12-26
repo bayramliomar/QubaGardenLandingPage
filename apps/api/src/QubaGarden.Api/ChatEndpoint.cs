@@ -69,7 +69,7 @@ internal static partial class ChatEndpoint
     private static async Task<IResult> HandleAsync(
         ChatRequest request, AnswerGuest answerGuest, HttpRequest http, ILoggerFactory loggers, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Text) || request.Text.Trim().Length > Conversation.MaxTextLength)
+        if (Conversation.Clean(request.Text).Length is 0 or > Conversation.MaxTextLength)
         {
             return Results.BadRequest();
         }
@@ -79,12 +79,13 @@ internal static partial class ChatEndpoint
         try
         {
             var answer = await answerGuest
-                .ExecuteAsync(request.Id, request.Text, VisitorAddress.Of(http.Headers), cancellationToken)
+                .ExecuteAsync(request.Id, request.Text!, VisitorAddress.Of(http.Headers), cancellationToken)
                 .ConfigureAwait(false);
 
             switch (answer.Outcome)
             {
-                case ChatOutcome.Answered:
+                // Saxlanan cavabda Text null-dur, sayt qonağı WhatsApp-a yönəldir.
+                case ChatOutcome.Answered or ChatOutcome.Blocked:
                     return Results.Ok(new { Id = answer.ConversationId, answer.Text, Stay = Describe(answer.Stay) });
                 case ChatOutcome.LimitReached:
                     return Results.StatusCode(StatusCodes.Status429TooManyRequests);

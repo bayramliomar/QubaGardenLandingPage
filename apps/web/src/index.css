@@ -137,3 +137,9 @@
   h1, h2 { @apply font-serif tracking-tight lining-nums; }
   h3, h4, h5, h6 { @apply font-medium; }
 }
+
+/* The windows of the assistant's face blink. */
+@media (prefers-reduced-motion: no-preference) {
+  .chat-eyes { transform-box: fill-box; transform-origin: center; animation: chat-blink 5s infinite; }
+}
+@keyframes chat-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }

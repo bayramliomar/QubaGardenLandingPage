@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, SendHorizontal, X } from "lucide-react";
 import { ask, chatTexts, MAX_QUESTION, splitLinks, type Failure, type Stay } from "@/chat";
+import { ChatFace } from "@/ChatFace";
 import { dateText } from "@/dateText";
 import type { Language } from "@/i18n";
 import { countAction } from "@/visits";
@@ -73,7 +74,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
       return;
     }
     conversation.current = answer.id;
-    setMessages(current => [...current, { isGuest: false, text: answer.text, stay: answer.stay }]);
+    setMessages(current => [...current, { isGuest: false, text: answer.text ?? t.held, stay: answer.stay }]);
   };
 
   const submit = (event: FormEvent) => { event.preventDefault(); void send(draft); };
@@ -82,7 +83,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
     <div ref={panel} role="dialog" aria-label={t.title} tabIndex={-1} hidden={!isOpen} data-testid="chat-window"
       className={`fixed inset-x-0 top-[var(--chat-top,0px)] z-[60] h-[var(--chat-height,100dvh)] flex-col bg-background text-foreground shadow-2xl outline-none md:inset-x-auto md:bottom-6 md:right-6 md:top-auto md:h-[min(40rem,calc(100dvh-3rem))] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-border ${isOpen ? "flex" : "hidden"}`}>
       <div className="flex items-center justify-between bg-primary py-1 pl-4 pr-1 text-primary-foreground">
-        <p className="font-medium">{t.title}</p>
+        <p className="flex items-center gap-2 font-medium"><ChatFace className="size-9" />{t.title}</p>
         <button type="button" onClick={onClose} aria-label={t.close} data-testid="button-chat-close" className="flex size-11 items-center justify-center"><X className="size-5" aria-hidden /></button>
       </div>
 

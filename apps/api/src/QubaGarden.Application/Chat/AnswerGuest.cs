@@ -21,6 +21,8 @@ public enum ChatOutcome
     LimitReached,
     /// <summary>Son 30 günün xərc həddi dolub.</summary>
     BudgetSpent,
+    /// <summary>Cavab <see cref="AnswerGuard"/>-dan keçmədi.</summary>
+    Blocked,
     /// <summary>Model cavab vermədi və ya imtina etdi.</summary>
     Unavailable,
 }
@@ -70,11 +72,12 @@ public sealed class AnswerGuest(
         var changes = await texts.GetPublishedAsync(now, cancellationToken).ConfigureAwait(false);
         Stay? stay = null;
 
+        var rules = AssistantRules.Write(BakuTime.DayOf(now), notes.Text, changes);
         AssistantReply reply;
         try
         {
             reply = await assistant.ReplyAsync(
-                new AssistantRequest(AssistantRules.Write(BakuTime.DayOf(now), notes.Text, changes), conversation.Messages),
+                new AssistantRequest(rules, conversation.Messages),
                 async dates =>
                 {
                     var answer = await checkStay.ExecuteAsync(dates, cancellationToken).ConfigureAwait(false);
@@ -91,16 +94,18 @@ public sealed class AnswerGuest(
         }
 
         conversation.AddCost(reply.Cost);
-        if (reply.Text is not null)
+        // Saxlanan cavab söhbətə də yazılmır: model onu sonra təkrar edərdi.
+        var isSafe = reply.Text is not null && AnswerGuard.IsSafe(reply.Text, rules);
+        if (isSafe)
         {
-            conversation.Answer(reply.Text, timeProvider.GetUtcNow());
+            conversation.Answer(reply.Text!, timeProvider.GetUtcNow());
         }
 
         await store.SaveAsync(cancellationToken).ConfigureAwait(false);
 
-        return reply.Text is null
-            ? new ChatAnswer(ChatOutcome.Unavailable, conversation.Id)
-            : new ChatAnswer(ChatOutcome.Answered, conversation.Id, reply.Text, stay);
+        return reply.Text is null ? new ChatAnswer(ChatOutcome.Unavailable, conversation.Id)
+            : isSafe ? new ChatAnswer(ChatOutcome.Answered, conversation.Id, reply.Text, stay)
+            : new ChatAnswer(ChatOutcome.Blocked, conversation.Id, Stay: stay);
     }
 
     private async Task<bool> IsLimitReachedAsync(string? address, DateTimeOffset now, CancellationToken cancellationToken)

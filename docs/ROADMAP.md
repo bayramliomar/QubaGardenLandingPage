@@ -75,7 +75,7 @@ Panel serverdə işləyir ([ADR-0009](adr/0009-admin-panel.md)). Qalıb:
 | **6** | **Platformaları qoş** | Növbə ilə: Booking → Airbnb → VRBO. Hər keçiddən sonra köhnə birbaşa bağlantı silinir (ADR-0008) |
 | **7** | **Admin panel** | 🟠 **Serverdədir** — giriş, 2FA, karusellər, təqvim, tarixçə. Sayta qoşulmayıb |
 | **8** | **Frontend refaktoru** | `LandingPage.tsx` parçalanır. `localStorage` konfiqi və şifrəsiz köhnə admin pəncərəsi silindi ✅ |
-| **9** | **Söhbət botu** | 🟠 **1-ci hissənin kodu hazırdır** ([ADR-0012](adr/0012-site-chat.md)): suallara cavab, boş günlər. Qalıb: Claude açarı və 50 sualla yoxlama · qiymət təklifi, sahibkarın Telegram təsdiqi ilə · beh və rezervasiyanın təsdiqi |
+| **9** | **Söhbət botu** | 🟠 **1-ci hissənin kodu hazırdır** ([ADR-0012](adr/0012-site-chat.md)): suallara cavab, boş günlər. Qalıb: Claude açarı və 60 sualla yoxlama · qiymət təklifi, sahibkarın Telegram təsdiqi ilə · beh və rezervasiyanın təsdiqi |
 | **10** | **Mobil tətbiqlər** | İki ayrı tətbiq: qonaq (`QubaGarden.Api`) və admin (`QubaGarden.Admin`) |
 
 > **6-cı mərhələdə hər platforma ayrıca keçir.** Bizim link qoşulub yoxlanılmadan köhnə bağlantı silinmir.

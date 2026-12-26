@@ -15,12 +15,13 @@ Qonaqlar eyni sualları verir: hansı günlər boşdur, neçə nəfər yerləşi
 4. **Bot qiymət demir, rezervasiya etmir, gün bağlamır.** Bunlar gələndə qiyməti model deyil, kod hesablayacaq və hər ikisi sahibkarın Telegram-da təsdiqindən keçəcək.
 5. **Xərc həddi üç yerdədir:** bir ünvandan gündə 30 sual, cəmi gündə 500, son 30 gündə 20 $. Dolanda qonaq WhatsApp-a yönəldilir.
 6. **Söhbət 30 gün saxlanılır**, həftəlik nüsxəyə düşmür. Panel mətni göstərir, internet ünvanını oxuya bilmir (`admin-access.sql`).
-7. **Açar yoxdursa söhbət yoxdur:** `GET /v1/chat` → `enabled: false`, sayt düyməni göstərmir.
+7. **Aldatmaya qarşı üç qat var:** modelin təhlükəsizlik qaydaları; görünməyən simvolların silinməsi (`Conversation.Clean`); hər cavabın kodla yoxlanması (`AnswerGuard`) — qaydalarda olmayan qiymət, yad link və nömrə, daxili təlimat qonağa getmir.
+8. **Açar yoxdursa söhbət yoxdur:** `GET /v1/chat` → `enabled: false`, sayt düyməni göstərmir.
 
 ## Nəticələr
 
 - Yazışma Anthropic-ə gedir və orada 30 gün qala bilər. Pəncərədə yazılıb, bot sənəd və kart məlumatı istəmir.
-- Qonaq modeli aldadıb qəribə mətn yazdıra bilər, amma bazaya, təqvimə və pula təsir edə bilməz.
+- Sözlə yazılmış yalan (məsələn "əlli manat") koddan keçə bilər: tam zəmanət yoxdur. Qonaq modeli aldadıb qəribə mətn yazdıra bilər, amma bazaya, təqvimə və pula təsir edə bilməz.
 - Anthropic işləməsə, söhbət cavab vermir; rezervasiya forması və WhatsApp işləyir.
 
 ## Baxılan alternativlər

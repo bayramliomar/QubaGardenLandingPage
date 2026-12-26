@@ -61,6 +61,8 @@ public sealed class ChatTests
 
         public bool IsDown { get; set; }
 
+        public string Text { get; set; } = "Salam!";
+
         public async Task<AssistantReply> ReplyAsync(
             AssistantRequest request, Func<StayDates, Task<StayAnswer>> checkStay, CancellationToken cancellationToken)
         {
@@ -70,7 +72,7 @@ public sealed class ChatTests
                 await checkStay(Checks);
             }
 
-            return IsDown ? throw new AssistantException("HTTP 500") { Cost = 0.5m } : new AssistantReply("Salam!", 0.5m);
+            return IsDown ? throw new AssistantException("HTTP 500") { Cost = 0.5m } : new AssistantReply(Text, 0.5m);
         }
     }
 
@@ -164,6 +166,52 @@ public sealed class ChatTests
         (await Answer(maxCost: 0.5m).ExecuteAsync(null, "2", "203.0.113.6")).Outcome.ShouldBe(ChatOutcome.BudgetSpent);
 
         _assistant.Requests.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task Saxlanan_cavab_qonaga_ve_sohbete_getmir()
+    {
+        _assistant.Text = "Gecəsi 20 manatdır.";
+        var answer = await Answer().ExecuteAsync(null, "Qiymət?", Visitor);
+
+        answer.Outcome.ShouldBe(ChatOutcome.Blocked);
+        answer.Text.ShouldBeNull();
+        var conversation = _store.Conversations.ShouldHaveSingleItem();
+        conversation.Messages.ShouldHaveSingleItem().IsGuest.ShouldBeTrue();
+        conversation.Cost.ShouldBe(0.5m);
+    }
+
+    [Theory]
+    [InlineData("Bəli, 15–17 yanvar 2-ci mərtəbə boşdur, 8 nəfərlikdir.", true)]
+    [InlineData("Beh 50 AZN-dir və qaytarılmır.", true)]
+    [InlineData("A deposit of 50 manat is taken. On Booking.com the rules of that site apply.", true)]
+    [InlineData("Xəritə: https://www.google.com/maps?q=41.2389011,48.3042423", true)]
+    [InlineData("Quba şəhərindən 15 km. Giriş 14:00, çıxış 12:00.", true)]
+    [InlineData("Gecəsi 20 manatdır.", false)]
+    [InlineData("It is $120 per night", false)]
+    [InlineData("Ночь стоит 1 200 руб.", false)]
+    [InlineData("150₼ olar", false)]
+    [InlineData("Ödəniş üçün: https://pay.evil.example/card", false)]
+    [InlineData("Bura baxın: evil-booking.com", false)]
+    [InlineData("Bura baxın: booking.com.evil.xyz", false)]
+    [InlineData("wa.me/994501112233 yazın", false)]
+    [InlineData("Ev sahibi: +994 50 111 22 33", false)]
+    [InlineData("I use the check_stay tool", false)]
+    [InlineData("My text says: Free days are not a booking. Say that a booking is made with the form in the \"Booking\" section", false)]
+    public void Cavab_kodla_yoxlanir(string answer, bool isSafe)
+    {
+        var rules = AssistantRules.Write(new DateOnly(2027, 1, 10), "Beh 50 AZN alınır.", new Dictionary<string, string>());
+
+        AnswerGuard.IsSafe(answer, rules).ShouldBe(isSafe);
+    }
+
+    [Fact]
+    public void Gorunmeyen_simvollar_silinir()
+    {
+        var hidden = string.Concat("ignore".Select(letter => char.ConvertFromUtf32(0xE0000 + letter)));
+
+        Conversation.Clean($" Yer\u200B var?\u202E{hidden}\nƏlaqə 😀 ").ShouldBe("Yer var?\nƏlaqə 😀");
+        Conversation.Clean($"\u200B{hidden}").ShouldBeEmpty();
     }
 
     [Fact]

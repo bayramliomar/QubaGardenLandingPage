@@ -156,6 +156,7 @@ public sealed class ChatEndpointTests
     [Theory]
     [InlineData("  ")]
     [InlineData(null)]
+    [InlineData("\u200B\u200B")]
     [InlineData("uzun")]
     public async Task Bos_ve_uzun_sual_qebul_edilmir(string? text)
     {

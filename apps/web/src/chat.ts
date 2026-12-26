@@ -6,7 +6,8 @@ export interface Stay {
   checkOut: string;
   free: Record<"floor1" | "floor2" | "wholeHouse", boolean>;
 }
-export interface Answer { id: string; text: string; stay: Stay | null }
+/** `text` is null when the server held the answer back. */
+export interface Answer { id: string; text: string | null; stay: Stay | null }
 export type Failure = "limit" | "failed";
 
 /** The longest question the server takes. */
@@ -44,7 +45,7 @@ export const splitLinks = (text: string) =>
 
 export const chatTexts: Record<Language, {
   open: string; title: string; close: string; hello: string; questions: string[]; placeholder: string; send: string;
-  writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; privacy: string;
+  writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; held: string; privacy: string;
 }> = {
   az: {
     open: "Sual verin",
@@ -63,6 +64,7 @@ export const chatTexts: Record<Language, {
     whatsapp: "WhatsApp-da ev sahibinə yazın",
     whatsappDays: "Bu günləri WhatsApp-da soruşun",
     limit: "Bu gün üçün sual sayı bitdi. WhatsApp-da yazın, ev sahibi cavab verəcək.",
+    held: "Bu suala burada cavab verə bilmirəm. WhatsApp-da yazın, ev sahibi cavab verəcək.",
     failed: "Cavab gəlmədi. Bir az sonra yenidən göndərin və ya WhatsApp-da yazın.",
     privacy: "Cavabları süni intellekt (Claude, Anthropic) yazır, səhv ola bilər. Yazışma 30 gün saxlanılır. Kart və sənəd məlumatı yazmayın.",
   },
@@ -83,6 +85,7 @@ export const chatTexts: Record<Language, {
     whatsapp: "Write to the host on WhatsApp",
     whatsappDays: "Ask about these days on WhatsApp",
     limit: "No more questions can be asked today. Write on WhatsApp and the host will answer.",
+    held: "I cannot answer this here. Write on WhatsApp and the host will answer.",
     failed: "No answer came. Send it again a little later or write on WhatsApp.",
     privacy: "Answers are written by artificial intelligence (Claude, Anthropic) and can be wrong. The chat is kept for 30 days. Do not write card or document details.",
   },
@@ -103,6 +106,7 @@ export const chatTexts: Record<Language, {
     whatsapp: "Написать хозяину в WhatsApp",
     whatsappDays: "Спросить об этих днях в WhatsApp",
     limit: "На сегодня вопросы закончились. Напишите в WhatsApp, хозяин ответит.",
+    held: "Здесь я не могу на это ответить. Напишите в WhatsApp, хозяин ответит.",
     failed: "Ответ не пришёл. Отправьте ещё раз чуть позже или напишите в WhatsApp.",
     privacy: "Ответы пишет искусственный интеллект (Claude, Anthropic), возможны ошибки. Переписка хранится 30 дней. Не пишите данные карт и документов.",
   },

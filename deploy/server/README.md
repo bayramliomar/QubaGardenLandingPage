@@ -9,7 +9,7 @@ Dörd proqram işləyir:
 
 Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ölçülü nüsxələr hazırlayır və dayanır. Bitənə qədər sayt orijinalı göstərir. Çevrilməyən videonun yanında `<id>.failed` yaranır; yenidən cəhd üçün onu sil və `systemctl start qubagarden-videos`. Lazım olan paket: `ffmpeg` (apt).
 
-Hər bazar ertəsi saat 00:00-da (Bakı) **backup** işə düşür: baza və şəkillərdən bir kilidli fayl düzəldir, bot onu sahibkara göndərir. Serverdə son 8 nüsxə qalır. 8 gün yeni nüsxə gəlməsə, bot xəbərdarlıq yazır.
+Hər bazar ertəsi saat 00:00-da (Bakı) **backup** işə düşür: baza və şəkillərdən bir kilidli fayl düzəldir, bot onu sahibkara göndərir. Serverdə və Telegram-da son 3 nüsxə qalır. Telegram bota 48 saatdan köhnə mesajı silməyə icazə vermir, ona görə bot yeni faylı ən köhnə nüsxənin mesajına yazır: yeni mesaj gəlmir, mesajdakı tarix dəyişir. 8 gün yeni nüsxə gəlməsə, bot xəbərdarlıq yazır.
 
 | Nə | Harada |
 |---|---|

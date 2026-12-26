@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
@@ -42,7 +43,7 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
         return message.GetProperty("message_id").GetInt64();
     }
 
-    public async Task SendFileAsync(
+    public async Task<long> SendFileAsync(
         long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
     {
         using var form = new MultipartFormDataContent
@@ -52,7 +53,29 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
             { new StringContent("true"), "disable_notification" },
             { new StreamContent(content), "document", name },
         };
-        await PostAsync("sendDocument", form, cancellationToken).ConfigureAwait(false);
+        return (await PostAsync("sendDocument", form, cancellationToken).ConfigureAwait(false)).GetProperty("message_id").GetInt64();
+    }
+
+    public async Task<bool> ReplaceFileAsync(
+        long recipientId, long messageId, string name, Stream content, string caption, CancellationToken cancellationToken)
+    {
+        using var form = new MultipartFormDataContent
+        {
+            { new StringContent(recipientId.ToString(CultureInfo.InvariantCulture)), "chat_id" },
+            { new StringContent(messageId.ToString(CultureInfo.InvariantCulture)), "message_id" },
+            { JsonContent.Create(new { type = "document", media = "attach://document", caption }), "media" },
+            { new StreamContent(content), "document", name },
+        };
+
+        try
+        {
+            await PostAsync("editMessageMedia", form, cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (BotMessengerException error) when (error.IsRejected)
+        {
+            return false;
+        }
     }
 
     public Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken) =>
@@ -100,7 +123,10 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
 
             if (!response.IsSuccessStatusCode)
             {
-                throw new BotMessengerException($"Telegram {method}: HTTP {(int)response.StatusCode}");
+                throw new BotMessengerException($"Telegram {method}: HTTP {(int)response.StatusCode}")
+                {
+                    IsRejected = response.StatusCode == HttpStatusCode.BadRequest,
+                };
             }
 
             return (await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken).ConfigureAwait(false)).GetProperty("result");

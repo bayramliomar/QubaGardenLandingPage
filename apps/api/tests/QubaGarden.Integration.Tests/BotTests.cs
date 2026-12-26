@@ -60,7 +60,11 @@ public sealed class BotTests
             return Task.FromResult((long)Sent.Count);
         }
 
-        public Task SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken) =>
+        public Task<bool> ReplaceFileAsync(
+            long recipientId, long messageId, string name, Stream content, string caption, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<long> SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public (long To, IReadOnlyList<BotCommand> Commands)? Menu { get; private set; }
@@ -218,6 +222,23 @@ public sealed class BotTests
         {
             Directory.Delete(path, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, true)]
+    [InlineData(HttpStatusCode.BadRequest, false)]
+    public async Task Kohne_mesajdaki_fayl_evez_olunur(HttpStatusCode status, bool isReplaced)
+    {
+        using var stub = new Stub(status, """{"ok":true,"result":{"message_id":9}}""");
+        await using var services = CreateTelegram(stub);
+        using var content = new MemoryStream("yeni"u8.ToArray());
+
+        (await services.GetRequiredService<IBotMessenger>()
+            .ReplaceFileAsync(Owner, 9, "b.backup", content, "izah", CancellationToken.None)).ShouldBe(isReplaced);
+
+        stub.Address!.AbsolutePath.ShouldEndWith("/editMessageMedia");
+        stub.Request.ShouldContain("""{"type":"document","media":"attach://document","caption":"izah"}""");
+        stub.Request.ShouldContain("name=document; filename=b.backup");
     }
 
     [Fact]

@@ -17,8 +17,12 @@ public interface IBotMessenger
     /// <summary>Mesajın nömrəsini qaytarır.</summary>
     Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken);
 
-    /// <summary>Fayl göndərir, telefonda səs çıxarmadan.</summary>
-    Task SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken);
+    /// <summary>Fayl göndərir, telefonda səs çıxarmadan. Mesajın nömrəsini qaytarır.</summary>
+    Task<long> SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken);
+
+    /// <summary>Əvvəl göndərilmiş mesajdakı faylı yenisi ilə əvəz edir. Mesaj artıq yoxdursa <c>false</c>.</summary>
+    Task<bool> ReplaceFileAsync(
+        long recipientId, long messageId, string name, Stream content, string caption, CancellationToken cancellationToken);
 
     Task DeleteAsync(long recipientId, long messageId, CancellationToken cancellationToken);
 
@@ -32,6 +36,9 @@ public sealed class BotMessengerException : Exception
     public BotMessengerException()
     {
     }
+
+    /// <summary>Xidmət işləyir, amma sorğunu qəbul etmədi: təkrar etmək kömək etmir.</summary>
+    public bool IsRejected { get; init; }
 
     public BotMessengerException(string message) : base(message)
     {

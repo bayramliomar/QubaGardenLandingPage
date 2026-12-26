@@ -7,7 +7,7 @@ set -euo pipefail
 
 root=${1:?folder is required}
 out=$root/backups
-keep=8
+keep=3
 export PGDATABASE=${PGDATABASE:-qubagarden}
 
 work=$(mktemp -d)

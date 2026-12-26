@@ -41,7 +41,24 @@ public sealed class SendBackupTests
             return Task.FromResult(1L);
         }
 
-        public Task SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
+        /// <summary>Söhbətdə qalan nüsxələr: mesajın nömrəsi → fayl.</summary>
+        public SortedDictionary<long, string> Chat { get; } = [];
+
+        private long _next;
+
+        public Task<bool> ReplaceFileAsync(
+            long recipientId, long messageId, string name, Stream content, string caption, CancellationToken cancellationToken)
+        {
+            if (!Chat.ContainsKey(messageId))
+            {
+                return Task.FromResult(false);
+            }
+
+            Chat[messageId] = name;
+            return Task.FromResult(true);
+        }
+
+        public Task<long> SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
         {
             Attempts++;
             if (IsDown)
@@ -50,7 +67,8 @@ public sealed class SendBackupTests
             }
 
             Sent.Add(name);
-            return Task.CompletedTask;
+            Chat[++_next] = name;
+            return Task.FromResult(_next);
         }
 
         public Task<string> GetUsernameAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -82,6 +100,27 @@ public sealed class SendBackupTests
         await _backup.ExecuteAsync(state, Owner);
 
         _messenger.Sent.ShouldBe(["a.backup", "b.backup"]);
+    }
+
+    [Fact]
+    public async Task Sohbetde_yalniz_son_uc_nusxe_qalir()
+    {
+        BackupState? state = null;
+        foreach (var name in new[] { "a", "b", "c", "d", "e" })
+        {
+            _files.Latest = new BackupFile(name, 3);
+            state = await _backup.ExecuteAsync(state, Owner);
+        }
+
+        _messenger.Chat.Values.ShouldBe(["d", "e", "c"]);
+
+        // Ən köhnəsini (c) sahibkar özü silib: yenisi ayrıca mesajla gəlir.
+        _messenger.Chat.Remove(3);
+        _files.Latest = new BackupFile("f", 3);
+        state = await _backup.ExecuteAsync(state, Owner);
+
+        _messenger.Chat.Values.ShouldBe(["d", "e", "f"]);
+        state.Messages.ShouldBe([1, 2, 4]);
     }
 
     [Fact]

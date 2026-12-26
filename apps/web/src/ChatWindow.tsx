@@ -32,15 +32,15 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
   const end = useRef<HTMLDivElement>(null);
   const hello = useRef<HTMLDivElement>(null);
   const fall = useRef<HTMLSpanElement>(null);
-  const [isFalling, setIsFalling] = useState(true);
+  const [isFalling, setIsFalling] = useState(false);
 
   // Qubi lands on the empty place to the left of its first message. In a conversation already scrolled on, other words stand there, so it stays in the bar.
   useLayoutEffect(() => {
-    // Ready for the next opening.
-    if (!isOpen) { setIsFalling(true); return; }
-    if (!fall.current || !hello.current) return;
-    if (hello.current.parentElement!.scrollTop > 0) { setIsFalling(false); return; }
+    if (!isOpen || !fall.current || !hello.current || hello.current.parentElement!.scrollTop > 0) return;
     fall.current.style.setProperty("--fall", `${hello.current.offsetTop + hello.current.offsetHeight - FACE_FOOT}px`);
+    // Only now: Chrome draws a fall that began before its distance was known as a wobble in the bar.
+    setIsFalling(true);
+    return () => setIsFalling(false);
   }, [isOpen]);
 
   useEffect(() => {

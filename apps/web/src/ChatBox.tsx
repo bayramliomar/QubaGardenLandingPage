@@ -35,7 +35,7 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
       <button ref={button} type="button" onClick={() => { setWasOpened(true); setIsOpen(true); }} aria-label={open} aria-expanded={isOpen} data-testid="button-chat"
         className="fixed bottom-20 right-4 z-40 flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:right-6 md:pl-2.5 md:pr-5">
         {greets && <span className="qubi-glow absolute inset-0 rounded-full" />}
-        {greets && <Smoke text={greeting} />}
+        {greets && <Greeting text={greeting} />}
         <ChatFace className="relative size-9" isGreeting={greets} />
         <span className="hidden text-sm font-medium md:inline">{open}</span>
       </button>
@@ -48,28 +48,16 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
   );
 }
 
-/** The smoke rises from the chimney and gathers above it into a mist with the greeting in it. The noise in the filter tears the edges, as in real smoke. */
-function Smoke({ text }: { text: string }) {
+/** A thin smoke from the chimney, and next to the house the greeting, letter by letter. */
+function Greeting({ text }: { text: string }) {
   return (
-    <span className="pointer-events-none absolute right-4 top-3 size-0 md:left-9 md:right-auto">
-      {[0, 1, 2, 3, 4, 5].map(puff => <span key={puff} aria-hidden className="qubi-puff absolute -left-2 -top-3 size-4 rounded-full" style={{ animationDelay: `${puff * 0.55}s` }} />)}
-      <span className="qubi-cloud absolute -right-6 bottom-9 whitespace-nowrap px-7 py-4 text-sm font-medium text-foreground md:-left-8 md:right-auto" data-testid="text-chat-greeting">
-        {["qubi-mist", "qubi-mist qubi-mist-back"].map(layer => (
-          <svg key={layer} aria-hidden viewBox="0 0 240 90" preserveAspectRatio="none" className={`${layer} absolute -inset-x-4 -inset-y-5 h-[calc(100%+2.5rem)] w-[calc(100%+2rem)] overflow-visible`}>
-            <filter id={layer.replace(" ", "-")} x="-20%" y="-40%" width="140%" height="180%">
-              <feTurbulence type="fractalNoise" baseFrequency="0.02 0.035" numOctaves="4" seed={layer.length} />
-              <feDisplacementMap in="SourceGraphic" scale="46" xChannelSelector="R" yChannelSelector="G" />
-              <feGaussianBlur stdDeviation="8" />
-            </filter>
-            <g filter={`url(#${layer.replace(" ", "-")})`} fill="#f7f5f0">
-              <ellipse cx="120" cy="46" rx="98" ry="23" opacity="0.5" />
-              <ellipse cx="78" cy="38" rx="46" ry="25" opacity="0.3" />
-              <ellipse cx="158" cy="50" rx="52" ry="26" opacity="0.3" />
-            </g>
-          </svg>
-        ))}
-        <span className="relative">{text}</span>
+    <>
+      <span aria-hidden className="absolute right-4 top-3 size-0 md:left-9 md:right-auto">
+        {[0, 1].map(puff => <span key={puff} className="qubi-puff absolute -left-1 -top-2 size-2 rounded-full" style={{ animationDelay: `${0.8 + puff * 1.3}s` }} />)}
       </span>
-    </span>
+      <span className="qubi-hello pointer-events-none absolute right-full mr-3 overflow-hidden whitespace-pre rounded-full bg-card px-5 py-2.5 text-sm font-medium text-foreground" data-testid="text-chat-greeting">
+        {[...text].map((letter, index) => <span key={index} className="qubi-letter inline-block" style={{ animationDelay: `${1.1 + index * 0.04}s` }}>{letter}</span>)}
+      </span>
+    </>
   );
 }

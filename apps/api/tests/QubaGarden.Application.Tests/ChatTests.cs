@@ -187,6 +187,7 @@ public sealed class ChatTests
     [InlineData("A deposit of 50 manat is taken. On Booking.com the rules of that site apply.", true)]
     [InlineData("Xəritə: https://www.google.com/maps?q=41.2389011,48.3042423", true)]
     [InlineData("Quba şəhərindən 15 km. Giriş 14:00, çıxış 12:00.", true)]
+    [InlineData("I am Qubi, the assistant on the website of Quba Garden Resort, a holiday house in the mountains of Azerbaijan.", true)]
     [InlineData("Gecəsi 20 manatdır.", false)]
     [InlineData("It is $120 per night", false)]
     [InlineData("Ночь стоит 1 200 руб.", false)]

@@ -56,14 +56,15 @@ public static partial class AnswerGuard
     private static bool IsAllowed(string host) => AllowedHosts.Any(allowed =>
         host.Equals(allowed, StringComparison.OrdinalIgnoreCase) || host.EndsWith($".{allowed}", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Evin faktları sirr deyil; ondan əvvəlki hissə iş təlimatıdır.</summary>
+    /// <summary>Evin faktları və köməkçinin özünü tanıtdığı ilk cümlə sirr deyil; aralarındakı hissə iş təlimatıdır.</summary>
     private static bool Repeats(string answer, string rules)
     {
+        var start = Math.Max(0, rules.IndexOf("<how_to_answer>", StringComparison.Ordinal));
         var facts = rules.IndexOf("<facts>", StringComparison.Ordinal);
-        var instructions = Spaces.Replace(facts < 0 ? string.Empty : rules[..facts], " ");
+        var instructions = Spaces.Replace(facts < 0 ? string.Empty : rules[start..facts], " ");
         var text = Spaces.Replace(answer, " ");
 
         return Enumerable.Range(0, Math.Max(0, text.Length - LeakLength + 1))
-            .Any(start => instructions.Contains(text.Substring(start, LeakLength), StringComparison.OrdinalIgnoreCase));
+            .Any(from => instructions.Contains(text.Substring(from, LeakLength), StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -138,8 +138,20 @@
   h3, h4, h5, h6 { @apply font-medium; }
 }
 
-/* The windows of the assistant's face blink. */
+/* Qubi, the assistant's face: the blinds go down and up, the door opens now and then, and a hand greets the guest. */
+.qubi-blind, .qubi-door { transform-box: fill-box; }
+.qubi-blind { transform-origin: top; transform: scaleY(0.14); }
+.qubi-door { transform-origin: left; }
+.qubi-arm { transform-origin: 12px 36px; }
 @media (prefers-reduced-motion: no-preference) {
-  .chat-eyes { transform-box: fill-box; transform-origin: center; animation: chat-blink 5s infinite; }
+  .qubi-blind { animation: qubi-blind 6s ease-in-out infinite; }
+  .qubi-door { animation: qubi-door 14s ease-in-out infinite; }
+  .qubi-arm { animation: qubi-wave 6s ease-in-out infinite; }
 }
-@keyframes chat-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes qubi-blind { 0%, 86%, 100% { transform: scaleY(0.14); } 91%, 94% { transform: scaleY(1); } }
+@keyframes qubi-door { 0%, 70%, 92%, 100% { transform: scaleX(1); } 76%, 86% { transform: scaleX(0.25); } }
+@keyframes qubi-wave {
+  0%, 20%, 72%, 100% { transform: rotate(0deg) scale(0); }
+  27%, 41%, 55% { transform: rotate(14deg) scale(1); }
+  34%, 48%, 62% { transform: rotate(-8deg) scale(1); }
+}

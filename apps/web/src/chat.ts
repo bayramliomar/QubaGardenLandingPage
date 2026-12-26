@@ -48,10 +48,10 @@ export const chatTexts: Record<Language, {
   writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; held: string; privacy: string;
 }> = {
   az: {
-    open: "Sual verin",
-    title: "Suallarınıza cavab",
+    open: "Qubidən soruşun",
+    title: "Qubi",
     close: "Bağla",
-    hello: "Salam! Mən saytın köməkçisiyəm, insan deyiləm. Boş günləri təqvimdən yoxlayıram, ev və yol haqqında danışıram.",
+    hello: "Salam! Mən Qubiyəm, saytın köməkçisi. İnsan deyiləm. Boş günləri təqvimdən yoxlayıram, ev və yol haqqında danışıram.",
     questions: [
       "Bu həftəsonu boş yer var?", "8 nəfərik, hansı mərtəbə uyğundur?", "Evdə və həyətdə nə var?",
       "Bura necə gəlmək olar?", "Qışda yol açıqdır?", "Yaxınlıqda nə görmək olar?",
@@ -69,10 +69,10 @@ export const chatTexts: Record<Language, {
     privacy: "Cavabları süni intellekt (Claude, Anthropic) yazır, səhv ola bilər. Yazışma 30 gün saxlanılır. Kart və sənəd məlumatı yazmayın.",
   },
   en: {
-    open: "Ask a question",
-    title: "Questions and answers",
+    open: "Ask Qubi",
+    title: "Qubi",
     close: "Close",
-    hello: "Hello! I am the site's assistant, not a person. I check free days in the calendar and tell about the house and the way here.",
+    hello: "Hello! I am Qubi, the site's assistant, not a person. I check free days in the calendar and tell about the house and the way here.",
     questions: [
       "Is there a free place this weekend?", "We are 8, which floor suits us?", "What is in the house and the yard?",
       "How do we get there?", "Is the road open in winter?", "What is there to see nearby?",
@@ -90,10 +90,10 @@ export const chatTexts: Record<Language, {
     privacy: "Answers are written by artificial intelligence (Claude, Anthropic) and can be wrong. The chat is kept for 30 days. Do not write card or document details.",
   },
   ru: {
-    open: "Задать вопрос",
-    title: "Вопросы и ответы",
+    open: "Спросить Qubi",
+    title: "Qubi",
     close: "Закрыть",
-    hello: "Здравствуйте! Я помощник сайта, не человек. Проверяю свободные дни по календарю, рассказываю о доме и дороге.",
+    hello: "Здравствуйте! Я Qubi, помощник сайта, не человек. Проверяю свободные дни по календарю, рассказываю о доме и дороге.",
     questions: [
       "Есть ли место на эти выходные?", "Нас 8, какой этаж подойдёт?", "Что есть в доме и во дворе?",
       "Как к вам доехать?", "Открыта ли дорога зимой?", "Что посмотреть рядом?",

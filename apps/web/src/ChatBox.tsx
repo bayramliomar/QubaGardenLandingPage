@@ -21,7 +21,7 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
     <>
       <button ref={button} type="button" onClick={() => { setWasOpened(true); setIsOpen(true); }} aria-label={open} aria-expanded={isOpen} data-testid="button-chat"
         className="fixed bottom-20 right-4 z-40 flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground shadow-xl transition-opacity hover:opacity-90 md:bottom-6 md:right-6 md:pl-2.5 md:pr-5">
-        <ChatFace className="size-9" />
+        <ChatFace className="size-9" canWave={!isOpen} />
         <span className="hidden text-sm font-medium md:inline">{open}</span>
       </button>
       {wasOpened && (

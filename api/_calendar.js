@@ -53,6 +53,24 @@ async function fetchFeed(url) {
   });
 }
 
+const PUBLIC_LINE =
+  /^(?:(?:BEGIN|END):(?:VCALENDAR|VEVENT)|(?:DTSTART|DTEND)(?:;[^:]*)?:\d{8}(?:T\d{6}Z?)?|STATUS:\w+)$/i;
+
+/**
+ * Keeps only the dates of a feed. The result is public, and platforms put the
+ * reservation link and part of the guest's phone number next to the dates, so
+ * lines are allowed by name: a field added by a platform later stays out too.
+ */
+function onlyDates(calendar) {
+  return calendar
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n[ \t]/g, "")
+    .split("\n")
+    .map(line => line.trim())
+    .filter(line => PUBLIC_LINE.test(line))
+    .join("\n");
+}
+
 /**
  * Builds one unit's calendar from every feed configured for it.
  *
@@ -77,7 +95,10 @@ export async function getUnitCalendar(unit, env = process.env) {
     feeds.map(async ({ key, url }) => {
       const response = await fetchFeed(url);
       if (!response.ok) throw new Error(`${key}: HTTP ${response.status}`);
-      return response.text();
+      const body = await response.text();
+      // An error page sent with HTTP 200 would otherwise read as "all days are free".
+      if (!/BEGIN:VCALENDAR/i.test(body)) throw new Error(`${key}: not a calendar`);
+      return onlyDates(body);
     }),
   );
 

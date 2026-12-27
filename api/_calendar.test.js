@@ -31,7 +31,7 @@ function stubFetch(responder) {
   };
 }
 
-const ics = (uid) => `BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:${uid}\nEND:VEVENT\nEND:VCALENDAR`;
+const ics = (day) => `BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART;VALUE=DATE:${day}\nEND:VEVENT\nEND:VCALENDAR`;
 const ok = (body) => new Response(body, { status: 200 });
 
 beforeEach(() => { calls = []; });
@@ -39,20 +39,20 @@ afterEach(() => { globalThis.fetch = realFetch; });
 
 test("merges every feed of a unit into one calendar", async () => {
   const { getUnitCalendar } = await freshModule();
-  stubFetch(url => ok(ics(`from-${new URL(url).hostname.split(".")[1]}`)));
+  stubFetch(url => ok(ics(url.includes("airbnb") ? "20270101" : url.includes("booking") ? "20270102" : "20270103")));
 
   const result = await getUnitCalendar("floor1", envFor("floor1"));
 
   assert.equal(result.ok, true);
   assert.equal(calls.length, 3);
-  assert.match(result.calendar, /from-airbnb/);
-  assert.match(result.calendar, /from-booking/);
-  assert.match(result.calendar, /from-vrbo/);
+  assert.match(result.calendar, /20270101/);
+  assert.match(result.calendar, /20270102/);
+  assert.match(result.calendar, /20270103/);
 });
 
 test("serves the cache on the next call instead of hitting the OTA again", async () => {
   const { getUnitCalendar } = await freshModule();
-  stubFetch(() => ok(ics("one")));
+  stubFetch(() => ok(ics("20270101")));
 
   const first = await getUnitCalendar("whole", envFor("whole"));
   const second = await getUnitCalendar("whole", envFor("whole"));
@@ -65,7 +65,7 @@ test("serves the cache on the next call instead of hitting the OTA again", async
 
 test("fails rather than serving a calendar built from some of the feeds", async () => {
   const { getUnitCalendar } = await freshModule();
-  stubFetch(url => (url.includes("booking") ? new Response("nope", { status: 503 }) : ok(ics("airbnb"))));
+  stubFetch(url => (url.includes("booking") ? new Response("nope", { status: 503 }) : ok(ics("20270101"))));
 
   const result = await getUnitCalendar("floor1", envFor("floor1"));
 
@@ -77,7 +77,7 @@ test("keeps serving the last good calendar when a later refresh fails", async (t
   const { getUnitCalendar } = await freshModule();
   t.mock.timers.enable({ apis: ["Date"] });
 
-  stubFetch(() => ok(ics("good")));
+  stubFetch(() => ok(ics("20270105")));
   const good = await getUnitCalendar("whole", envFor("whole"));
   assert.equal(good.ok, true);
   assert.equal(good.cached, false);
@@ -91,7 +91,7 @@ test("keeps serving the last good calendar when a later refresh fails", async (t
   assert.equal(calls.length, 1, "the refresh must actually have been attempted");
   assert.equal(afterFailure.ok, true);
   assert.equal(afterFailure.stale, true);
-  assert.match(afterFailure.calendar, /good/);
+  assert.match(afterFailure.calendar, /20270105/);
 });
 
 test("reports a missing configuration without reaching the network", async () => {
@@ -116,9 +116,38 @@ test("never puts a feed URL in an error message", async () => {
   assert.match(result.error, /Channels__Airbnb__Whole__ImportUrl/);
 });
 
+test("gives out the dates and nothing about the guest", async () => {
+  const { getUnitCalendar } = await freshModule();
+  stubFetch(() => ok([
+    "BEGIN:VCALENDAR", "PRODID:-//Airbnb Inc//EN", "BEGIN:VEVENT",
+    "DTSTART;VALUE=DATE:20270101", "DTEND;VALUE=DATE:20270103",
+    "SUMMARY:Reserved - Test Guest", "UID:abc@airbnb.com", "STATUS:CONFIRMED",
+    "DESCRIPTION:Reservation URL: https://www.airbnb.com/hosting/reservations/de",
+    " tails/HMTEST\\nPhone Number (Last 4 Digits): 1234",
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n")));
+
+  const result = await getUnitCalendar("whole", envFor("whole"));
+
+  assert.deepEqual(result.calendar.split("\n"), [
+    "BEGIN:VCALENDAR", "BEGIN:VEVENT", "DTSTART;VALUE=DATE:20270101", "DTEND;VALUE=DATE:20270103",
+    "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR",
+  ]);
+});
+
+test("does not take an error page for an empty calendar", async () => {
+  const { getUnitCalendar } = await freshModule();
+  stubFetch(() => ok("<html>Please try again</html>"));
+
+  const result = await getUnitCalendar("whole", envFor("whole"));
+
+  assert.equal(result.ok, false);
+  assert.equal(result.status, 502);
+});
+
 test("refuses to follow a redirect", async () => {
   const { getUnitCalendar } = await freshModule();
-  stubFetch(() => ok(ics("one")));
+  stubFetch(() => ok(ics("20270101")));
 
   await getUnitCalendar("whole", envFor("whole"));
 

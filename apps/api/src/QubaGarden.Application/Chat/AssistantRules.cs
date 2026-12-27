@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace QubaGarden.Application.Chat;
@@ -33,7 +34,20 @@ public static class AssistantRules
             .Append("\n</owner_rules>\n");
 
         // Sonda: gün dəyişəndə yuxarıdakı hissə eyni qalır.
-        return rules.Append(System.Globalization.CultureInfo.InvariantCulture, $"\nToday is {today:yyyy-MM-dd}, {today.DayOfWeek}, in Azerbaijan.\n").ToString();
+        var (friday, sunday) = Weekend(today);
+        return rules
+            .Append(CultureInfo.InvariantCulture, $"\nToday is {today:yyyy-MM-dd}, {today.DayOfWeek}, in Azerbaijan.\n")
+            .Append(CultureInfo.InvariantCulture, $"\"This weekend\" is check-in {friday:yyyy-MM-dd}, check-out {sunday:yyyy-MM-dd}. ")
+            .Append(CultureInfo.InvariantCulture, $"\"Next weekend\" is check-in {sunday.AddDays(5):yyyy-MM-dd}, check-out {sunday.AddDays(7):yyyy-MM-dd}.\n")
+            .ToString();
+    }
+
+    /// <summary>Cümədən bazara. Şənbə günü həmin gündən, bazar günü qarşıdan gələn cümədən başlayır.</summary>
+    /// <remarks>Modelə buraxılanda eyni suala hər dəfə başqa günlər götürürdü.</remarks>
+    private static (DateOnly CheckIn, DateOnly CheckOut) Weekend(DateOnly today)
+    {
+        var sunday = today.AddDays(7 - (int)today.DayOfWeek);
+        return (today.DayOfWeek == DayOfWeek.Saturday ? today : sunday.AddDays(-2), sunday);
     }
 
     private static string Read(string name)

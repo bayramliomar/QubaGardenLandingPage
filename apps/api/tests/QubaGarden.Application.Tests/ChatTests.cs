@@ -159,6 +159,20 @@ public sealed class ChatTests
         _assistant.Requests[1].Rules.ShouldContain("az.floors.model.gazebo: Çardaq");
     }
 
+    [Theory]
+    [InlineData("2026-12-27", "2027-01-01", "2027-01-03")] // bazar
+    [InlineData("2026-12-28", "2027-01-01", "2027-01-03")] // bazar ertəsi
+    [InlineData("2027-01-01", "2027-01-01", "2027-01-03")] // cümə
+    [InlineData("2027-01-02", "2027-01-02", "2027-01-03")] // şənbə
+    public void Heftesonunun_gunlerini_kod_deyir(string today, string checkIn, string checkOut)
+    {
+        var rules = AssistantRules.Write(
+            DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture), "", new Dictionary<string, string>());
+
+        rules.ShouldContain($"\"This weekend\" is check-in {checkIn}, check-out {checkOut}.");
+        rules.ShouldContain("\"Next weekend\" is check-in 2027-01-08, check-out 2027-01-10.");
+    }
+
     [Fact]
     public async Task Xerc_heddi_dolanda_modele_sorgu_getmir()
     {

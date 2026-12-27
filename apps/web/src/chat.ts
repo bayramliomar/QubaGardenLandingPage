@@ -52,7 +52,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi sizi salamlayır!",
     title: "Qubi",
     close: "Bağla",
-    hello: "Salam, xoş gəlmisiniz! Mən Qubi, Quba Garden Resort-un rəqəmsal köməkçisiyəm. İstirahətinizlə bağlı sizə necə kömək edə bilərəm?",
+    hello: "Salam, xoş gəlmisiniz! Mən Qubi, Quba Garden Resort-un süni intellekt köməkçisiyəm. İstirahətinizlə bağlı sizə necə kömək edə bilərəm?",
     questions: [
       "Bu həftəsonu boş yer var?", "8 nəfərik, hansı mərtəbə uyğundur?", "Evdə və həyətdə nə var?",
       "Bura necə gəlmək olar?", "Qışda yol açıqdır?", "Yaxınlıqda nə görmək olar?",
@@ -74,7 +74,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi says hello!",
     title: "Qubi",
     close: "Close",
-    hello: "Hello and welcome! I am Qubi, the digital assistant of Quba Garden Resort. How may I help you with your stay?",
+    hello: "Hello and welcome! I am Qubi, the artificial intelligence assistant of Quba Garden Resort. How may I help you with your stay?",
     questions: [
       "Is there a free place this weekend?", "We are 8, which floor suits us?", "What is in the house and the yard?",
       "How do we get there?", "Is the road open in winter?", "What is there to see nearby?",
@@ -96,7 +96,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi приветствует вас!",
     title: "Qubi",
     close: "Закрыть",
-    hello: "Здравствуйте, добро пожаловать! Я Qubi, цифровой помощник Quba Garden Resort. Чем могу помочь с вашим отдыхом?",
+    hello: "Здравствуйте, добро пожаловать! Я Qubi, помощник Quba Garden Resort на основе искусственного интеллекта. Чем могу помочь с вашим отдыхом?",
     questions: [
       "Есть ли место на эти выходные?", "Нас 8, какой этаж подойдёт?", "Что есть в доме и во дворе?",
       "Как к вам доехать?", "Открыта ли дорога зимой?", "Что посмотреть рядом?",
@@ -118,7 +118,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi vi saluta!",
     title: "Qubi",
     close: "Chiudi",
-    hello: "Buongiorno e benvenuti! Sono Qubi, l’assistente digitale di Quba Garden Resort. Come posso aiutarvi per il vostro soggiorno?",
+    hello: "Buongiorno e benvenuti! Sono Qubi, l’assistente di Quba Garden Resort basato sull’intelligenza artificiale. Come posso aiutarvi per il vostro soggiorno?",
     questions: [
       "C’è posto questo fine settimana?", "Siamo in 8, quale piano va bene?", "Cosa c’è nella casa e nel cortile?",
       "Come si arriva?", "La strada è aperta in inverno?", "Cosa c’è da vedere nei dintorni?",
@@ -140,7 +140,7 @@ export const chatTexts: Record<Language, {
     greeting: "Qubi يرحب بكم!",
     title: "Qubi",
     close: "إغلاق",
-    hello: "السلام عليكم، أهلًا وسهلًا بكم! أنا Qubi، المساعد الرقمي لـ Quba Garden Resort. كيف يمكنني مساعدتكم في إقامتكم؟",
+    hello: "السلام عليكم، أهلًا وسهلًا بكم! أنا Qubi، مساعد الذكاء الاصطناعي لـ Quba Garden Resort. كيف يمكنني مساعدتكم في إقامتكم؟",
     questions: [
       "هل يوجد مكان متاح نهاية هذا الأسبوع؟", "نحن 8 أشخاص، أي طابق يناسبنا؟", "ماذا يوجد في البيت والفناء؟",
       "كيف نصل إليكم؟", "هل الطريق مفتوح في الشتاء؟", "ماذا يمكن أن نرى في الجوار؟",

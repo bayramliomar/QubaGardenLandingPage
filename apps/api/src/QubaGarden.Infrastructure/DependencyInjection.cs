@@ -10,6 +10,7 @@ using QubaGarden.Infrastructure.Calendar;
 using QubaGarden.Infrastructure.Chat;
 using QubaGarden.Infrastructure.Content;
 using QubaGarden.Infrastructure.Diagnostics;
+using QubaGarden.Infrastructure.Mail;
 using QubaGarden.Infrastructure.Persistence;
 using QubaGarden.Infrastructure.Persistence.Repositories;
 using QubaGarden.Infrastructure.Security;
@@ -134,6 +135,10 @@ public static class DependencyInjection
         return services.AddSingleton<IAssistant>(provider => new ClaudeAssistant(
             options, provider.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(ClaudeAssistant))));
     }
+
+    /// <summary>Məktub göndərmək — yalnız API istifadə edir. <c>smtp.gmail.com</c>-dan başqa ünvana çıxmır.</summary>
+    public static IServiceCollection AddOfferMail(this IServiceCollection services, MailOptions options) =>
+        services.AddSingleton<IOfferMail>(new GmailSender(options));
 
     /// <summary>Telegram-a mesaj göndərmək — yalnız Bot istifadə edir.</summary>
     public static IServiceCollection AddTelegram(this IServiceCollection services)

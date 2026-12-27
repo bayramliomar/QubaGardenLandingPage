@@ -127,7 +127,7 @@ Server hansı feed olduğunu konfiqurasiyadan özü bilir. Nəticə:
 
 | Qayda |
 |---|
-| Çıxış **allowlist** ilə: `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com`; yalnız `QubaGarden.Bot` üçün `api.telegram.org` (sahibkarın icazəsi: 2026-12-24); yalnız `QubaGarden.Api` üçün `api.anthropic.com` (sahibkarın icazəsi: 2026-12-26) |
+| Çıxış **allowlist** ilə: `www.airbnb.com`, `ical.booking.com`, `www.vrbo.com`; yalnız `QubaGarden.Bot` üçün `api.telegram.org` (sahibkarın icazəsi: 2026-12-24); yalnız `QubaGarden.Api` üçün `api.anthropic.com` (sahibkarın icazəsi: 2026-12-26) və `smtp.gmail.com` (sahibkarın icazəsi: 2026-12-27) |
 | Allowlist-ə yeni host → **sahibkarın yazılı icazəsi** |
 | İstifadəçinin verdiyi URL server tərəfindən **heç vaxt** sərbəst çəkilmir |
 | Hər çıxış sorğusunda timeout + retry limiti + circuit breaker |

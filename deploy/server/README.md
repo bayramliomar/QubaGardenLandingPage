@@ -6,6 +6,7 @@ Dörd proqram işləyir:
 - **api** — platformaların oxuduğu təqvim linklərini verir: `https://calendar.qubagarden.com/ical/…`, sayta isə məzmunu və bağlı günləri: `/v1/…`
 - **admin** — idarə paneli: `https://admin.qubagarden.com`
 - Saytdakı **söhbət** api-nin içindədir: sualı Claude-a göndərir, boş günləri öz bazamızdan yoxlayır. Açar yoxdursa, saytda görünmür. Son 30 günün xərci 20 $-a çatanda dayanır (`Chat__MaxCost`), bot xəbər verir.
+- **Əməkdaşlıq təklifləri** də api-nin içindədir: saytda "Maillə göndər" basılanda məktub resortun Gmail-inə gedir (`smtp.gmail.com`). Mail qurulmayıbsa, düymə görünmür. Bir ünvandan gündə 5, cəmi 50 məktub.
 - **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, girişlər, dayanan xidmətlər, xətalar
 
 Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ölçülü nüsxələr hazırlayır və dayanır. Bitənə qədər sayt orijinalı göstərir. Çevrilməyən videonun yanında `<id>.failed` yaranır; yenidən cəhd üçün onu sil və `systemctl start qubagarden-videos`. Lazım olan paket: `ffmpeg` (apt).
@@ -21,6 +22,7 @@ Hər bazar ertəsi saat 00:00-da (Bakı) **backup** işə düşür: baza və ş�
 | Panelin gizli ünvan açarı | `/opt/qubagarden/config/admin-key.env` |
 | Bot açarı və sahibkarın Telegram nömrəsi | `/opt/qubagarden/config/bot-secret.env` |
 | Saytdakı söhbətin Claude açarı | `/opt/qubagarden/config/chat-secret.env` |
+| Resortun mail ünvanı və proqram şifrəsi | `/opt/qubagarden/config/mail-secret.env` |
 | Botun hələ göndərmədiyi xətalar | `/opt/qubagarden/errors` |
 | Yüklənən şəkil və videolar | `/opt/qubagarden/media` — videonun kiçik nüsxələri yanındadır: `<id>-480.webm` … |
 | Panelin açarları — itsə, Authenticator yenidən qurulmalıdır | `/opt/qubagarden/admin-keys` |
@@ -43,6 +45,7 @@ systemctl stop qubagarden-worker                    # oxumanı dayandır (linkl�
 /opt/qubagarden/enable-web.sh calendar              # ünvanı aç (və ya: admin) — DNS qeydindən sonra, nginx faylı dəyişəndə təkrar
 /opt/qubagarden/bot.sh                              # Telegram botunu qoş (ssh -t ilə)
 /opt/qubagarden/chat.sh                             # saytdakı söhbəti aç: Claude açarını soruşur (ssh -t ilə); "off" söhbəti bağlayır
+/opt/qubagarden/mail.sh                             # təklifləri maillə al: Gmail ünvanını və proqram şifrəsini soruşur (ssh -t ilə); "off" bağlayır
 /opt/qubagarden/admin.sh setup-link                 # panelin giriş linki — SİRRDİR, 30 dəqiqə işləyir
 /opt/qubagarden/admin.sh entry-link                 # panelin gizli ünvanı — SİRRDİR, onsuz panel "tapılmadı" deyir
 /opt/qubagarden/admin.sh new-key                    # gizli ünvanı dəyiş, köhnəsi işləməz olur

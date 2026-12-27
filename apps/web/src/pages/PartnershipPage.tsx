@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { Check } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { contactFrom } from "@/contact";
-import { partnershipLink, partnershipTexts, TOPICS, type Topic } from "@/partnership";
+import { isMailOpen, mailOffer, partnershipLink, partnershipTexts, TOPICS, type MailResult, type Topic } from "@/partnership";
 import { SubPage } from "@/SubPage";
 import { useLang } from "@/useLang";
 import { useSiteContent } from "@/useSiteContent";
@@ -10,7 +10,7 @@ import { WhatsAppIcon } from "@/WhatsAppIcon";
 
 const FIELD = "mt-2 w-full rounded-2xl bg-background px-4 py-3 text-base focus:outline-none focus:ring-2 focus:ring-primary";
 
-/** For people who offer something or need something, not for guests. What they write leaves the page only in their own WhatsApp message. */
+/** For people who offer something or need something, not for guests. What they write leaves the page in their own WhatsApp message or as mail from our server. */
 export default function PartnershipPage() {
   const { lang, setLang } = useLang();
   const whatsappUrl = `https://wa.me/${contactFrom(useSiteContent().texts).whatsapp.slice(1)}`;
@@ -18,7 +18,21 @@ export default function PartnershipPage() {
   const [topic, setTopic] = useState<Topic | null>(null);
   const [name, setName] = useState("");
   const [offer, setOffer] = useState("");
+  const [email, setEmail] = useState("");
+  const [hasMail, setHasMail] = useState(false);
+  const [mailState, setMailState] = useState<MailResult | "sending" | null>(null);
+  const emailField = useRef<HTMLInputElement>(null);
   const isReady = topic !== null && name.trim() !== "" && offer.trim() !== "";
+
+  useEffect(() => { void isMailOpen().then(setHasMail); }, []);
+
+  const sendMail = async () => {
+    if (!isReady || mailState === "sending" || !emailField.current?.reportValidity()) return;
+    setMailState("sending");
+    const result = await mailOffer({ topic, name, email, text: offer });
+    setMailState(result);
+    if (result === "sent") setOffer("");
+  };
 
   return (
     <SubPage lang={lang} onLang={setLang} path="/partnership" title={t.title} lead={t.lead} back={t.back}>
@@ -50,6 +64,13 @@ export default function PartnershipPage() {
           <label className="block text-sm font-medium text-muted-foreground">{t.name}
             <input type="text" autoComplete="name" maxLength={80} value={name} onChange={event => setName(event.target.value)} data-testid="input-partner-name" className={`${FIELD} text-foreground`} />
           </label>
+          {hasMail && (
+            <label className="block text-sm font-medium text-muted-foreground">{t.email}
+              <input ref={emailField} form="offer-mail" type="email" required autoComplete="email" maxLength={254} dir="ltr" value={email} onChange={event => setEmail(event.target.value)}
+                aria-describedby="email-hint" data-testid="input-partner-email" className={`${FIELD} text-foreground rtl:text-right`} />
+              <span id="email-hint" className="mt-1.5 block text-xs font-normal">{t.emailHint}</span>
+            </label>
+          )}
           <label className="block text-sm font-medium text-muted-foreground">{t.offer}
             <textarea rows={4} maxLength={1000} placeholder={t.offerHint} value={offer} onChange={event => setOffer(event.target.value)} data-testid="input-partner-offer" className={`${FIELD} resize-y text-foreground`} />
           </label>
@@ -57,8 +78,18 @@ export default function PartnershipPage() {
             <WhatsAppIcon className="size-5" />{t.send}
           </Button>
           <p className="text-center text-xs text-muted-foreground">{t.sendHint}</p>
+          {hasMail && (
+            <Button type="button" variant="outline" size="lg" disabled={!isReady || mailState === "sending"} onClick={() => void sendMail()} data-testid="button-partner-mail" className="w-full whitespace-normal py-5 text-base">
+              <Mail className="size-5" />{mailState === "sending" ? t.sending : t.sendMail}
+            </Button>
+          )}
+          <p role="status" data-testid="text-mail-result" className={`text-center text-sm empty:hidden ${mailState === "sent" ? "text-primary" : "text-destructive"}`}>
+            {mailState && mailState !== "sending" ? t[mailState] : null}
+          </p>
         </div>
       </form>
+      {/* The email field belongs here, so that WhatsApp can be used without it. */}
+      <form id="offer-mail" onSubmit={event => { event.preventDefault(); void sendMail(); }} />
     </SubPage>
   );
 }

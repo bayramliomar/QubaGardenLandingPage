@@ -12,7 +12,7 @@ release=$(date +%Y%m%d)-$(git rev-parse --short HEAD)
 
 out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
 native=$(cygpath -m "$out" 2>/dev/null || echo "$out")
-cp deploy/server/{install,uninstall,enable-web,new-link,admin,bot,chat,convert-videos,backup,restore}.sh deploy/server/{README.md,backup-public.pem,*.service,*.path,*.timer,*.conf,*.sql} "$out/"
+cp deploy/server/{install,uninstall,enable-web,new-link,admin,bot,chat,mail,convert-videos,backup,restore}.sh deploy/server/{README.md,backup-public.pem,*.service,*.path,*.timer,*.conf,*.sql} "$out/"
 
 pnpm build:admin >/dev/null
 

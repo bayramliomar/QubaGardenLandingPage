@@ -9,6 +9,7 @@ interface PartnershipTexts {
   title: string; lead: string; back: string; choose: string;
   topics: Record<Topic, { title: string; text: string; items: readonly string[] }>;
   name: string; offer: string; offerHint: string; send: string; sendHint: string;
+  email: string; emailHint: string; sendMail: string; sending: string; sent: string; limit: string; failed: string;
   /** The words of the WhatsApp message. */
   greeting: string; topic: string;
 }
@@ -19,7 +20,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     invitation: "Kirayə evlər, saytlar və birgə işlər üzrə təkliflərə açığıq.",
     open: "Ətraflı",
     title: "Əməkdaşlıq",
-    lead: "Mövzunu seçin və təklifinizi yazın. Mesajınız WhatsApp ilə birbaşa ev sahibinə çatacaq.",
+    lead: "Mövzunu seçin və təklifinizi yazın. Mesajınız birbaşa ev sahibinə çatacaq.",
     back: "Ana səhifə",
     choose: "Mövzunu seçin",
     topics: {
@@ -44,6 +45,13 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     offerHint: "Nə təklif edirsiniz və ya nəyə ehtiyacınız var?",
     send: "WhatsApp-da göndər",
     sendHint: "WhatsApp hazır mesajla açılacaq, göndərməzdən əvvəl ona baxa bilərsiniz.",
+    email: "E-poçtunuz",
+    emailHint: "Yalnız maillə göndərəndə lazımdır, cavab bu ünvana gələcək.",
+    sendMail: "Maillə göndər",
+    sending: "Göndərilir",
+    sent: "Təklifiniz göndərildi. Cavab e-poçtunuza gələcək.",
+    limit: "Bu gün üçün mesaj sayı bitdi. WhatsApp-da yazın.",
+    failed: "Göndərmək alınmadı. E-poçtunuzu yoxlayın və ya WhatsApp-da yazın.",
     greeting: "Salam! Əməkdaşlıq barədə yazıram.",
     topic: "Mövzu",
   },
@@ -52,7 +60,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     invitation: "We are open to offers about holiday homes, websites and joint work.",
     open: "Learn more",
     title: "Partnership",
-    lead: "Choose a topic and write your offer. The message opens in WhatsApp and goes straight to the host.",
+    lead: "Choose a topic and write your offer. Your message goes straight to the host.",
     back: "Home page",
     choose: "Choose a topic",
     topics: {
@@ -77,6 +85,13 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     offerHint: "What do you offer, or what do you need?",
     send: "Send on WhatsApp",
     sendHint: "WhatsApp opens with the message ready, and you can read it before sending.",
+    email: "Your email",
+    emailHint: "Needed only for sending by email. The reply will come to this address.",
+    sendMail: "Send by email",
+    sending: "Sending",
+    sent: "Your offer has been sent. The reply will come to your email.",
+    limit: "No more messages can be sent today. Please write on WhatsApp.",
+    failed: "The message was not sent. Check your email address or write on WhatsApp.",
     greeting: "Hello! I am writing about a partnership.",
     topic: "Topic",
   },
@@ -85,7 +100,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     invitation: "Мы открыты для предложений по аренде домов, сайтам и совместной работе.",
     open: "Подробнее",
     title: "Сотрудничество",
-    lead: "Выберите тему и напишите своё предложение. Сообщение откроется в WhatsApp и придёт прямо хозяину дома.",
+    lead: "Выберите тему и напишите своё предложение. Сообщение придёт прямо хозяину дома.",
     back: "Главная страница",
     choose: "Выберите тему",
     topics: {
@@ -110,6 +125,13 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     offerHint: "Что вы предлагаете или что вам нужно?",
     send: "Отправить в WhatsApp",
     sendHint: "WhatsApp откроется с готовым сообщением, перед отправкой его можно прочитать.",
+    email: "Ваша эл. почта",
+    emailHint: "Нужна только для отправки по почте, ответ придёт на этот адрес.",
+    sendMail: "Отправить по почте",
+    sending: "Отправляется",
+    sent: "Ваше предложение отправлено. Ответ придёт на вашу почту.",
+    limit: "На сегодня лимит сообщений исчерпан. Напишите в WhatsApp.",
+    failed: "Отправить не удалось. Проверьте адрес почты или напишите в WhatsApp.",
     greeting: "Здравствуйте! Пишу по поводу сотрудничества.",
     topic: "Тема",
   },
@@ -118,7 +140,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     invitation: "Siamo aperti a proposte su case vacanza, siti web e lavori in comune.",
     open: "Scopri di più",
     title: "Collaborazione",
-    lead: "Scegliete un argomento e scrivete la vostra proposta. Il messaggio si apre in WhatsApp e arriva direttamente al proprietario.",
+    lead: "Scegliete un argomento e scrivete la vostra proposta. Il messaggio arriva direttamente al proprietario.",
     back: "Pagina principale",
     choose: "Scegliete un argomento",
     topics: {
@@ -143,6 +165,13 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     offerHint: "Che cosa proponete o di che cosa avete bisogno?",
     send: "Invia su WhatsApp",
     sendHint: "WhatsApp si apre con il messaggio pronto: potete leggerlo prima di inviarlo.",
+    email: "La vostra e-mail",
+    emailHint: "Serve solo per l’invio via e-mail: la risposta arriverà a questo indirizzo.",
+    sendMail: "Invia via e-mail",
+    sending: "Invio in corso",
+    sent: "La vostra proposta è stata inviata. La risposta arriverà alla vostra e-mail.",
+    limit: "Per oggi non si possono inviare altri messaggi. Scrivete su WhatsApp.",
+    failed: "Invio non riuscito. Controllate l’indirizzo e-mail o scrivete su WhatsApp.",
     greeting: "Buongiorno! Scrivo per una collaborazione.",
     topic: "Argomento",
   },
@@ -151,7 +180,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     invitation: "نرحب بالعروض المتعلقة ببيوت العطلات والمواقع الإلكترونية والعمل المشترك.",
     open: "المزيد",
     title: "التعاون",
-    lead: "اختاروا الموضوع واكتبوا عرضكم. ستُفتح الرسالة في WhatsApp وتصل مباشرة إلى صاحب البيت.",
+    lead: "اختاروا الموضوع واكتبوا عرضكم. تصل رسالتكم مباشرة إلى صاحب البيت.",
     back: "الصفحة الرئيسية",
     choose: "اختاروا الموضوع",
     topics: {
@@ -176,14 +205,50 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
     offerHint: "ماذا تعرضون أو إلى ماذا تحتاجون؟",
     send: "إرسال عبر WhatsApp",
     sendHint: "سيُفتح WhatsApp والرسالة جاهزة، ويمكنكم قراءتها قبل الإرسال.",
+    email: "بريدكم الإلكتروني",
+    emailHint: "مطلوب فقط للإرسال بالبريد، وسيصل الرد إلى هذا العنوان.",
+    sendMail: "إرسال بالبريد الإلكتروني",
+    sending: "جارٍ الإرسال",
+    sent: "تم إرسال عرضكم. سيصل الرد إلى بريدكم الإلكتروني.",
+    limit: "انتهى عدد الرسائل المتاح لهذا اليوم. اكتبوا عبر WhatsApp.",
+    failed: "تعذّر الإرسال. تحققوا من عنوان بريدكم أو اكتبوا عبر WhatsApp.",
     greeting: "السلام عليكم! أكتب إليكم بخصوص التعاون.",
     topic: "الموضوع",
   },
 };
 
-/** The page keeps nothing: what was written goes only into this link. */
+/** Nothing is kept: what was written goes only into this link. */
 export function partnershipLink(whatsappUrl: string, lang: Language, topic: Topic, name: string, offer: string): string {
   const t = partnershipTexts[lang];
   const lines = [t.greeting, `${t.topic}: ${t.topics[topic].title}`, `${t.name}: ${name.trim()}`, `${t.offer}: ${offer.trim()}`];
   return `${whatsappUrl}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+const OFFER_URL = `${import.meta.env?.BASE_URL ?? "/"}api/offer`;
+
+/** Whether the server can send mail. The address it goes to is known only there. */
+export async function isMailOpen(): Promise<boolean> {
+  try {
+    const response = await fetch(OFFER_URL);
+    return response.ok && ((await response.json()) as { enabled?: unknown }).enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+export type MailResult = "sent" | "limit" | "failed";
+
+export async function mailOffer(offer: { topic: Topic; name: string; email: string; text: string }): Promise<MailResult> {
+  try {
+    const response = await fetch(OFFER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(offer),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (response.status === 429) return "limit";
+    return response.ok ? "sent" : "failed";
+  } catch {
+    return "failed";
+  }
 }

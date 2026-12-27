@@ -11,6 +11,8 @@ ExecStart=/opt/qubagarden/current/api/QubaGarden.Api
 EnvironmentFile=/opt/qubagarden/config/api.env
 # The key of the site's chat, written by chat.sh. Without it there is no chat.
 EnvironmentFile=-/opt/qubagarden/config/chat-secret.env
+# The mailbox for partnership offers, written by mail.sh. Without it the site offers WhatsApp only.
+EnvironmentFile=-/opt/qubagarden/config/mail-secret.env
 Environment=Errors__Path=/opt/qubagarden/errors
 Restart=on-failure
 RestartSec=30

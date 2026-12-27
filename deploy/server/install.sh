@@ -80,8 +80,8 @@ ENV
 chown root:"$name" "$root/config" "$root"/config/*.env
 chmod 750 "$root/config"
 chmod 640 "$root"/config/*.env
-# Read by systemd, admin.sh, bot.sh and chat.sh, all root.
-for secret in "$root"/config/{admin-key,bot-secret,chat-secret}.env; do
+# Read by systemd, admin.sh, bot.sh, chat.sh and mail.sh, all root.
+for secret in "$root"/config/{admin-key,bot-secret,chat-secret,mail-secret}.env; do
   if [[ -e $secret ]]; then chown root:root "$secret"; chmod 600 "$secret"; fi
 done
 
@@ -93,7 +93,7 @@ chmod 755 "$root/releases/$release/worker/QubaGarden.Worker" "$root/releases/$re
   "$root/releases/$release/admin/QubaGarden.Admin" "$root/releases/$release/bot/QubaGarden.Bot"
 install -m 644 "$here/README.md" "$root/README.md"
 install -m 644 "$here"/nginx-{calendar,admin}.qubagarden.com.conf "$root/"
-install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot,chat,restore}.sh "$root/"
+install -m 700 "$here"/{uninstall,enable-web,new-link,admin,bot,chat,mail,restore}.sh "$root/"
 install -m 755 "$here"/{convert-videos,backup}.sh "$root/"
 install -m 644 "$here/backup-public.pem" "$root/"
 

@@ -540,10 +540,11 @@ export default function LandingPage() {
             </ul>
           </motion.div>
         </div>
+        {/* On a phone the finger and the dots do this; the arrows would only cover the picture. */}
         <button type="button" onClick={() => selectHeroSlide(heroIndex - 1)} aria-label={sliderLabels.previous} data-testid="hero-video-previous"
-          className={`${HERO_BUTTON} top-1/2 start-1 -translate-y-1/2 sm:start-6`}><ChevronLeft className="h-5 w-5 rtl:-scale-x-100" /></button>
+          className={`${HERO_BUTTON} top-1/2 start-1 -translate-y-1/2 sm:start-6 max-md:hidden pointer-coarse:hidden`}><ChevronLeft className="h-5 w-5 rtl:-scale-x-100" /></button>
         <button type="button" onClick={() => selectHeroSlide(heroIndex + 1)} aria-label={sliderLabels.next} data-testid="hero-video-next"
-          className={`${HERO_BUTTON} top-1/2 end-1 -translate-y-1/2 sm:end-6`}><ChevronRight className="h-5 w-5 rtl:-scale-x-100" /></button>
+          className={`${HERO_BUTTON} top-1/2 end-1 -translate-y-1/2 sm:end-6 max-md:hidden pointer-coarse:hidden`}><ChevronRight className="h-5 w-5 rtl:-scale-x-100" /></button>
         <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 sm:bottom-8">
           {heroSlides.map((slide, index) => (
             <button key={slide.url} type="button" onClick={() => selectHeroSlide(index)}

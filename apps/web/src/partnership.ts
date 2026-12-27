@@ -36,7 +36,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
       together: {
         title: "Bizim evlə əməkdaşlıq",
         text: "Quba Garden Resort ilə birgə işləmək istəyənlər üçün.",
-        items: ["Qonaq gətirin, razılaşdığımız payı alın", "Foto və video çəkirsinizsə, evdə qalmaq şərtlərini danışaq", "Öz təklifinizi verin"],
+        items: ["Qonaq gətirin, razılaşdığımız payı alın", "Öz təklifinizi verin"],
       },
     },
     name: "Adınız",
@@ -69,7 +69,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
       together: {
         title: "Work with our house",
         text: "For those who want to work together with Quba Garden Resort.",
-        items: ["Bring guests and receive the share we agree on", "If you take photos and videos, let us talk about the terms of a stay", "Suggest an idea of your own"],
+        items: ["Bring guests and receive the share we agree on", "Suggest an idea of your own"],
       },
     },
     name: "Your name",
@@ -102,7 +102,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
       together: {
         title: "Сотрудничество с нашим домом",
         text: "Для тех, кто хочет работать вместе с Quba Garden Resort.",
-        items: ["Приводите гостей и получайте оговорённую долю", "Если вы снимаете фото и видео, обсудим условия проживания в доме", "Предложите свою идею"],
+        items: ["Приводите гостей и получайте оговорённую долю", "Предложите свою идею"],
       },
     },
     name: "Ваше имя",
@@ -135,7 +135,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
       together: {
         title: "Collaborare con la nostra casa",
         text: "Per chi vuole lavorare insieme a Quba Garden Resort.",
-        items: ["Portate ospiti e ricevete la quota concordata", "Se realizzate foto e video, parliamo delle condizioni di un soggiorno", "Proponete una vostra idea"],
+        items: ["Portate ospiti e ricevete la quota concordata", "Proponete una vostra idea"],
       },
     },
     name: "Il vostro nome",
@@ -168,7 +168,7 @@ export const partnershipTexts: Record<Language, PartnershipTexts> = {
       together: {
         title: "التعاون مع بيتنا",
         text: "لمن يرغب في العمل مع Quba Garden Resort.",
-        items: ["أحضروا ضيوفًا واحصلوا على الحصة المتفق عليها", "إذا كنتم تصوّرون الصور والفيديو، فلنتحدث عن شروط الإقامة في البيت", "اقترحوا فكرتكم الخاصة"],
+        items: ["أحضروا ضيوفًا واحصلوا على الحصة المتفق عليها", "اقترحوا فكرتكم الخاصة"],
       },
     },
     name: "الاسم",

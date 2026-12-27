@@ -9,6 +9,7 @@
     { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" },
     { "source": "/api/visit", "destination": "https://calendar.qubagarden.com/v1/visits" },
     { "source": "/api/chat", "destination": "https://calendar.qubagarden.com/v1/chat" },
-    { "source": "/partnership", "destination": "/index.html" }
+    { "source": "/partnership", "destination": "/index.html" },
+    { "source": "/privacy", "destination": "/index.html" }
   ]
 }

@@ -26,6 +26,7 @@ import { LanguageSelect } from "@/LanguageSelect";
 import { coverFirst, roomPhotos } from "@/roomPhotos";
 import { contactFrom } from "@/contact";
 import { partnershipTexts } from "@/partnership";
+import { privacyTexts } from "@/privacy";
 import { useLang } from "@/useLang";
 import { useSiteContent } from "@/useSiteContent";
 import { SWIPE_ITEM, SWIPE_ROW, useSwipeRow } from "@/useSwipeRow";
@@ -985,6 +986,8 @@ export default function LandingPage() {
           </div>
           <div className="border-t border-zinc-800 pt-6 text-center text-sm text-zinc-600">
             © {new Date().getFullYear()} {t.siteName}. {t.footer.rights}
+            <span className="mx-2" aria-hidden>·</span>
+            <Link href="/privacy" data-testid="link-privacy" className="inline-flex min-h-11 items-center text-zinc-400 underline underline-offset-4 transition-colors hover:text-zinc-200">{privacyTexts[lang].title}</Link>
           </div>
         </div>
       </footer>

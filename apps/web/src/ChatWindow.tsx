@@ -4,6 +4,7 @@ import { ask, chatTexts, MAX_QUESTION, splitLinks, type Failure, type Stay } fro
 import { ChatFace } from "@/ChatFace";
 import { dateText } from "@/dateText";
 import type { Language } from "@/i18n";
+import { privacyTexts } from "@/privacy";
 import { countAction } from "@/visits";
 
 export interface ChatWindowProps {
@@ -147,7 +148,10 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         </form>
         <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" data-testid="link-chat-whatsapp"
           className="flex min-h-11 items-center justify-center rounded-xl border border-border text-sm font-medium hover:bg-background">{t.whatsapp}</a>
-        <p className="text-xs leading-snug text-muted-foreground">{t.privacy}</p>
+        <p className="text-xs leading-snug text-muted-foreground">
+          {/* In a new tab: the conversation lives only as long as this page. */}
+          {t.privacy} <a href={`${import.meta.env.BASE_URL}privacy`} target="_blank" rel="noopener" data-testid="link-chat-privacy" className="underline underline-offset-2">{privacyTexts[lang].title}</a>
+        </p>
       </div>
     </div>
   );

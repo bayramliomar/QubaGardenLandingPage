@@ -34,21 +34,17 @@ public static class AssistantRules
             .Append("\n</owner_rules>\n");
 
         // Sonda: gün dəyişəndə yuxarıdakı hissə eyni qalır.
-        var (friday, sunday) = Weekend(today);
+        var saturday = Saturday(today);
         return rules
             .Append(CultureInfo.InvariantCulture, $"\nToday is {today:yyyy-MM-dd}, {today.DayOfWeek}, in Azerbaijan.\n")
-            .Append(CultureInfo.InvariantCulture, $"\"This weekend\" is check-in {friday:yyyy-MM-dd}, check-out {sunday:yyyy-MM-dd}. ")
-            .Append(CultureInfo.InvariantCulture, $"\"Next weekend\" is check-in {sunday.AddDays(5):yyyy-MM-dd}, check-out {sunday.AddDays(7):yyyy-MM-dd}.\n")
+            .Append(CultureInfo.InvariantCulture, $"\"This weekend\" is check-in {saturday:yyyy-MM-dd}, check-out {saturday.AddDays(2):yyyy-MM-dd}. ")
+            .Append(CultureInfo.InvariantCulture, $"\"Next weekend\" is check-in {saturday.AddDays(7):yyyy-MM-dd}, check-out {saturday.AddDays(9):yyyy-MM-dd}.\n")
             .ToString();
     }
 
-    /// <summary>Cümədən bazara. Şənbə günü həmin gündən, bazar günü qarşıdan gələn cümədən başlayır.</summary>
+    /// <summary>Həftəsonu şənbə və bazar gecələridir. Şənbə günü bu gündən, bazar günü növbəti şənbədən başlayır.</summary>
     /// <remarks>Modelə buraxılanda eyni suala hər dəfə başqa günlər götürürdü.</remarks>
-    private static (DateOnly CheckIn, DateOnly CheckOut) Weekend(DateOnly today)
-    {
-        var sunday = today.AddDays(7 - (int)today.DayOfWeek);
-        return (today.DayOfWeek == DayOfWeek.Saturday ? today : sunday.AddDays(-2), sunday);
-    }
+    private static DateOnly Saturday(DateOnly today) => today.AddDays(DayOfWeek.Saturday - today.DayOfWeek);
 
     private static string Read(string name)
     {

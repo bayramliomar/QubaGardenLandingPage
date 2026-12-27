@@ -168,7 +168,7 @@ function Bubble({ isGuest, text, isWide = false }: Message & { isWide?: boolean 
 
 function StayCard({ stay, lang, names, whatsappUrl }: { stay: Stay } & Pick<ChatWindowProps, "lang" | "names" | "whatsappUrl">) {
   const t = chatTexts[lang];
-  const days = `${dateText(stay.checkIn)} – ${dateText(stay.checkOut)}`;
+  const days = `${t.arrival}: ${dateText(stay.checkIn)}, ${t.leaving}: ${dateText(stay.checkOut)}`;
   const free = UNITS.filter(unit => stay.free[unit]);
   return (
     <div className="max-w-[88%] rounded-2xl border border-border bg-card p-4 text-sm" data-testid="chat-stay">

@@ -160,17 +160,17 @@ public sealed class ChatTests
     }
 
     [Theory]
-    [InlineData("2026-12-27", "2027-01-01", "2027-01-03")] // bazar
-    [InlineData("2026-12-28", "2027-01-01", "2027-01-03")] // bazar ertəsi
-    [InlineData("2027-01-01", "2027-01-01", "2027-01-03")] // cümə
-    [InlineData("2027-01-02", "2027-01-02", "2027-01-03")] // şənbə
+    [InlineData("2026-12-27", "2027-01-02", "2027-01-04")] // bazar
+    [InlineData("2026-12-28", "2027-01-02", "2027-01-04")] // bazar ertəsi
+    [InlineData("2027-01-01", "2027-01-02", "2027-01-04")] // cümə
+    [InlineData("2027-01-02", "2027-01-02", "2027-01-04")] // şənbə
     public void Heftesonunun_gunlerini_kod_deyir(string today, string checkIn, string checkOut)
     {
         var rules = AssistantRules.Write(
             DateOnly.Parse(today, System.Globalization.CultureInfo.InvariantCulture), "", new Dictionary<string, string>());
 
         rules.ShouldContain($"\"This weekend\" is check-in {checkIn}, check-out {checkOut}.");
-        rules.ShouldContain("\"Next weekend\" is check-in 2027-01-08, check-out 2027-01-10.");
+        rules.ShouldContain("\"Next weekend\" is check-in 2027-01-09, check-out 2027-01-11.");
     }
 
     [Fact]

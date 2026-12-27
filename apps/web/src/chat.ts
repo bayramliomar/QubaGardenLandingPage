@@ -45,7 +45,7 @@ export const splitLinks = (text: string) =>
 
 export const chatTexts: Record<Language, {
   open: string; greeting: string; title: string; close: string; hello: string; questions: string[]; placeholder: string; send: string;
-  writing: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; held: string; privacy: string;
+  writing: string; arrival: string; leaving: string; free: string; taken: string; whatsapp: string; whatsappDays: string; limit: string; failed: string; held: string; privacy: string;
 }> = {
   az: {
     open: "Qubidən soruşun",
@@ -60,6 +60,8 @@ export const chatTexts: Record<Language, {
     placeholder: "Sualınızı yazın",
     send: "Göndər",
     writing: "Cavab yazılır",
+    arrival: "Giriş",
+    leaving: "Çıxış",
     free: "boşdur",
     taken: "tutulub",
     whatsapp: "WhatsApp-da ev sahibinə yazın",
@@ -82,6 +84,8 @@ export const chatTexts: Record<Language, {
     placeholder: "Type your question",
     send: "Send",
     writing: "Writing an answer",
+    arrival: "Arrival",
+    leaving: "Departure",
     free: "free",
     taken: "taken",
     whatsapp: "Write to the host on WhatsApp",
@@ -104,6 +108,8 @@ export const chatTexts: Record<Language, {
     placeholder: "Напишите вопрос",
     send: "Отправить",
     writing: "Пишется ответ",
+    arrival: "Заезд",
+    leaving: "Выезд",
     free: "свободно",
     taken: "занято",
     whatsapp: "Написать хозяину в WhatsApp",
@@ -126,6 +132,8 @@ export const chatTexts: Record<Language, {
     placeholder: "Scrivete la vostra domanda",
     send: "Invia",
     writing: "Sto scrivendo la risposta",
+    arrival: "Arrivo",
+    leaving: "Partenza",
     free: "libero",
     taken: "occupato",
     whatsapp: "Scrivete al proprietario su WhatsApp",
@@ -148,6 +156,8 @@ export const chatTexts: Record<Language, {
     placeholder: "اكتبوا سؤالكم",
     send: "إرسال",
     writing: "جارٍ كتابة الجواب",
+    arrival: "الوصول",
+    leaving: "المغادرة",
     free: "متاح",
     taken: "محجوز",
     whatsapp: "راسلوا صاحب البيت عبر WhatsApp",

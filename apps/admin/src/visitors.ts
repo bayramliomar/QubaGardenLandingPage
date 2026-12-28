@@ -14,6 +14,3 @@ export function visitorsOf(visits: Visit[]): Visitor[] {
   }
   return [...visitors.values()];
 }
-
-/** 75 → "1:15". */
-export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;

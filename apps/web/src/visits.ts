@@ -27,8 +27,13 @@ function actionOf(target: EventTarget | null): string | undefined {
   return href ? LINK_ACTIONS.find(([prefix]) => href.startsWith(prefix))?.[1] : undefined;
 }
 
-/** The section in the middle of the screen. */
+/** Pages with one subject, counted like a section. */
+const PAGES = ["partnership", "privacy"];
+
+/** The section in the middle of the screen, or the page itself. */
 function sectionNow(): string | undefined {
+  const page = PAGES.find(name => location.pathname.endsWith(`/${name}`));
+  if (page) return page;
   const middle = innerHeight / 2;
   return [...document.querySelectorAll("section[id]")].find(section => {
     const { top, bottom } = section.getBoundingClientRect();
@@ -38,6 +43,9 @@ function sectionNow(): string | undefined {
 
 /** For what is not a plain click, such as turning the model. */
 export let countAction: (action: string, floor?: string) => void = () => {};
+
+/** What was open over the page (video, photos, chat) is closed: from here the time belongs to the section again. */
+export let countReturn: () => void = () => {};
 
 export function countVisit() {
   // Missing in browsers from before 2022.
@@ -62,11 +70,24 @@ export function countVisit() {
     if (steps.length < MAX_STEPS && steps.at(-1)?.split(" ")[1] !== name) steps.push(`${second} ${name}`);
   };
 
+  // A section counts when it is still there at the next look: the ones only passed on the way do not.
+  let seen: { section?: string; second: number } = { second: 0 };
+  let recorded: string | undefined;
+
+  /** The section on screen, written at once: before a press in it, and before leaving. */
+  const arrive = () => {
+    const section = sectionNow();
+    if (!section || section === recorded) return;
+    recorded = section;
+    addStep(section === seen.section ? seen.second : secondsNow(), section);
+  };
+
   // A page opened in a background tab counts once it is looked at.
   if (shownSince !== null) send();
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      arrive();
       send();
       if (shownSince !== null) shownMs += performance.now() - shownSince;
       shownSince = null;
@@ -76,21 +97,24 @@ export function countVisit() {
     }
   });
 
-  // A section counts when it is still there at the next look: the ones only passed on the way do not.
-  let seen: { section?: string; second: number } = { second: 0 };
-  let recorded: string | undefined;
   setInterval(() => {
     if (document.hidden) return;
     const section = sectionNow();
     if (section !== seen.section) {
       seen = { section, second: secondsNow() };
-    } else if (section && section !== recorded) {
-      recorded = section;
-      addStep(seen.second, section);
+    } else {
+      arrive();
     }
   }, LOOK_EVERY_MS);
 
+  countReturn = () => {
+    recorded = undefined;
+    seen = { section: sectionNow(), second: secondsNow() };
+    arrive();
+  };
+
   countAction = (action, floor) => {
+    arrive();
     addStep(secondsNow(), floor ? `${action}:${floor}` : action);
     if (actions.has(action)) return;
     actions.add(action);

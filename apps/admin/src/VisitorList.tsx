@@ -4,7 +4,7 @@ import { api, messageOf, type CountryCount, type Visit } from "./api";
 import { formatMoment } from "./dates";
 import { t, translateServer } from "./i18n";
 import { Notice } from "./ui";
-import { clock, visitorsOf, type Visitor } from "./visitors";
+import { visitorsOf, type Visitor } from "./visitors";
 
 /** The server sends no more visits than this. */
 const MAX_VISITS = 300;
@@ -87,10 +87,9 @@ function Journey({ visit: { startedAt, seconds, actions, steps } }: { visit: Vis
         <ol className="mt-2 space-y-1.5">
           {steps.map((step, index) => (
             <li key={index} className="flex gap-3">
-              <span className="w-10 shrink-0 text-right text-soft tabular-nums">{clock(step.at)}</span>
-              <span className={step.seconds === null ? "font-medium text-forest" : ""}>
+              <span className="w-24 shrink-0 text-right text-soft tabular-nums">{step.seconds > 0 ? duration(step.seconds) : t("{seconds} san", { seconds: "<1" })}</span>
+              <span className={step.isAction ? "font-medium text-forest" : ""}>
                 {translateServer(step.name)}{step.floor && `: ${t(FLOORS[step.floor])}`}
-                {step.seconds !== null && <span className="text-soft"> · {duration(step.seconds)}</span>}
               </span>
             </li>
           ))}
@@ -98,7 +97,7 @@ function Journey({ visit: { startedAt, seconds, actions, steps } }: { visit: Vis
       ) : (
         <>
           <p className="mt-1">{actions.length > 0 ? actions.map(action => translateServer(action)).join(", ") : t("Heç nəyə basmayıb.")}</p>
-          {seconds > 0 && <p className="mt-1 text-xs text-soft">{t("Bu girişdə addımların sırası hələ yazılmırdı.")}</p>}
+          {seconds > 0 && <p className="mt-1 text-xs text-soft">{t("Bu girişdə addımların sırası yazılmayıb.")}</p>}
         </>
       )}
     </div>

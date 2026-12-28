@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { tryAlternateImageFormat } from "@/media";
 import { SWIPE_ITEM, SWIPE_ROW, useSwipeRow } from "@/useSwipeRow";
-import { countAction } from "@/visits";
+import { countAction, countReturn } from "@/visits";
 
 const SHOWN = 3;
 /** The next picture is to the right, in Arabic to the left. */
@@ -26,7 +26,7 @@ export function PhotoStrip({ name, photos }: { name: string; photos: readonly st
           </button>
         ))}
       </div>
-      {opened !== null && <Viewer name={name} photos={photos} start={opened} onClose={() => setOpened(null)} />}
+      {opened !== null && <Viewer name={name} photos={photos} start={opened} onClose={() => { setOpened(null); countReturn(); }} />}
     </>
   );
 }

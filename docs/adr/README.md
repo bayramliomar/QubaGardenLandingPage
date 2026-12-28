@@ -32,3 +32,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0014](0014-visitor-journeys.md) | Statistikada hər ziyarətçi ayrıca görünür | Accepted |
 | [0015](0015-owner-visits-not-counted.md) | Sahibkarın öz girişləri sayılmır | Accepted |
 | [0016](0016-offers-by-mail.md) | Əməkdaşlıq təklifləri resortun Gmail-inə gedir | Accepted |
+| [0017](0017-time-of-every-step.md) | Statistikada hər addımın öz vaxtı var | Accepted |

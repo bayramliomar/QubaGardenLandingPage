@@ -6,7 +6,7 @@ import { clearPitch, createPainter, farthestZoom, groundUnder, heightAt, project
 import type { Point } from "@/houseSolids";
 import type { Language } from "@/i18n";
 import type { SiteTranslation } from "@/siteTexts";
-import { countAction } from "@/visits";
+import { countAction, countReturn } from "@/visits";
 import { followPair } from "@/houseTouch";
 import { GAZEBO, type PlaceId } from "@/neighbourhood";
 import { KIND_COUNT, palette, seasonOf, SEASONS, type Season } from "@/seasons";
@@ -373,6 +373,7 @@ export function HouseModel({ lang, names, floors, onSelect, still, fallback }: {
     document.addEventListener("keydown", key);
     document.addEventListener("fullscreenchange", changed);
     return () => {
+      countReturn();
       page.style.overflow = overflow;
       window.removeEventListener("popstate", back);
       document.removeEventListener("keydown", key);

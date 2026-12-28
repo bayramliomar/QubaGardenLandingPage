@@ -32,6 +32,8 @@ public static class VisitNames
         ["amenities"] = "İmkanlar bölməsi",
         ["whyus"] = "Niyə bizi seçməlisiniz bölməsi",
         ["location"] = "Yer və yol bölməsi",
+        ["partnership"] = "Əməkdaşlıq səhifəsi",
+        ["privacy"] = "Məxfilik səhifəsi",
     };
 
     private static readonly Dictionary<string, string> Countries = new(StringComparer.Ordinal)

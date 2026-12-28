@@ -31,7 +31,7 @@ import { useLang } from "@/useLang";
 import { useSiteContent } from "@/useSiteContent";
 import { SWIPE_ITEM, SWIPE_ROW, useSwipeRow } from "@/useSwipeRow";
 import { VideoFiles } from "@/VideoFiles";
-import { countAction } from "@/visits";
+import { countAction, countReturn } from "@/visits";
 import { WhatsAppIcon } from "@/WhatsAppIcon";
 import { fetchBusyDates, fetchClosedDays, type FloorId } from "@/availability";
 
@@ -150,7 +150,7 @@ function VideoSlot({ video, label, poster }: { video: SiteMedia; label: string; 
       </div>
       {open && (
         <div className="fixed inset-0 z-[200] bg-black/90 flex items-center justify-center p-4">
-          <button onClick={() => setOpen(false)} className="absolute top-4 end-4 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-colors">
+          <button onClick={() => { setOpen(false); countReturn(); }} className="absolute top-4 end-4 text-white w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center transition-colors">
             <X className="w-5 h-5" />
           </button>
           <div className="w-full max-w-4xl aspect-video">

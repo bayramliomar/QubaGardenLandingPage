@@ -4,8 +4,9 @@ using QubaGarden.Domain.Visits;
 
 namespace QubaGarden.Application.Visits;
 
-/// <param name="Seconds">Bölmədə qaldığı vaxt; əməliyyatda <c>null</c>.</param>
-public sealed record VisitorStep(int At, string Name, string? Floor, int? Seconds);
+/// <param name="Seconds">Növbəti addıma qədər keçən vaxt.</param>
+/// <param name="IsAction">Qonaq nəyəsə basıb; yoxsa bölməyə baxıb.</param>
+public sealed record VisitorStep(string Name, string? Floor, int Seconds, bool IsAction);
 
 public sealed record VisitorVisit(
     Guid Id, DateTimeOffset StartedAt, string Country, string? Address, int Seconds,
@@ -25,15 +26,23 @@ public sealed class GetVisitors(IVisitReader reader)
             [.. visit.Actions.Select(VisitNames.OfAction)], StepsOf(visit)))];
     }
 
+    /// <summary>Hər addım növbətiyə qədər, sonuncu isə girişin sonuna qədər çəkir: cəmi girişin vaxtına bərabərdir.</summary>
     private static List<VisitorStep> StepsOf(StoredVisit visit)
     {
-        // Bölmə ekranda bir an qalandan sonra yazılır, basılan düymə isə dərhal: sıra vaxta görə qurulur.
-        List<VisitStep> steps = [.. visit.Steps.Select(VisitStep.Parse).OfType<VisitStep>().OrderBy(step => step.At)];
+        // Köhnə girişlərdə bölmə, onda basılan düymədən sonra yazıla bilərdi: eyni saniyədə əvvəl bölmə gəlir.
+        List<VisitStep> steps =
+        [
+            .. visit.Steps.Select(VisitStep.Parse).OfType<VisitStep>().OrderBy(step => step.At).ThenBy(step => !step.IsSection),
+        ];
+
+        // Birinci addıma qədərki saniyələr səhifənin açılmasıdır və ona aiddir.
+        int StartOf(int index) =>
+            index == 0 ? 0 : index == steps.Count ? visit.Seconds : Math.Min(steps[index].At, visit.Seconds);
 
         return [.. steps.Select((step, index) => new VisitorStep(
-            step.At,
             step.IsSection ? VisitNames.OfSection(step.Name) : VisitNames.OfAction(step.Name),
             step.Floor,
-            step.IsSection ? Math.Max(0, (steps.Skip(index + 1).FirstOrDefault(next => next.IsSection)?.At ?? visit.Seconds) - step.At) : null))];
+            StartOf(index + 1) - StartOf(index),
+            !step.IsSection))];
     }
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "rea
 import { chatTexts, isChatOpen } from "@/chat";
 import { ChatFace } from "@/ChatFace";
 import type { ChatWindowProps } from "@/ChatWindow";
+import { countReturn } from "@/visits";
 
 /** The page settles first, then Qubi greets, once each time the site is opened. */
 const GREETING_AFTER_MS = 2_000;
@@ -53,7 +54,7 @@ export function ChatBox(props: Omit<ChatWindowProps, "isOpen" | "onClose">) {
       </button>
       {wasOpened && (
         <Suspense fallback={null}>
-          <ChatWindow {...props} isOpen={isOpen} onClose={() => { setIsOpen(false); button.current?.focus(); }} />
+          <ChatWindow {...props} isOpen={isOpen} onClose={() => { setIsOpen(false); countReturn(); button.current?.focus(); }} />
         </Suspense>
       )}
     </>

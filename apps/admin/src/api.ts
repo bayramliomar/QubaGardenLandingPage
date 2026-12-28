@@ -55,8 +55,8 @@ export interface Visit {
   address: string | null;
   seconds: number;
   actions: string[];
-  /** `seconds`: how long the section was on screen; `null` for a press. */
-  steps: { at: number; name: string; floor: "floor1" | "floor2" | "whole" | null; seconds: number | null }[];
+  /** `seconds`: the time until the next step; together they make the whole visit. */
+  steps: { name: string; floor: "floor1" | "floor2" | "whole" | null; seconds: number; isAction: boolean }[];
 }
 /** `code` is empty when the country is not known. */
 export interface CountryCount extends VisitCount { code: string }

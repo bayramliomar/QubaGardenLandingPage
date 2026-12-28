@@ -9,10 +9,10 @@ namespace QubaGarden.Domain.Visits;
 /// <param name="Floor">Hansı mərtəbəyə aiddir: <c>floor1</c>, <c>floor2</c>, <c>whole</c>; aid deyilsə <c>null</c>.</param>
 public sealed partial record VisitStep(int At, string Name, string? Floor)
 {
-    /// <summary>Saytın bölmələri — <c>LandingPage.tsx</c>-dəki <c>section id</c>.</summary>
+    /// <summary>Saytın bölmələri (<c>LandingPage.tsx</c>-dəki <c>section id</c>) və ayrıca səhifələri.</summary>
     public static readonly IReadOnlySet<string> Sections = new HashSet<string>(StringComparer.Ordinal)
     {
-        "hero", "booking", "floors", "about", "amenities", "whyus", "location",
+        "hero", "booking", "floors", "about", "amenities", "whyus", "location", "partnership", "privacy",
     };
 
     public bool IsSection => Sections.Contains(Name);

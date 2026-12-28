@@ -6,6 +6,9 @@ public sealed record IncomingMessage(long UpdateId, long SenderId, bool IsPrivat
 /// <param name="Name"><c>/</c> işarəsi olmadan: <c>stats</c>.</param>
 public sealed record BotCommand(string Name, string Description);
 
+/// <summary>Mesajın altındakı düymə: basanda <paramref name="Address"/> açılır.</summary>
+public sealed record LinkButton(string Text, Uri Address);
+
 /// <summary>Bot mesajlaşması.</summary>
 public interface IBotMessenger
 {
@@ -16,6 +19,9 @@ public interface IBotMessenger
 
     /// <summary>Mesajın nömrəsini qaytarır.</summary>
     Task<long> SendAsync(long recipientId, string text, CancellationToken cancellationToken);
+
+    /// <summary>Altında link düymələri olan mesaj, hər sətirdə bir düymə. Mesajın nömrəsini qaytarır.</summary>
+    Task<long> SendAsync(long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken);
 
     /// <summary>Fayl göndərir, telefonda səs çıxarmadan. Mesajın nömrəsini qaytarır.</summary>
     Task<long> SendFileAsync(long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken);

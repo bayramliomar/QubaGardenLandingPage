@@ -7,7 +7,7 @@ Dörd proqram işləyir:
 - **admin** — idarə paneli: `https://admin.qubagarden.com`
 - Saytdakı **söhbət** api-nin içindədir: sualı Claude-a göndərir, boş günləri öz bazamızdan yoxlayır. Açar yoxdursa, saytda görünmür. Son 30 günün xərci 20 $-a çatanda dayanır (`Chat__MaxCost`), bot xəbər verir.
 - **Əməkdaşlıq təklifləri** də api-nin içindədir: saytda "Maillə göndər" basılanda məktub resortun Gmail-inə gedir (`smtp.gmail.com`). Mail qurulmayıbsa, düymə görünmür. Bir ünvandan gündə 5, cəmi 50 məktub.
-- **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, `/stats`, `/visitors`, girişlər, dolan və açılan günlər, dayanan xidmətlər, xətalar
+- **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, `/stats`, `/visitors`, girişlər, dolan və açılan günlər, platformaları yeniləmək üçün xatırlatma, dayanan xidmətlər, xətalar
 
 Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ölçülü nüsxələr hazırlayır və dayanır. Bitənə qədər sayt orijinalı göstərir. Çevrilməyən videonun yanında `<id>.failed` yaranır; yenidən cəhd üçün onu sil və `systemctl start qubagarden-videos`. Lazım olan paket: `ffmpeg` (apt).
 

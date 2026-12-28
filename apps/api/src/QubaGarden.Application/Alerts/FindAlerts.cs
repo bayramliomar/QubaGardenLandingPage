@@ -12,8 +12,10 @@ namespace QubaGarden.Application.Alerts;
 /// <param name="StaleFeeds">Oxunmadığı artıq bildirilmiş təqvimlər.</param>
 /// <param name="ReportedUntil">Bu günə qədər olan statistika özətləri göndərilib.</param>
 /// <param name="Backup">Ehtiyat nüsxənin göndərilməsi.</param>
+/// <param name="RemindedUntil">Bu ana qədər dolan günlər üçün platformaları yeniləmək xatırladılıb.</param>
 public sealed record AlertState(
-    DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null, BackupState? Backup = null);
+    DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null, BackupState? Backup = null,
+    DateTimeOffset? RemindedUntil = null);
 
 /// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
 public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
@@ -21,7 +23,7 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
     public static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(30);
 
     /// <summary>Hadisənin vaxtı bazaya yazılmadan əvvəl qoyulur — son saniyələr növbəti yoxlamaya qalır.</summary>
-    private static readonly TimeSpan CommitDelay = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan CommitDelay = TimeSpan.FromSeconds(5);
 
     private static readonly Dictionary<string, string> Events = new(StringComparer.Ordinal)
     {
@@ -98,17 +100,14 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
 
     private static string Key(FeedStatus feed) => $"{feed.Channel}/{feed.Unit}";
 
-    private static string Name(FeedStatus feed)
-    {
-        var channel = feed.Channel switch
-        {
-            Channel.Booking => "Booking.com",
-            Channel.Vrbo => "VRBO",
-            _ => feed.Channel.ToString(),
-        };
+    private static string Name(FeedStatus feed) => $"{NameOf(feed.Channel)}, {NameOf(feed.Unit)}";
 
-        return $"{channel}, {NameOf(feed.Unit)}";
-    }
+    internal static string NameOf(Channel channel) => channel switch
+    {
+        Channel.Booking => "Booking.com",
+        Channel.Vrbo => "VRBO",
+        _ => channel.ToString(),
+    };
 
     internal static string NameOf(UnitId unit) => unit switch
     {

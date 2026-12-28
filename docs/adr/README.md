@@ -34,3 +34,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0016](0016-offers-by-mail.md) | Əməkdaşlıq təklifləri resortun Gmail-inə gedir | Accepted |
 | [0017](0017-time-of-every-step.md) | Statistikada hər addımın öz vaxtı var | Accepted |
 | [0018](0018-bot-tells-what-the-panel-knows.md) | Bot addımları, söhbət sayını və dolan günləri də deyir | Accepted |
+| [0019](0019-remind-to-refresh-platforms.md) | Bot platformaları yeniləməyi xatırladır, düyməni özü basmır | Accepted |

@@ -41,6 +41,10 @@ public sealed class SendBackupTests
             return Task.FromResult(1L);
         }
 
+        public Task<long> SendAsync(
+            long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         /// <summary>Söhbətdə qalan nüsxələr: mesajın nömrəsi → fayl.</summary>
         public SortedDictionary<long, string> Chat { get; } = [];
 

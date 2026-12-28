@@ -30,6 +30,8 @@ public static class BotHost
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres təyin edilməyib."));
         builder.Services.AddAlerts();
         builder.Services.AddScoped<FindAlerts>();
+        builder.Services.AddSingleton(RefreshPages.Read(builder.Configuration));
+        builder.Services.AddScoped<RemindRefresh>();
         builder.Services.AddScoped<AddressGuard>();
         builder.Services.AddScoped<GetVisitStats>();
         builder.Services.AddScoped<VisitReports>();

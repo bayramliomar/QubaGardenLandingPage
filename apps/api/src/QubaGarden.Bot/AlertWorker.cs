@@ -60,6 +60,18 @@ public sealed partial class AlertWorker(
             next = next with { ReportedUntil = reportedUntil };
             await SaveAsync(next, cancellationToken).ConfigureAwait(false);
 
+            // Ayrıca saxlanılır: xatırlatma göndərilməsə, yuxarıdakı xəbərlər təkrarlanmır.
+            var (reminder, remindedUntil) = await scope.ServiceProvider.GetRequiredService<RemindRefresh>()
+                .ExecuteAsync(next.RemindedUntil, cancellationToken).ConfigureAwait(false);
+
+            if (reminder is not null)
+            {
+                await messenger.SendAsync(options.OwnerId, reminder.Text, reminder.Buttons, cancellationToken).ConfigureAwait(false);
+            }
+
+            next = next with { RemindedUntil = remindedUntil };
+            await SaveAsync(next, cancellationToken).ConfigureAwait(false);
+
             // Ən sonda: fayl göndərilməsə də, yuxarıdakı xəbərlər təkrarlanmır.
             var backup = await sendBackup.ExecuteAsync(next.Backup, options.OwnerId, cancellationToken).ConfigureAwait(false);
             if (backup != next.Backup)

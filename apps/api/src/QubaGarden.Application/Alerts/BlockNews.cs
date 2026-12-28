@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using QubaGarden.Domain.Audit;
+using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Units;
 
@@ -28,31 +29,24 @@ internal static partial class BlockNews
     private const int ClosedSeasonNights = 60;
     private const int ClosedSeasonShift = 7;
 
-    private sealed record Change(string Action, string Place, DateRange Days, DateTimeOffset At);
+    /// <param name="Channel"><c>null</c> — paneldən.</param>
+    internal sealed record Change(string Action, Channel? Channel, UnitId Unit, DateRange Days, DateTimeOffset At)
+    {
+        public string Place => $"{Source(Channel)}, {FindAlerts.NameOf(Unit)}";
+    }
 
     /// <returns>Xəbər yoxdursa <c>null</c>.</returns>
     public static string? Describe(IEnumerable<AuditEntry> events, DateOnly today)
     {
-        var changes = events.Select(Read).OfType<Change>().ToList();
         List<string> news = [];
 
-        while (changes.Count > 0)
+        foreach (var (change, old) in Pair(events))
         {
-            var change = changes[0];
-            changes.RemoveAt(0);
-
-            // Platforma tarixi dəyişəndə köhnə aralıq silinir, yenisi eyni anda yazılır.
-            var other = change.Action == Undone ? null : changes.Find(next =>
-                next.Action != change.Action && next.Action != Undone && next.Place == change.Place && next.At == change.At
-                && next.Days.Overlaps(change.Days));
-
-            if (other is not null)
+            if (old is { } before)
             {
-                changes.Remove(other);
-                var (before, after) = change.Action == Removed ? (change.Days, other.Days) : (other.Days, change.Days);
-                if (IsWorthTelling(before, after, today))
+                if (IsWorthTelling(before, change.Days, today))
                 {
-                    news.Add($"🔁 Tarix dəyişdi: {change.Place}\nƏvvəl: {Format(before)}\nİndi: {Format(after)}");
+                    news.Add($"🔁 Tarix dəyişdi: {change.Place}\nƏvvəl: {Format(before)}\nİndi: {Format(change.Days)}");
                 }
             }
             else if (change.Days.End > today)
@@ -68,6 +62,48 @@ internal static partial class BlockNews
             > MaxListed => $"{string.Join("\n\n", news.Take(MaxListed))}\n\nVə daha {news.Count - MaxListed} dəyişiklik. Hamısı paneldə, \"Tarixçə\" bölməsindədir.",
             _ => string.Join("\n\n", news),
         };
+    }
+
+    /// <summary>
+    /// Yeni dolan və ya uzanan günlər: digər platformalarda hələ satışda ola bilər.
+    /// Geri alınan və ya elə həmin vaxt açılan günlər daxil deyil.
+    /// </summary>
+    public static IReadOnlyList<Change> FindFilled(IEnumerable<AuditEntry> events, DateOnly today)
+    {
+        var pairs = Pair(events).ToList();
+
+        return [.. pairs.Where(pair => pair.Change.Action == Created && pair.Change.Days.End > today
+                && (pair.Before is not { } before || (IsWorthTelling(before, pair.Change.Days, today) && !Contains(before, pair.Change.Days)))
+                && !pairs.Exists(later => later.Change.Action != Created && later.Change.At > pair.Change.At
+                    && later.Change.Place == pair.Change.Place && Contains(later.Change.Days, pair.Change.Days)))
+            .Select(pair => pair.Change)];
+
+        static bool Contains(DateRange outer, DateRange inner) => outer.Start <= inner.Start && inner.End <= outer.End;
+    }
+
+    /// <summary>Platforma tarixi dəyişəndə köhnə aralıq silinir, yenisi eyni anda yazılır: bu, bir dəyişiklikdir.</summary>
+    private static IEnumerable<(Change Change, DateRange? Before)> Pair(IEnumerable<AuditEntry> events)
+    {
+        var changes = events.Select(Read).OfType<Change>().ToList();
+
+        while (changes.Count > 0)
+        {
+            var change = changes[0];
+            changes.RemoveAt(0);
+
+            var other = change.Action == Undone ? null : changes.Find(next =>
+                next.Action != change.Action && next.Action != Undone && next.Place == change.Place && next.At == change.At
+                && next.Days.Overlaps(change.Days));
+
+            if (other is null)
+            {
+                yield return (change, null);
+                continue;
+            }
+
+            changes.Remove(other);
+            yield return change.Action == Removed ? (other, change.Days) : (change, other.Days);
+        }
     }
 
     private static bool IsWorthTelling(DateRange before, DateRange after, DateOnly today)
@@ -87,7 +123,7 @@ internal static partial class BlockNews
             && DateOnly.TryParseExact(dates[0].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start)
             && DateOnly.TryParseExact(dates[1].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
             && start < end
-                ? new Change(entry.Action, $"{Source(entry.Actor)}, {FindAlerts.NameOf(entry.Unit ?? UnitId.WholeHouse)}", new DateRange(start, end), entry.OccurredAt)
+                ? new Change(entry.Action, ChannelOf(entry.Actor), entry.Unit ?? UnitId.WholeHouse, new DateRange(start, end), entry.OccurredAt)
                 : null;
     }
 
@@ -98,15 +134,17 @@ internal static partial class BlockNews
         _ => "🔓 Günlər açıldı",
     };
 
-    private static string Source(string actor) => actor switch
+    private static Channel? ChannelOf(string actor) => actor switch
     {
-        "Booking" => "Booking.com",
-        "Airbnb" => "Airbnb",
-        "Vrbo" => "VRBO",
-        _ => "Paneldən",
+        nameof(Channel.Booking) => Channel.Booking,
+        nameof(Channel.Airbnb) => Channel.Airbnb,
+        nameof(Channel.Vrbo) => Channel.Vrbo,
+        _ => null,
     };
 
-    private static string Format(DateRange days) =>
+    private static string Source(Channel? channel) => channel is { } platform ? FindAlerts.NameOf(platform) : "Paneldən";
+
+    internal static string Format(DateRange days) =>
         $"Giriş: {days.Start:dd.MM.yyyy}, Çıxış: {days.End:dd.MM.yyyy} ({days.Nights} gecə)";
 
     [GeneratedRegex(@"[0-9]{4}-[0-9]{2}-[0-9]{2}", RegexOptions.CultureInvariant)]

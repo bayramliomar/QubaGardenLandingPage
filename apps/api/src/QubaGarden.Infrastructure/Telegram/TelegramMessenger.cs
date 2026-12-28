@@ -43,6 +43,23 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
         return message.GetProperty("message_id").GetInt64();
     }
 
+    public async Task<long> SendAsync(
+        long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken)
+    {
+        var message = await CallAsync(
+            "sendMessage",
+            new
+            {
+                chat_id = recipientId,
+                text,
+                link_preview_options = new { is_disabled = true },
+                reply_markup = new { inline_keyboard = buttons.Select(button => new[] { new { text = button.Text, url = button.Address.AbsoluteUri } }) },
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        return message.GetProperty("message_id").GetInt64();
+    }
+
     public async Task<long> SendFileAsync(
         long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
     {

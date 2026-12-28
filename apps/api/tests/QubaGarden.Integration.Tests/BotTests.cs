@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Alerts;
 using QubaGarden.Bot;
+using QubaGarden.Domain.Channels;
 using QubaGarden.Infrastructure;
 using Shouldly;
 
@@ -61,6 +62,15 @@ public sealed class BotTests
         {
             Sent.Add((recipientId, text));
             return Task.FromResult((long)Sent.Count);
+        }
+
+        public List<IReadOnlyList<LinkButton>> Buttons { get; } = [];
+
+        public Task<long> SendAsync(
+            long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken)
+        {
+            Buttons.Add(buttons);
+            return SendAsync(recipientId, text, cancellationToken);
         }
 
         public Task<bool> ReplaceFileAsync(
@@ -178,6 +188,31 @@ public sealed class BotTests
             onCode(value!.Split("start=")[1].Trim());
             return Task.CompletedTask;
         }
+    }
+
+    [Fact]
+    public async Task Duymeler_mesajin_altinda_linkle_gedir()
+    {
+        using var stub = new Stub(HttpStatusCode.OK, """{"ok":true,"result":{"message_id":9}}""");
+        await using var services = CreateTelegram(stub);
+
+        (await services.GetRequiredService<IBotMessenger>().SendAsync(
+            Owner, "salam", [new LinkButton("VRBO", new Uri("https://misal.az/a?b=1"))], CancellationToken.None)).ShouldBe(9);
+
+        stub.Request.ShouldContain("\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"VRBO\",\"url\":\"https://misal.az/a?b=1\"}]]}");
+        stub.Request.ShouldContain("\"is_disabled\":true");
+    }
+
+    [Fact]
+    public void Yenileme_sehifeleri_botun_oz_ayarindan_oxunur()
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "../../../../../src/QubaGarden.Bot/appsettings.json");
+
+        var pages = RefreshPages.Read(new ConfigurationBuilder().AddJsonFile(Path.GetFullPath(file)).Build());
+
+        pages.Select(page => (page.Channel, page.Units.Count)).ShouldBe(
+            [(Channel.Airbnb, 1), (Channel.Airbnb, 1), (Channel.Booking, 2), (Channel.Vrbo, 1)]);
+        Should.Throw<InvalidOperationException>(() => RefreshPages.Read(Configure()));
     }
 
     [Fact]

@@ -276,7 +276,7 @@ Yalnız platformanın öz rezervasiyası götürülür ([ADR-0008](adr/0008-hub-
 
 Airbnb idxal edilmiş təqvimləri saatda bir dəfədən seyrək yeniləyir; Booking və VRBO da dərhal deyil.
 
-> **Sayt → platforma** istiqamətində **1–4 saat** gecikmə normaldır və bizim nəzarətimizdə deyil.
+> **Sayt → platforma** istiqamətində **1–4 saat** gecikmə normaldır və bizim nəzarətimizdə deyil. Gün dolanda bot platformanın yeniləmə səhifəsini göndərir: orada düymə təqvimi saniyələrə oxudur ([ADR-0019](adr/0019-remind-to-refresh-platforms.md)).
 
 Bu müddətdə nəzəri ikiqat rezervasiya riski qalır. Ani sinxronizasiya yalnız rəsmi partner API-ları ilə mümkündür (Airbnb Partner API, Booking Connectivity API) — ayrıca müqavilə və sertifikasiya tələb edirlər.
 

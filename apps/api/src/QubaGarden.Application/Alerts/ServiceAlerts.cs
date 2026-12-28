@@ -39,9 +39,22 @@ public sealed class ServiceAlerts(IErrorReports errors, IServiceProbe probe, Tim
     }
 
     /// <summary><c>/status</c> üçün.</summary>
-    public async Task<string> DescribeServicesAsync(CancellationToken cancellationToken = default) =>
-        string.Join('\n', (await probe.CheckAsync(cancellationToken).ConfigureAwait(false))
-            .Select(service => $"{(service.Value ? "✅" : "🛑")} {Name(service.Key)}"));
+    public async Task<string> DescribeServicesAsync(CancellationToken cancellationToken = default)
+    {
+        var services = await probe.CheckAsync(cancellationToken).ConfigureAwait(false);
+        var features = await probe.GetFeaturesAsync(cancellationToken).ConfigureAwait(false);
+
+        return string.Join('\n',
+        [
+            .. services.Select(service => $"{(service.Value ? "✅" : "🛑")} {Name(service.Key)}"),
+            .. features.Select(feature => feature.Value switch
+            {
+                true => $"✅ {Name(feature.Key)}: açıqdır",
+                false => $"⏸ {Name(feature.Key)}: bağlıdır",
+                null => $"🛑 {Name(feature.Key)}: cavab vermir",
+            }),
+        ]);
+    }
 
     private async Task ReportErrorsAsync(Func<string, Task> sendAsync, CancellationToken cancellationToken)
     {
@@ -91,6 +104,8 @@ public sealed class ServiceAlerts(IErrorReports errors, IServiceProbe probe, Tim
         "api" => "Təqvim linkləri və sayt məzmunu",
         "admin" => "İdarə paneli",
         "bot" => "Telegram botu",
+        "chat" => "Saytdakı söhbət (Qubi)",
+        "offer" => "Əməkdaşlıq təklifinin maillə göndərilməsi",
         _ => service,
     };
 }

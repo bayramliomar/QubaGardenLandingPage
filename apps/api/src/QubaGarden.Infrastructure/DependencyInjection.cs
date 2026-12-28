@@ -94,6 +94,7 @@ public static class DependencyInjection
     public static IServiceCollection AddAlerts(this IServiceCollection services)
     {
         services.AddScoped<IAlertSource, AlertSource>();
+        services.AddScoped<IChatTotals, ChatStore>();
         services.AddScoped<IVisitReader, VisitStore>();
         services.AddScoped<IAddressLog, AddressLog>();
         services.AddSingleton<IErrorReports>(provider => new ErrorReportDirectory(provider.GetRequiredService<IConfiguration>()));

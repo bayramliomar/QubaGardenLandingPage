@@ -5,7 +5,7 @@ using QubaGarden.Domain.Chat;
 
 namespace QubaGarden.Infrastructure.Persistence.Repositories;
 
-internal sealed class ChatStore(QubaGardenDbContext context) : IChatStore, IChatReader, IAssistantNotesStore
+internal sealed class ChatStore(QubaGardenDbContext context) : IChatStore, IChatReader, IChatTotals, IAssistantNotesStore
 {
     public Task<Conversation?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         context.Conversations
@@ -24,6 +24,9 @@ internal sealed class ChatStore(QubaGardenDbContext context) : IChatStore, IChat
 
     public Task<decimal> GetCostAsync(CancellationToken cancellationToken) =>
         context.Conversations.SumAsync(c => c.Cost, cancellationToken);
+
+    public Task<int> CountAsync(DateTimeOffset since, CancellationToken cancellationToken) =>
+        context.Conversations.CountAsync(c => c.StartedAt >= since, cancellationToken);
 
     public Task DeleteStartedBeforeAsync(DateTimeOffset before, CancellationToken cancellationToken) =>
         context.Conversations.Where(c => c.StartedAt < before).ExecuteDeleteAsync(cancellationToken);

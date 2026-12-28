@@ -13,7 +13,8 @@ public sealed partial class CommandWorker(
     private static readonly BotCommand[] Commands =
     [
         new("link", "Panelin gizli linki (60 saniyə sonra silinir)"),
-        new("stats", "Sayta neçə nəfər girib, haradan, nə edib"),
+        new("stats", "Sayta neçə nəfər girib, vaxtı nəyə gedib, Qubinin söhbətləri"),
+        new("visitors", "Son 5 giriş: nəyə baxıb, nə qədər"),
         new("status", "Nə işləyir, təqvimlər nə vaxt oxunub"),
         new("blocked", "Panelin bağlandığı internet ünvanları"),
     ];
@@ -94,6 +95,9 @@ public sealed partial class CommandWorker(
                 break;
             case "/stats":
                 await ReplyAsync<VisitReports>((reports, token) => reports.DescribeNowAsync(token), stoppingToken).ConfigureAwait(false);
+                break;
+            case "/visitors":
+                await ReplyAsync<VisitReports>((reports, token) => reports.DescribeLatestAsync(token), stoppingToken).ConfigureAwait(false);
                 break;
             case "/blocked":
                 await ReplyAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);

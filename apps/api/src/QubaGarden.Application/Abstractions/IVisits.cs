@@ -41,6 +41,10 @@ public sealed record StoredVisit(
     Guid Id, DateTimeOffset StartedAt, string? Country, string? Address, int Seconds,
     IReadOnlyList<string> Actions, IReadOnlyList<string> Steps);
 
+/// <summary>Bir giriş, internet ünvanı olmadan — botun oxuya bildiyi qədər.</summary>
+public sealed record StoredJourney(
+    DateTimeOffset StartedAt, string? Country, int Seconds, IReadOnlyList<string> Actions, IReadOnlyList<string> Steps);
+
 /// <summary>Statistika — panel və bot. Sahibkarın öz girişləri heç birində yoxdur.</summary>
 public interface IVisitReader
 {
@@ -58,7 +62,10 @@ public interface IVisitReader
     /// <summary>Əməliyyatın edildiyi girişlərin sayı, çoxdan aza.</summary>
     Task<IReadOnlyList<VisitCount>> GetActionsAsync(DateRange days, CancellationToken cancellationToken);
 
-    /// <summary>Girişlər, ən yenisi birinci. Botun ünvan və addım sütunlarına icazəsi yoxdur.</summary>
+    /// <summary>Girişlər, ən yenisi birinci. Botun ünvan sütununa icazəsi yoxdur.</summary>
     /// <param name="country">Yalnız bu ölkə; boş mətn — ölkəsi bilinməyənlər; <c>null</c> — hamısı.</param>
     Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(DateRange days, string? country, int count, CancellationToken cancellationToken);
+
+    /// <summary>Girişlər ünvansız, ən yenisi birinci.</summary>
+    Task<IReadOnlyList<StoredJourney>> GetJourneysAsync(DateRange days, int count, CancellationToken cancellationToken);
 }

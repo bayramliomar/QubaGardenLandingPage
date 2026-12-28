@@ -60,6 +60,9 @@ public sealed class AlertTests
 
         public Task<IReadOnlyDictionary<string, bool>> CheckAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyDictionary<string, bool>>(new Dictionary<string, bool> { ["api"] = IsUp });
+
+        public Task<IReadOnlyDictionary<string, bool?>> GetFeaturesAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyDictionary<string, bool?>>(new Dictionary<string, bool?> { ["chat"] = true, ["offer"] = false, ["yeni"] = null });
     }
 
     private readonly Clock _clock = new();
@@ -89,6 +92,57 @@ public sealed class AlertTests
 
         _clock.Time = Now.AddSeconds(60);
         (await find.ExecuteAsync(next)).Messages.ShouldBeEmpty();
+    }
+
+    private void AddBlock(string action, string details, string actor = "Booking", UnitId unit = UnitId.Floor1) =>
+        _source.Events.Add(AuditEntry.Record(action, actor, details, Now, unit));
+
+    private async Task<IReadOnlyList<string>> FindBlocksAsync()
+    {
+        var find = new FindAlerts(_source, _clock);
+        var state = find.Start();
+        _clock.Time = Now.AddSeconds(30);
+        return (await find.ExecuteAsync(state)).Messages;
+    }
+
+    [Fact]
+    public async Task Dolan_acilan_ve_deyisen_gunler_bildirilir()
+    {
+        AddBlock("block.created", "2027-02-01..2027-02-03");
+        AddBlock("block.removed", "2027-03-01..2027-03-02", "Airbnb", UnitId.WholeHouse);
+        AddBlock("block.removed", "2027-04-01..2027-04-03", "Vrbo", UnitId.Floor2);
+        AddBlock("block.created", "2027-04-01..2027-04-05", "Vrbo", UnitId.Floor2);
+        AddBlock("block.created", "Manual [2027-05-01, 2027-05-02) gizli qeyd", "admin");
+
+        var text = (await FindBlocksAsync()).ShouldHaveSingleItem();
+
+        text.ShouldContain("📅 Günlər doldu: Booking.com, 1-ci mərtəbə\nGiriş: 01.02.2027, Çıxış: 03.02.2027 (2 gecə)");
+        text.ShouldContain("🔓 Günlər açıldı: Airbnb, Bütün ev");
+        text.ShouldContain("🔁 Tarix dəyişdi: VRBO, 2-ci mərtəbə\nƏvvəl: Giriş: 01.04.2027, Çıxış: 03.04.2027 (2 gecə)\nİndi: Giriş: 01.04.2027, Çıxış: 05.04.2027 (4 gecə)");
+        text.ShouldContain("📅 Günlər doldu: Paneldən, 1-ci mərtəbə");
+        text.ShouldNotContain("gizli");
+    }
+
+    [Fact]
+    public async Task Bitmis_qalma_ve_uzaq_bagli_dovr_xeber_deyil()
+    {
+        AddBlock("block.removed", "2027-01-08..2027-01-10");
+        AddBlock("block.removed", "2027-01-08..2027-01-12", unit: UnitId.Floor2);
+        AddBlock("block.created", "2027-01-10..2027-01-12", unit: UnitId.Floor2);
+        AddBlock("block.created", "2028-02-01..2028-06-28");
+        AddBlock("block.removed", "2028-02-01..2028-06-27");
+
+        (await FindBlocksAsync()).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Veziyyetde_qubi_ve_mail_de_gorunur()
+    {
+        var text = await new ServiceAlerts(_errors, _probe, _clock).DescribeServicesAsync();
+
+        text.ShouldContain("✅ Saytdakı söhbət (Qubi): açıqdır");
+        text.ShouldContain("⏸ Əməkdaşlıq təklifinin maillə göndərilməsi: bağlıdır");
+        text.ShouldContain("🛑 yeni: cavab vermir");
     }
 
     [Fact]

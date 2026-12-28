@@ -41,17 +41,69 @@ public sealed class VisitReportsTests
             Task.FromResult<IReadOnlyList<VisitCount>>([new(VisitActions.WhatsApp, 4)]);
 
         public Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(DateRange days, string? country, int count, CancellationToken cancellationToken) =>
-            throw new NotSupportedException("Bot ayrı-ayrı girişləri oxumamalıdır.");
+            throw new NotSupportedException("Bot internet ünvanlarını oxumamalıdır.");
+
+        public List<StoredJourney> Journeys { get; } = [];
+
+        public Task<IReadOnlyList<StoredJourney>> GetJourneysAsync(DateRange days, int count, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<StoredJourney>>([.. Journeys.Take(count)]);
+    }
+
+    private sealed class Chats : IChatTotals
+    {
+        public DateTimeOffset Today { get; set; }
+
+        public Task<int> CountAsync(DateTimeOffset since, CancellationToken cancellationToken) => Task.FromResult(since == Today ? 3 : 28);
+
+        public Task<decimal> GetCostAsync(CancellationToken cancellationToken) => Task.FromResult(1.234m);
     }
 
     private readonly Clock _clock = new();
     private readonly Reader _reader = new();
 
-    private VisitReports Create() => new(new GetVisitStats(_reader, _clock), _clock);
+    private readonly Chats _chats = new();
+
+    private VisitReports Create() => new(new GetVisitStats(_reader, _clock), _reader, _chats, _clock);
 
     /// <summary>Bakı vaxtı.</summary>
     private void SetTime(int year, int month, int day, int hour) =>
         _clock.Time = new DateTimeOffset(year, month, day, hour, 0, 0, TimeSpan.FromHours(4));
+
+    [Fact]
+    public async Task Vaxtin_neye_getdiyi_ve_qubinin_xerci_yazilir()
+    {
+        SetTime(2026, 12, 28, 12);
+        _chats.Today = new DateTimeOffset(2026, 12, 28, 0, 0, 0, TimeSpan.FromHours(4));
+        _reader.Journeys.Add(new StoredJourney(_clock.Time, "AZ", 75, [], ["3 floors", "6 video:floor1"]));
+        _reader.Journeys.Add(new StoredJourney(_clock.Time, "AZ", 25, [], ["1 hero"]));
+
+        var text = await Create().DescribeNowAsync();
+
+        text.ShouldContain("Vaxt nəyə gedib:\n• Videoya baxmaq: 1 dəq 9 san (69%)\n• Ana səhifə: 25 san (25%)\n• Evimiz bölməsi: 6 san (6%)");
+        text.ShouldContain("• Bu gün: 3\n• Son 30 gün: 28, xərc 1.23 $");
+    }
+
+    [Fact]
+    public async Task Son_girisler_addimlari_ile_ve_telegramin_heddinde_gorunur()
+    {
+        SetTime(2026, 12, 28, 12);
+        (await Create().DescribeLatestAsync()).ShouldContain("giriş olmayıb");
+
+        _reader.Journeys.Add(new StoredJourney(_clock.Time, "AZ", 75, [], ["3 floors", "6 video:floor1"]));
+        _reader.Journeys.Add(new StoredJourney(_clock.Time, null, 20, ["whatsapp"], []));
+        for (var i = 0; i < 5; i++)
+        {
+            _reader.Journeys.Add(new StoredJourney(_clock.Time, "AZ", 7200, [],
+                [.. Enumerable.Range(0, 60).Select(second => $"{second} {(second % 2 == 0 ? "photos:floor1" : "roomPhotos:floor2")}")]));
+        }
+
+        var text = await Create().DescribeLatestAsync();
+
+        text.ShouldContain("Azərbaycan, 28.12.2026 12:00\nSaytda qalıb: 1 dəq 15 san\n• Evimiz bölməsi: 6 san\n• Videoya baxmaq, 1-ci mərtəbə: 1 dəq 9 san");
+        text.ShouldContain("Basıb: WhatsApp");
+        text.ShouldContain("Daha 48 addım: 119 dəq 48 san");
+        text.Length.ShouldBeLessThan(4096);
+    }
 
     [Fact]
     public async Task Heftelik_ozet_bazar_ertesi_seher_bir_defe_gelir()

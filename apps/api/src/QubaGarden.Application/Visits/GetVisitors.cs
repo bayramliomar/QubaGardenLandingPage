@@ -23,26 +23,6 @@ public sealed class GetVisitors(IVisitReader reader)
         var visits = await reader.GetVisitsAsync(days, country, MaxVisits, cancellationToken).ConfigureAwait(false);
         return [.. visits.Select(visit => new VisitorVisit(
             visit.Id, visit.StartedAt, VisitNames.OfCountry(visit.Country), visit.Address, visit.Seconds,
-            [.. visit.Actions.Select(VisitNames.OfAction)], StepsOf(visit)))];
-    }
-
-    /// <summary>Hər addım növbətiyə qədər, sonuncu isə girişin sonuna qədər çəkir: cəmi girişin vaxtına bərabərdir.</summary>
-    private static List<VisitorStep> StepsOf(StoredVisit visit)
-    {
-        // Köhnə girişlərdə bölmə, onda basılan düymədən sonra yazıla bilərdi: eyni saniyədə əvvəl bölmə gəlir.
-        List<VisitStep> steps =
-        [
-            .. visit.Steps.Select(VisitStep.Parse).OfType<VisitStep>().OrderBy(step => step.At).ThenBy(step => !step.IsSection),
-        ];
-
-        // Birinci addıma qədərki saniyələr səhifənin açılmasıdır və ona aiddir.
-        int StartOf(int index) =>
-            index == 0 ? 0 : index == steps.Count ? visit.Seconds : Math.Min(steps[index].At, visit.Seconds);
-
-        return [.. steps.Select((step, index) => new VisitorStep(
-            step.IsSection ? VisitNames.OfSection(step.Name) : VisitNames.OfAction(step.Name),
-            step.Floor,
-            StartOf(index + 1) - StartOf(index),
-            !step.IsSection))];
+            [.. visit.Actions.Select(VisitNames.OfAction)], VisitorSteps.Of(visit.Seconds, visit.Steps)))];
     }
 }

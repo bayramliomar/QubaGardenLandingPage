@@ -8,6 +8,8 @@ drop policy if exists bot_unblocks_address on audit_log;
 create policy bot_unblocks_address on audit_log for insert to "qubagarden-bot"
   with check (action = 'admin.address_unblocked' and actor = 'telegram');
 -- Without the visitors' addresses.
-grant select (id, day, country, is_new_person, is_owner, seconds, actions) on site_visits to "qubagarden-bot";
+grant select (id, started_at, day, country, is_new_person, is_owner, seconds, actions, steps) on site_visits to "qubagarden-bot";
+-- How many chats and what they cost: without what was written and by whom.
+grant select (id, started_at, cost) on chat_conversations to "qubagarden-bot";
 -- Without export_token_hash and last_error.
 grant select (id, channel, unit_id, is_active, last_synced_at) on channel_listings to "qubagarden-bot";

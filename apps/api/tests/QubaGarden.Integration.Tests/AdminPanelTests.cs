@@ -15,6 +15,7 @@ using QubaGarden.Application.Admin;
 using QubaGarden.Application.Visits;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
+using QubaGarden.Domain.Chat;
 using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Content;
 using QubaGarden.Domain.Units;
@@ -475,6 +476,13 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         (await source.GetFeedsAsync(CancellationToken.None)).Count.ShouldBe(6);
         await source.GetEventsAsync(["admin.signed_in"], DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow, CancellationToken.None);
 
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        await scope.ServiceProvider.GetRequiredService<IVisitReader>()
+            .GetJourneysAsync(new DateRange(today.AddDays(-1), today.AddDays(1)), 5, CancellationToken.None);
+        var chats = scope.ServiceProvider.GetRequiredService<IChatTotals>();
+        (await chats.CountAsync(DateTimeOffset.UtcNow.AddDays(1), CancellationToken.None)).ShouldBe(0);
+        await chats.GetCostAsync(CancellationToken.None);
+
         await using var bot = AdminDatabase.CreateContext(AdminDatabase.BotConnectionString);
         foreach (var forbidden in new Func<Task>[]
         {
@@ -482,7 +490,8 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
             () => bot.AdminAccounts.ToListAsync(),
             () => bot.Blocks.ToListAsync(),
             () => bot.Visits.Select(visit => visit.Address).ToListAsync(),
-            () => bot.Visits.Select(visit => visit.Steps).ToListAsync(),
+            () => bot.Conversations.Select(conversation => conversation.Address).ToListAsync(),
+            () => bot.Set<ChatMessage>().Select(message => message.Text).ToListAsync(),
             () => bot.AuditLog.ExecuteDeleteAsync(),
             () => bot.Database.ExecuteSqlRawAsync(
                 "insert into audit_log (id, action, actor, details, occurred_at) values (gen_random_uuid(), 'admin.signed_in', 'telegram', 'IP 10.0.0.1', now())"),
@@ -614,9 +623,9 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
         var visit = (await GetJsonAsync("stats/visits?days=7&country=AZ")).EnumerateArray().Single(v => v.GetProperty("id").GetGuid() == first);
         visit.GetProperty("address").GetString().ShouldBe("203.0.113.5");
         JsonSerializer.Serialize(visit.GetProperty("steps"), Readable).ShouldBe(
-            """[{"at":0,"name":"Ana səhifə","floor":null,"seconds":10},{"at":10,"name":"Evimiz bölməsi","floor":null,"seconds":30},"""
-            + """{"at":25,"name":"Mərtəbənin şəkillərinə baxmaq","floor":"floor2","seconds":null},"""
-            + """{"at":40,"name":"Yer və yol bölməsi","floor":null,"seconds":20},{"at":55,"name":"WhatsApp","floor":null,"seconds":null}]""");
+            """[{"name":"Ana səhifə","floor":null,"seconds":10,"isAction":false},{"name":"Evimiz bölməsi","floor":null,"seconds":15,"isAction":false},"""
+            + """{"name":"Mərtəbənin şəkillərinə baxmaq","floor":"floor2","seconds":15,"isAction":true},"""
+            + """{"name":"Yer və yol bölməsi","floor":null,"seconds":15,"isAction":false},{"name":"WhatsApp","floor":null,"seconds":5,"isAction":true}]""");
         using var wrong = await _client.GetAsync(Api("stats?days=8"));
         wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
@@ -629,8 +638,10 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
             .BuildServiceProvider())
         {
             await using var botScope = bot.CreateAsyncScope();
-            var text = await botScope.ServiceProvider.GetRequiredService<VisitReports>().DescribeNowAsync();
+            var reports = botScope.ServiceProvider.GetRequiredService<VisitReports>();
+            var text = await reports.DescribeNowAsync() + await reports.DescribeLatestAsync();
             text.ShouldContain("Bu gün: 2 nəfər");
+            text.ShouldContain("• Mərtəbənin şəkillərinə baxmaq, 2-ci mərtəbə: 15 san");
             text.ShouldNotContain("203.0.113");
         }
 

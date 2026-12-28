@@ -45,7 +45,7 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
         var now = timeProvider.GetUtcNow();
         var until = now - CommitDelay;
 
-        var events = await source.GetEventsAsync(Events.Keys, state.CheckedUntil, until, cancellationToken).ConfigureAwait(false);
+        var events = await source.GetEventsAsync([.. Events.Keys, .. BlockNews.Actions], state.CheckedUntil, until, cancellationToken).ConfigureAwait(false);
         var feeds = await source.GetFeedsAsync(cancellationToken).ConfigureAwait(false);
 
         var names = feeds.ToDictionary(Key, Name);
@@ -53,7 +53,12 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
         var newlyStale = stale.Except(state.StaleFeeds).ToList();
         var recovered = state.StaleFeeds.Except(stale).Where(names.ContainsKey).ToList();
 
-        var messages = events.Select(Describe).ToList();
+        var messages = events.Where(entry => Events.ContainsKey(entry.Action)).Select(Describe).ToList();
+
+        if (BlockNews.Describe(events.Where(entry => BlockNews.Actions.Contains(entry.Action)), BakuTime.DayOf(now)) is { } news)
+        {
+            messages.Add(news);
+        }
 
         if (newlyStale.Count > 0)
         {
@@ -101,15 +106,16 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
             Channel.Vrbo => "VRBO",
             _ => feed.Channel.ToString(),
         };
-        var unit = feed.Unit switch
-        {
-            UnitId.Floor1 => "1-ci mərtəbə",
-            UnitId.Floor2 => "2-ci mərtəbə",
-            _ => "Bütün ev",
-        };
 
-        return $"{channel}, {unit}";
+        return $"{channel}, {NameOf(feed.Unit)}";
     }
+
+    internal static string NameOf(UnitId unit) => unit switch
+    {
+        UnitId.Floor1 => "1-ci mərtəbə",
+        UnitId.Floor2 => "2-ci mərtəbə",
+        _ => "Bütün ev",
+    };
 }
 
 /// <summary>Bakı vaxtı: yay saatı yoxdur, fərq sabitdir.</summary>
@@ -118,6 +124,9 @@ public static class BakuTime
     private static readonly TimeSpan Offset = TimeSpan.FromHours(4);
 
     public static DateOnly DayOf(DateTimeOffset time) => DateOnly.FromDateTime(time.ToOffset(Offset).DateTime);
+
+    /// <summary>Günün başlanğıcı, bazanın qəbul etdiyi kimi — UTC-də.</summary>
+    public static DateTimeOffset StartOf(DateOnly day) => new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Offset).ToUniversalTime();
 
     public static TimeOnly TimeOf(DateTimeOffset time) => TimeOnly.FromDateTime(time.ToOffset(Offset).DateTime);
 

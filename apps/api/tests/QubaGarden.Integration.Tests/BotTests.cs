@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -265,6 +268,32 @@ public sealed class BotTests
 
         error.ToString().ShouldNotContain(Token);
         error.Message.ShouldContain("401");
+    }
+
+    [Fact]
+    public async Task Qubinin_aciq_olmasi_yalniz_bu_serverden_sorusulur()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var site = builder.Build();
+        site.MapGet("/v1/chat", () => Results.Ok(new { Enabled = true }));
+        site.MapGet("/v1/offer", () => Results.Ok(new { Enabled = false }));
+        await site.StartAsync();
+        var address = site.Urls.Single();
+
+        async Task<IReadOnlyDictionary<string, bool?>> AskAsync(params (string Key, string Value)[] features)
+        {
+            await using var services = new ServiceCollection().AddSingleton(Configure(features)).AddAlerts().BuildServiceProvider();
+            return await services.GetRequiredService<IServiceProbe>().GetFeaturesAsync(CancellationToken.None);
+        }
+
+        var states = await AskAsync(
+            ("Bot:Features:chat", $"{address}/v1/chat"), ("Bot:Features:offer", $"{address}/v1/offer"), ("Bot:Features:yox", $"{address}/v1/yox"));
+
+        states["chat"].ShouldBe(true);
+        states["offer"].ShouldBe(false);
+        states["yox"].ShouldBeNull();
+        await Should.ThrowAsync<InvalidOperationException>(() => AskAsync(("Bot:Features:chat", "https://misal.az/v1/chat")));
     }
 
     [Fact]

@@ -35,6 +35,15 @@ public interface IChatReader
     Task<decimal> GetCostAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>Söhbətlərin yalnız sayı və xərci — bot üçün. Mətni və ünvanı oxumur.</summary>
+public interface IChatTotals
+{
+    Task<int> CountAsync(DateTimeOffset since, CancellationToken cancellationToken);
+
+    /// <summary>Son 30 günün xərci, dollarla.</summary>
+    Task<decimal> GetCostAsync(CancellationToken cancellationToken);
+}
+
 public interface IAssistantNotesStore
 {
     Task<AssistantNotes> GetNotesAsync(CancellationToken cancellationToken);

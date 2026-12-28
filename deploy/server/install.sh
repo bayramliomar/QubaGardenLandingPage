@@ -73,6 +73,8 @@ Bot__StatePath=/opt/qubagarden/bot-state/alerts.json
 Bot__BackupsPath=/opt/qubagarden/backups
 Bot__Services__api=http://127.0.0.1:5150/health/live
 Bot__Services__admin=http://127.0.0.1:5151/
+Bot__Features__chat=http://127.0.0.1:5150/v1/chat
+Bot__Features__offer=http://127.0.0.1:5150/v1/offer
 ENV
 # The secret part of the panel's address. Created once; admin.sh new-key replaces it.
 [[ -s $root/config/admin-key.env ]] ||

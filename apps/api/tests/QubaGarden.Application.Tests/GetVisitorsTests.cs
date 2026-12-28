@@ -13,6 +13,9 @@ public sealed class GetVisitorsTests
         public Task<IReadOnlyList<StoredVisit>> GetVisitsAsync(DateRange days, string? country, int count, CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<StoredVisit>>([visit]);
 
+        public Task<IReadOnlyList<StoredJourney>> GetJourneysAsync(DateRange days, int count, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
         public Task<DateOnly?> GetFirstDayAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<VisitTotals> GetTotalsAsync(DateRange days, CancellationToken cancellationToken) => throw new NotSupportedException();

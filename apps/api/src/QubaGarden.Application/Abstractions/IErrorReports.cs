@@ -17,4 +17,7 @@ public interface IServiceProbe
 {
     /// <summary>Ad → cavab verir.</summary>
     Task<IReadOnlyDictionary<string, bool>> CheckAsync(CancellationToken cancellationToken);
+
+    /// <summary>Saytın söndürülə bilən imkanı → açıqdır; <c>null</c> — cavab gəlmədi.</summary>
+    Task<IReadOnlyDictionary<string, bool?>> GetFeaturesAsync(CancellationToken cancellationToken);
 }

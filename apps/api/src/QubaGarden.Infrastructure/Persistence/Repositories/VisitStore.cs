@@ -118,6 +118,14 @@ internal sealed class VisitStore(QubaGardenDbContext context) : IVisitStore, IVi
             .ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<StoredJourney>> GetJourneysAsync(DateRange days, int count, CancellationToken cancellationToken) =>
+        await In(days)
+            .OrderByDescending(v => v.StartedAt)
+            .Take(count)
+            .Select(v => new StoredJourney(v.StartedAt, v.Country, v.Seconds, v.Actions, v.Steps))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
     private IQueryable<SiteVisit> In(DateRange days) =>
         context.Visits.AsNoTracking().Where(v => !v.IsOwner && v.Day >= days.Start && v.Day < days.End);
 }

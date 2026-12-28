@@ -50,6 +50,15 @@ public static class VisitNames
     /// <summary>Siyahıda olmayan ölkə kodu ilə göstərilir.</summary>
     public static string OfCountry(string? code) => code is null ? "Məlum deyil" : Countries.GetValueOrDefault(code, code);
 
+    /// <summary>Addım mərtəbəyə aid deyilsə <c>null</c>.</summary>
+    public static string? OfFloor(string? code) => code switch
+    {
+        "floor1" => "1-ci mərtəbə",
+        "floor2" => "2-ci mərtəbə",
+        "whole" => "bütöv ev",
+        _ => null,
+    };
+
     public static string OfSection(string code) => Sections.GetValueOrDefault(code, code);
 
     public static string OfAction(string? code) => code is null ? string.Empty : Actions.GetValueOrDefault(code, code);

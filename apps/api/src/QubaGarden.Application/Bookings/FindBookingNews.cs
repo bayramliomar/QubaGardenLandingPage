@@ -8,7 +8,7 @@ namespace QubaGarden.Application.Bookings;
 public sealed class FindBookingNews(IBookingStore bookings, IDiscountStore discounts, TimeProvider timeProvider)
 {
     /// <param name="toldUntil"><c>null</c> — ilk işə düşmə: köhnə istəklər bildirilmir.</param>
-    public async Task<(IReadOnlyList<string> Messages, DateTimeOffset ToldUntil)> ExecuteAsync(
+    public async Task<(IReadOnlyList<BotMessage> Messages, DateTimeOffset ToldUntil)> ExecuteAsync(
         DateTimeOffset? toldUntil, CancellationToken cancellationToken = default)
     {
         var until = timeProvider.GetUtcNow() - FindAlerts.CommitDelay;
@@ -18,39 +18,39 @@ public sealed class FindBookingNews(IBookingStore bookings, IDiscountStore disco
             return ([], toldUntil ?? until);
         }
 
-        List<(DateTimeOffset At, string Text)> news = [];
+        List<(DateTimeOffset At, BotMessage Message)> news = [];
 
         foreach (var booking in await bookings.GetChangedAsync(since, until, cancellationToken).ConfigureAwait(false))
         {
             var about = ManageBookings.Describe(booking);
-            var confirm = $"Beh gələndə basın: {ManageBookings.ConfirmCommand(booking)}";
+            BotButton[] confirm = [ManageBookings.ConfirmButton(booking)];
 
             if (IsNew(booking.CreatedAt))
             {
-                news.Add((booking.CreatedAt,
-                    $"🆕 Yeni istək\n{about}\n\nGünlər {BakuTime.TimeOf(booking.ExpiresAt):HH\\:mm}-a qədər saxlanılır.\n{confirm}"));
+                news.Add((booking.CreatedAt, new BotMessage(
+                    $"🆕 Yeni istək\n{about}\n\nGünlər saat {BakuTime.TimeOf(booking.ExpiresAt):HH\\:mm} olana qədər saxlanılır. Beh gələndə düyməni basın.", confirm)));
             }
 
             if (booking.SaidPaidAt is { } paidAt && IsNew(paidAt))
             {
-                news.Add((paidAt, $"💰 Qonaq behi göndərdiyini yazır. Hesabınızı yoxlayın.\n{about}\n\n{confirm}"));
+                news.Add((paidAt, new BotMessage($"💰 Qonaq behi göndərdiyini yazır. Hesabınızı yoxlayın.\n{about}", confirm)));
             }
 
             if (booking.ConfirmedAt is null && IsNew(booking.ExpiresAt))
             {
-                news.Add((booking.ExpiresAt, $"⌛ Vaxt bitdi, günlər yenidən boşdur.\n{about}\n\nBeh sonra gəlsə, basın: {ManageBookings.ConfirmCommand(booking)}"));
+                news.Add((booking.ExpiresAt, new BotMessage($"⌛ Vaxt bitdi, günlər yenidən boşdur.\n{about}\n\nBeh sonra gəlsə, düyməni basın.", confirm)));
             }
         }
 
         foreach (var request in await discounts.GetAskedAsync(since, until, cancellationToken).ConfigureAwait(false))
         {
-            news.Add((request.CreatedAt,
+            news.Add((request.CreatedAt, new BotMessage(
                 $"🏷 Endirim istəyi {request.Number}\n{FindAlerts.NameOf(request.Unit)}\n{BlockNews.Format(request.Range)}\n"
-                + $"Qiymət: {request.Total} AZN. Qonaq istəyir: {request.WantedTotal} AZN.\n\n"
-                + $"Razısınız: {ManageBookings.AcceptCommand(request)}\nRazı deyilsiniz: {ManageBookings.RefuseCommand(request)}"));
+                + $"Qiymət: {request.Total} AZN. Qonaq istəyir: {request.WantedTotal} AZN.",
+                ManageBookings.AnswerButtons(request))));
         }
 
-        return ([.. news.OrderBy(item => item.At).Select(item => item.Text)], until);
+        return ([.. news.OrderBy(item => item.At).Select(item => item.Message)], until);
 
         bool IsNew(DateTimeOffset at) => at > since && at <= until;
     }

@@ -12,10 +12,11 @@ Qubi yalnız günlərin boş olduğunu deyirdi, qiymət və rezervasiya üçün 
 1. **Qiyməti `NightPrices` hesablayır, dil modeli yox.** Yalnız təqvimdən asılıdır, ona görə eyni günlərə hamıya eyni qiymət deyilir. `AnswerGuard` kodun demədiyi məbləği qonağa buraxmır.
 2. **Ad və telefon formadan gəlir**, söhbətdən yox: dil modelinə göndərilmir. Beh hesabını da model bilmir, onu yalnız kart göstərir.
 3. **15 dəqiqəlik saxlama ayrıca cədvəldədir, `calendar_blocks`-da deyil.** Platformalar onu görmür: günü 15 dəqiqəlik bağlasaydıq, onu oxuyan platforma 3 saata qədər bağlı saxlayardı.
-4. **Günlər yalnız sahibkarın `/beh_1042` əmri ilə bağlanır.** Vaxtı bitmiş istək də təsdiqlənir, əgər günlər hələ boşdursa.
-5. **Endirimi Qubi yalnız sahibkardan soruşur** (`/he_17`, `/yox_17`). Razılıq yalnız həmin söhbətə, bölməyə və günlərə aiddir.
+4. **Günlər yalnız sahibkar Telegram-da "Beh gəldi" düyməsini basanda bağlanır.** Vaxtı bitmiş istək də təsdiqlənir, əgər günlər hələ boşdursa.
+5. **Endirimi Qubi yalnız sahibkardan soruşur**, o da düymə ilə cavab verir. Razılıq yalnız həmin söhbətə, bölməyə və günlərə aiddir.
 6. İstək və təsdiq bazada bir növbədən keçir (`pg_advisory_xact_lock`): eyni gecəni iki qonaq götürə bilməz.
-7. `Booking:Account` yazılmayıbsa, hamısı bağlıdır və Qubi əvvəlki kimi işləyir.
+7. **Botda əmr yazılmır, düymə basılır.** Ümumi düymələr yazı xanasının altında qalır, qərar düymələri mesajın öz altındadır. Əmrlər əl ilə yazılanda da işləyir. Basılan düymə yalnız sahibkarın hesabından qəbul edilir.
+8. `Booking:Account` yazılmayıbsa, hamısı bağlıdır və Qubi əvvəlki kimi işləyir.
 
 ## Rədd edilənlər
 

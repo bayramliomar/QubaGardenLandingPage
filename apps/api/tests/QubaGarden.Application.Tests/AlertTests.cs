@@ -88,10 +88,24 @@ public sealed class AlertTests
         _clock.Time = Now.AddSeconds(30);
         var (messages, next) = await find.ExecuteAsync(state);
 
-        messages.ShouldHaveSingleItem().ShouldContain("10.01.2027 12:00\nIP 1.2.3.4");
+        messages.ShouldHaveSingleItem().Text.ShouldContain("10.01.2027 12:00\nIP 1.2.3.4");
 
         _clock.Time = Now.AddSeconds(60);
         (await find.ExecuteAsync(next)).Messages.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Bloklanan_unvan_bir_duyme_ile_acilir()
+    {
+        var find = new FindAlerts(_source, _clock);
+        var state = find.Start();
+        _source.Events.Add(AuditEntry.Record("admin.address_blocked", "system", "IP 203.0.113.5", Now));
+        _clock.Time = Now.AddSeconds(30);
+
+        var message = (await find.ExecuteAsync(state)).Messages.ShouldHaveSingleItem();
+
+        message.Text.ShouldNotContain("/unblock");
+        message.Buttons.ShouldHaveSingleItem().ShouldBe(new ActionButton("Aç: 203.0.113.5", "/unblock_203_0_113_5"));
     }
 
     private void AddBlock(string action, string details, string actor = "Booking", UnitId unit = UnitId.Floor1) =>
@@ -102,7 +116,7 @@ public sealed class AlertTests
         var find = new FindAlerts(_source, _clock);
         var state = find.Start();
         _clock.Time = Now.AddSeconds(30);
-        return (await find.ExecuteAsync(state)).Messages;
+        return [.. (await find.ExecuteAsync(state)).Messages.Select(message => message.Text)];
     }
 
     [Fact]
@@ -156,11 +170,11 @@ public sealed class AlertTests
 
         _clock.Time = Now.AddMinutes(31);
         var stale = await find.ExecuteAsync(state);
-        stale.Messages.ShouldHaveSingleItem().ShouldContain("Booking.com, 1-ci mərtəbə");
+        stale.Messages.ShouldHaveSingleItem().Text.ShouldContain("Booking.com, 1-ci mərtəbə");
         (await find.ExecuteAsync(stale.State)).Messages.ShouldBeEmpty();
 
         _source.LastSyncedAt = _clock.Time;
-        (await find.ExecuteAsync(stale.State)).Messages.ShouldHaveSingleItem().ShouldContain("yenidən oxunur");
+        (await find.ExecuteAsync(stale.State)).Messages.ShouldHaveSingleItem().Text.ShouldContain("yenidən oxunur");
     }
 
     [Fact]

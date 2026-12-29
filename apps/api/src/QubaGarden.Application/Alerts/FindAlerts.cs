@@ -14,9 +14,11 @@ namespace QubaGarden.Application.Alerts;
 /// <param name="Backup">Ehtiyat nüsxənin göndərilməsi.</param>
 /// <param name="RemindedUntil">Bu ana qədər dolan günlər üçün platformaları yeniləmək xatırladılıb.</param>
 /// <param name="BookingsToldUntil">Bu ana qədər olan rezervasiya istəkləri bildirilib.</param>
+/// <param name="MenuVersion">Yazı xanasının altındakı düymələrin göstərilmiş siyahısı.</param>
 public sealed record AlertState(
     DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null, BackupState? Backup = null,
-    DateTimeOffset? RemindedUntil = null, DateTimeOffset? BookingsToldUntil = null);
+    DateTimeOffset? RemindedUntil = null, DateTimeOffset? BookingsToldUntil = null,
+    int MenuVersion = 0);
 
 /// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
 public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
@@ -40,7 +42,7 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
     /// <summary>İlk işə düşmə: köhnə hadisələr bildirilmir.</summary>
     public AlertState Start() => new(timeProvider.GetUtcNow() - CommitDelay, []);
 
-    public async Task<(IReadOnlyList<string> Messages, AlertState State)> ExecuteAsync(
+    public async Task<(IReadOnlyList<BotMessage> Messages, AlertState State)> ExecuteAsync(
         AlertState state, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -60,19 +62,19 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
 
         if (BlockNews.Describe(events.Where(entry => BlockNews.Actions.Contains(entry.Action)), BakuTime.DayOf(now)) is { } news)
         {
-            messages.Add(news);
+            messages.Add(new BotMessage(news));
         }
 
         if (newlyStale.Count > 0)
         {
-            messages.Add(
+            messages.Add(new BotMessage(
                 $"⚠️ {StaleAfter.TotalMinutes:0} dəqiqədir bu təqvimlər oxunmur:\n{List(newlyStale)}\n"
-                + "Oradan gələn yeni rezervasiyalar görünmür.");
+                + "Oradan gələn yeni rezervasiyalar görünmür."));
         }
 
         if (recovered.Count > 0)
         {
-            messages.Add($"✅ Bu təqvimlər yenidən oxunur:\n{List(recovered)}");
+            messages.Add(new BotMessage($"✅ Bu təqvimlər yenidən oxunur:\n{List(recovered)}"));
         }
 
         return (messages, state with { CheckedUntil = until > state.CheckedUntil ? until : state.CheckedUntil, StaleFeeds = stale });
@@ -93,11 +95,14 @@ public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)
     /// <summary>Heç oxunmamış təqvim də köhnə sayılır.</summary>
     private static bool IsStale(FeedStatus feed, DateTimeOffset now) => !(now - feed.LastSyncedAt <= StaleAfter);
 
-    private static string Describe(AuditEntry entry) =>
-        $"{Events[entry.Action]}\n{BakuTime.Format(entry.OccurredAt)}{(entry.Details.Length > 0 ? $"\n{entry.Details}" : string.Empty)}"
-        + (entry.Action == AddressGuard.Blocked
-            ? $"\n\nBu siz idinizsə, bloku açın:\n{AddressGuard.CommandFor(AddressGuard.AddressOf(entry.Details))}"
-            : string.Empty);
+    private static BotMessage Describe(AuditEntry entry)
+    {
+        var text = $"{Events[entry.Action]}\n{BakuTime.Format(entry.OccurredAt)}{(entry.Details.Length > 0 ? $"\n{entry.Details}" : string.Empty)}";
+
+        return entry.Action == AddressGuard.Blocked
+            ? new BotMessage($"{text}\n\nBu siz idinizsə, bloku açın.", [AddressGuard.ButtonFor(AddressGuard.AddressOf(entry.Details))])
+            : new BotMessage(text);
+    }
 
     private static string Key(FeedStatus feed) => $"{feed.Channel}/{feed.Unit}";
 

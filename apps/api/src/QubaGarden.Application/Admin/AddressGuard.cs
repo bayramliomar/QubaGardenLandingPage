@@ -86,12 +86,14 @@ public sealed class AddressGuard(IAddressLog log, TimeProvider timeProvider)
     }
 
     /// <summary>
-    /// Botda toxunmaqla işləyən əmr. Telegram nöqtədə kəsdiyi üçün nöqtələr <c>_</c> olur: <c>/unblock_203_0_113_5</c>.
+    /// Botdakı düymənin əmri: <c>/unblock_203_0_113_5</c>. Əl ilə yazılanda da işləyir.
     /// </summary>
     public static string CommandFor(string address) =>
         IPAddress.TryParse(address, out var ip) && ip.AddressFamily == AddressFamily.InterNetwork
             ? $"{UnblockCommand}_{address.Replace('.', '_')}"
             : $"{UnblockCommand} {address}";
+
+    public static ActionButton ButtonFor(string address) => new($"Aç: {address}", CommandFor(address));
 
     public static bool IsUnblockCommand(string text) => text?.StartsWith(UnblockCommand, StringComparison.Ordinal) == true;
 

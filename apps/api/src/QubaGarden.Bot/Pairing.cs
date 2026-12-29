@@ -46,7 +46,7 @@ public sealed class Pairing(IBotMessenger messenger, TimeProvider timeProvider)
                     // Oxundu kimi təsdiqlənir ki, işə düşən bot onu yenidən almasın.
                     await messenger.ReceiveAsync(offset, TimeSpan.Zero, cancellationToken).ConfigureAwait(false);
                     await messenger
-                        .SendAsync(message.SenderId, "✅ Bot qoşuldu. Panelin linki üçün /link yazın.", cancellationToken)
+                        .SendAsync(message.SenderId, "✅ Bot qoşuldu. Düymələr bir azdan görünəcək.", cancellationToken)
                         .ConfigureAwait(false);
                     await result.WriteLineAsync(message.SenderId.ToString(CultureInfo.InvariantCulture)).ConfigureAwait(false);
                     return 0;

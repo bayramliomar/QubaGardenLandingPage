@@ -203,7 +203,7 @@ public sealed class BookingTests : IDisposable
     [Fact]
     public async Task Her_xeber_bir_defe_deyilir()
     {
-        List<(int Minute, string Text)> told = [];
+        List<(int Minute, BotMessage Message)> told = [];
         DateTimeOffset? until = Now.AddMinutes(-1);
         var id = (await MakeAsync()).Booking!.Id;
         await _askDiscount.ExecuteAsync(_conversation, UnitId.Floor1, Days, 200);
@@ -217,15 +217,18 @@ public sealed class BookingTests : IDisposable
             }
 
             (var messages, until) = await _news.ExecuteAsync(until);
-            told.AddRange(messages.Select(text => (second / 60, text)));
+            told.AddRange(messages.Select(message => (second / 60, message)));
         }
 
-        told.Select(item => (item.Minute, item.Text[..item.Text.IndexOf('\n')])).ShouldBe(
+        told.Select(item => (item.Minute, item.Message.Text[..item.Message.Text.IndexOf('\n')])).ShouldBe(
         [
             (0, "🆕 Yeni istək"), (0, "🏷 Endirim istəyi 1"),
             (5, "💰 Qonaq behi göndərdiyini yazır. Hesabınızı yoxlayın."), (15, "⌛ Vaxt bitdi, günlər yenidən boşdur."),
         ], ignoreOrder: true);
-        told[0].Text.ShouldContain("12:15-a qədər");
+        told[0].Message.Text.ShouldContain("12:15");
+        told.ShouldAllBe(item => !item.Message.Text.Contains('/'));
+        told.SelectMany(item => item.Message.Buttons).OfType<ActionButton>().Select(button => button.Command).Distinct()
+            .ShouldBe(["/beh_1001", "/he_1", "/yox_1"], ignoreOrder: true);
         (await _news.ExecuteAsync(toldUntil: null)).Messages.ShouldBeEmpty();
     }
 

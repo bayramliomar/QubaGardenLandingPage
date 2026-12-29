@@ -13,7 +13,9 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
 {
     public const string TokenSetting = "Telegram:Token";
 
-    private static readonly string[] OnlyMessages = ["message"];
+    private static readonly string[] MessagesAndButtons = ["message", "callback_query"];
+
+    private const int ButtonsInRow = 2;
 
     private readonly string _baseUrl = configuration[TokenSetting] is { Length: > 0 } token
         ? $"https://api.telegram.org/bot{token}/"
@@ -26,7 +28,7 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
     {
         var updates = await CallAsync(
             "getUpdates",
-            new { offset, timeout = (int)wait.TotalSeconds, allowed_updates = OnlyMessages },
+            new { offset, timeout = (int)wait.TotalSeconds, allowed_updates = MessagesAndButtons },
             cancellationToken).ConfigureAwait(false);
 
         return [.. updates.EnumerateArray().Select(Parse)];
@@ -44,7 +46,7 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
     }
 
     public async Task<long> SendAsync(
-        long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken)
+        long recipientId, string text, IReadOnlyList<BotButton> buttons, CancellationToken cancellationToken)
     {
         var message = await CallAsync(
             "sendMessage",
@@ -53,12 +55,44 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
                 chat_id = recipientId,
                 text,
                 link_preview_options = new { is_disabled = true },
-                reply_markup = new { inline_keyboard = buttons.Select(button => new[] { new { text = button.Text, url = button.Address.AbsoluteUri } }) },
+                reply_markup = new { inline_keyboard = buttons.Select(button => new[] { Describe(button) }) },
             },
             cancellationToken).ConfigureAwait(false);
 
         return message.GetProperty("message_id").GetInt64();
     }
+
+    public async Task<long> SendMenuAsync(
+        long recipientId, string text, IReadOnlyList<string> labels, CancellationToken cancellationToken)
+    {
+        var message = await CallAsync(
+            "sendMessage",
+            new
+            {
+                chat_id = recipientId,
+                text,
+                link_preview_options = new { is_disabled = true },
+                reply_markup = new
+                {
+                    keyboard = labels.Select(label => new { text = label }).Chunk(ButtonsInRow),
+                    is_persistent = true,
+                    resize_keyboard = true,
+                },
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        return message.GetProperty("message_id").GetInt64();
+    }
+
+    public Task AcknowledgeAsync(string buttonId, CancellationToken cancellationToken) =>
+        CallAsync("answerCallbackQuery", new { callback_query_id = buttonId }, cancellationToken);
+
+    private static Dictionary<string, string> Describe(BotButton button) => button switch
+    {
+        LinkButton link => new() { ["text"] = link.Text, ["url"] = link.Address.AbsoluteUri },
+        ActionButton action => new() { ["text"] = action.Text, ["callback_data"] = action.Command },
+        _ => throw new ArgumentOutOfRangeException(nameof(button)),
+    };
 
     public async Task<long> SendFileAsync(
         long recipientId, string name, Stream content, string caption, CancellationToken cancellationToken)
@@ -112,6 +146,17 @@ internal sealed class TelegramMessenger(HttpClient http, IConfiguration configur
     private static IncomingMessage Parse(JsonElement update)
     {
         var id = update.GetProperty("update_id").GetInt64();
+
+        if (update.TryGetProperty("callback_query", out var press) && press.TryGetProperty("message", out var under))
+        {
+            return new IncomingMessage(
+                id,
+                press.GetProperty("from").GetProperty("id").GetInt64(),
+                under.GetProperty("chat").GetProperty("type").GetString() == "private",
+                press.TryGetProperty("data", out var data) ? data.GetString()! : string.Empty,
+                DateTimeOffset.FromUnixTimeSeconds(under.GetProperty("date").GetInt64()),
+                press.GetProperty("id").GetString());
+        }
 
         if (!update.TryGetProperty("message", out var message) || !message.TryGetProperty("from", out var sender))
         {

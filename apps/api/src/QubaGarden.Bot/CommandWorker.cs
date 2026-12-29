@@ -11,20 +11,6 @@ namespace QubaGarden.Bot;
 public sealed partial class CommandWorker(
     IBotMessenger messenger, IServiceScopeFactory scopeFactory, BotOptions options, TimeProvider timeProvider, ILogger<CommandWorker> logger) : BackgroundService
 {
-    private static readonly BotCommand[] Commands =
-    [
-        new("link", "Panelin gizli linki (60 saniyə sonra silinir)"),
-        new("stats", "Sayta neçə nəfər girib, vaxtı nəyə gedib, Qubinin söhbətləri"),
-        new("visitors", "Son 5 giriş: nəyə baxıb, nə qədər"),
-        new("bookings", "Qubi ilə gələn rezervasiyalar: ad, telefon, günlər, qalıq"),
-        new("income", "Gəlir: bu gün, bu həftə, bu ay, cəmi"),
-        new("status", "Nə işləyir, təqvimlər nə vaxt oxunub"),
-        new("blocked", "Panelin bağlandığı internet ünvanları"),
-    ];
-
-    private static readonly string Help =
-        "Əmrlər:\n" + string.Join('\n', Commands.Select(command => $"/{command.Name} — {command.Description}"));
-
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(25);
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(10);
     private static readonly TimeSpan CleanupTimeout = TimeSpan.FromSeconds(10);
@@ -38,7 +24,7 @@ public sealed partial class CommandWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        await ShowMenuAsync(stoppingToken).ConfigureAwait(false);
+        await HideCommandsAsync(stoppingToken).ConfigureAwait(false);
         long offset = 0;
 
         while (!stoppingToken.IsCancellationRequested)
@@ -59,12 +45,12 @@ public sealed partial class CommandWorker(
         }
     }
 
-    /// <summary>Menyu Telegram-da qalır: alınmasa, köhnəsi görünür və bot işləməyə davam edir.</summary>
-    private async Task ShowMenuAsync(CancellationToken stoppingToken)
+    /// <summary>Əvvəlki "/" əmrlərinin siyahısını Telegram-dan silir: yerində düymələr var. Alınmasa, bot işləməyə davam edir.</summary>
+    private async Task HideCommandsAsync(CancellationToken stoppingToken)
     {
         try
         {
-            await messenger.SetCommandsAsync(options.OwnerId, Commands, stoppingToken).ConfigureAwait(false);
+            await messenger.SetCommandsAsync(options.OwnerId, [], stoppingToken).ConfigureAwait(false);
         }
         catch (BotMessengerException error)
         {
@@ -80,12 +66,22 @@ public sealed partial class CommandWorker(
 
     private async Task HandleAsync(IncomingMessage message, CancellationToken stoppingToken)
     {
-        if (message.SenderId != options.OwnerId || !message.IsPrivate || timeProvider.GetUtcNow() - message.SentAt > MaxAge)
+        if (message.SenderId != options.OwnerId || !message.IsPrivate)
         {
             return;
         }
 
-        var text = message.Text.Trim();
+        if (message.ButtonId is { } buttonId)
+        {
+            await AcknowledgeAsync(buttonId, stoppingToken).ConfigureAwait(false);
+        }
+        else if (timeProvider.GetUtcNow() - message.SentAt > MaxAge)
+        {
+            // Mesajın altındakı düymənin basıldığı vaxt bilinmir, amma o yalnız qərardır: gec gəlsə də keçərlidir.
+            return;
+        }
+
+        var text = BotMenu.CommandOf(message.Text.Trim());
 
         switch (text)
         {
@@ -109,26 +105,43 @@ public sealed partial class CommandWorker(
                 await ReplyAsync<ManageBookings>((bookings, token) => bookings.DescribeIncomeAsync(token), stoppingToken).ConfigureAwait(false);
                 break;
             case "/blocked":
-                await ReplyAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
+                await ReplyWithButtonsAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
                 break;
             case var _ when AddressGuard.IsUnblockCommand(text):
                 await ReplyAsync<AddressGuard>((guard, token) => UnblockAsync(guard, text, token), stoppingToken).ConfigureAwait(false);
                 break;
             case var _ when ManageBookings.IsDecision(text):
                 await ReplyAsync<ManageBookings>(
-                    async (bookings, token) => await bookings.ExecuteAsync(text, token).ConfigureAwait(false) ?? Help, stoppingToken).ConfigureAwait(false);
+                    async (bookings, token) => await bookings.ExecuteAsync(text, token).ConfigureAwait(false) ?? BotMenu.Help, stoppingToken).ConfigureAwait(false);
                 break;
             default:
-                await messenger.SendAsync(options.OwnerId, Help, stoppingToken).ConfigureAwait(false);
+                await messenger.SendMenuAsync(options.OwnerId, BotMenu.Help, BotMenu.Labels, stoppingToken).ConfigureAwait(false);
                 break;
         }
     }
 
+    /// <summary>Telegram köhnə basılmanı qəbul etmir: qərar yenə icra olunur.</summary>
+    private async Task AcknowledgeAsync(string buttonId, CancellationToken stoppingToken)
+    {
+        try
+        {
+            await messenger.AcknowledgeAsync(buttonId, stoppingToken).ConfigureAwait(false);
+        }
+        catch (BotMessengerException error)
+        {
+            LogNotAcknowledged(logger, error.Message);
+        }
+    }
+
     /// <summary>Baza cavab verməyəndə bot dayanmamalı və sahibkar cavabsız qalmamalıdır.</summary>
-    private async Task ReplyAsync<T>(Func<T, CancellationToken, Task<string>> action, CancellationToken stoppingToken)
+    private Task ReplyAsync<T>(Func<T, CancellationToken, Task<string>> action, CancellationToken stoppingToken)
+        where T : notnull =>
+        ReplyWithButtonsAsync<T>(async (service, token) => new BotMessage(await action(service, token).ConfigureAwait(false)), stoppingToken);
+
+    private async Task ReplyWithButtonsAsync<T>(Func<T, CancellationToken, Task<BotMessage>> action, CancellationToken stoppingToken)
         where T : notnull
     {
-        string reply;
+        BotMessage reply;
         var scope = scopeFactory.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
@@ -139,34 +152,43 @@ public sealed partial class CommandWorker(
             catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
             {
                 LogNoStatus(logger, error);
-                reply = "🛑 Alınmadı: baza cavab vermir.";
+                reply = new BotMessage("🛑 Alınmadı: baza cavab vermir.");
             }
         }
 
-        await messenger.SendAsync(options.OwnerId, reply, stoppingToken).ConfigureAwait(false);
+        if (reply.Buttons.Count > 0)
+        {
+            await messenger.SendAsync(options.OwnerId, reply.Text, reply.Buttons, stoppingToken).ConfigureAwait(false);
+        }
+        else
+        {
+            await messenger.SendAsync(options.OwnerId, reply.Text, stoppingToken).ConfigureAwait(false);
+        }
     }
 
-    private static async Task<string> DescribeBlockedAsync(AddressGuard guard, CancellationToken stoppingToken)
+    private static async Task<BotMessage> DescribeBlockedAsync(AddressGuard guard, CancellationToken stoppingToken)
     {
         var blocked = await guard.GetBlockedAsync(stoppingToken).ConfigureAwait(false);
 
         if (blocked.Count == 0)
         {
-            return "✅ Bloklu internet ünvanı yoxdur.";
+            return new BotMessage("✅ Bloklu internet ünvanı yoxdur.");
         }
 
         // Telegram uzun mesajı qəbul etmir.
-        var list = string.Join("\n\n", blocked.Take(MaxListed).Select(item =>
-            $"{item.Address} — {BakuTime.Format(item.Since)}\n{AddressGuard.CommandFor(item.Address)}"));
-        return $"⛔ Bloklu ünvanlar: {blocked.Count}. Açmaq üçün altındakı əmrə toxunun.\n\n{list}"
-            + (blocked.Count > MaxListed ? $"\n\nYalnız son {MaxListed} ünvan göstərilir." : string.Empty);
+        var listed = blocked.Take(MaxListed).ToList();
+        var list = string.Join('\n', listed.Select(item => $"{item.Address} — {BakuTime.Format(item.Since)}"));
+        return new BotMessage(
+            $"⛔ Bloklu ünvanlar: {blocked.Count}. Açmaq üçün düyməni basın.\n\n{list}"
+                + (blocked.Count > MaxListed ? $"\n\nYalnız son {MaxListed} ünvan göstərilir." : string.Empty),
+            [.. listed.Select(item => AddressGuard.ButtonFor(item.Address))]);
     }
 
     private static async Task<string> UnblockAsync(AddressGuard guard, string text, CancellationToken stoppingToken)
     {
         if (AddressGuard.ParseCommand(text) is not { } address)
         {
-            return "Ünvan oxunmadı. Siyahı üçün /blocked yazın.";
+            return "Ünvan oxunmadı. \"⛔ Bloklu ünvanlar\" düyməsini basın.";
         }
 
         return await guard.UnblockAsync(address, "telegram", stoppingToken).ConfigureAwait(false)
@@ -231,8 +253,11 @@ public sealed partial class CommandWorker(
     [LoggerMessage(Level = LogLevel.Error, Message = "Vəziyyət oxunmadı")]
     private static partial void LogNoStatus(ILogger logger, Exception error);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Əmrlər menyusu qurulmadı: {Error}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Köhnə əmrlər siyahısı silinmədi: {Error}")]
     private static partial void LogNoMenu(ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Düymə təsdiqlənmədi: {Error}")]
+    private static partial void LogNotAcknowledged(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Mesajlar alınmadı: {Error}")]
     private static partial void LogFailed(ILogger logger, string error);

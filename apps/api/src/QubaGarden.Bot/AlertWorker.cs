@@ -53,12 +53,17 @@ public sealed partial class AlertWorker(
             var (reports, reportedUntil) = await scope.ServiceProvider.GetRequiredService<VisitReports>()
                 .FindDueAsync(state.ReportedUntil, cancellationToken).ConfigureAwait(false);
 
-            foreach (var message in messages.Concat(reports))
+            if (next.MenuVersion != BotMenu.Version)
             {
-                await messenger.SendAsync(options.OwnerId, message, cancellationToken).ConfigureAwait(false);
+                await messenger.SendMenuAsync(options.OwnerId, BotMenu.Help, BotMenu.Labels, cancellationToken).ConfigureAwait(false);
             }
 
-            next = next with { ReportedUntil = reportedUntil };
+            foreach (var message in messages.Concat(reports.Select(report => new BotMessage(report))))
+            {
+                await SendAsync(message, cancellationToken).ConfigureAwait(false);
+            }
+
+            next = next with { ReportedUntil = reportedUntil, MenuVersion = BotMenu.Version };
             await SaveAsync(next, cancellationToken).ConfigureAwait(false);
 
             var (bookings, bookingsToldUntil) = await scope.ServiceProvider.GetRequiredService<FindBookingNews>()
@@ -66,7 +71,7 @@ public sealed partial class AlertWorker(
 
             foreach (var message in bookings)
             {
-                await messenger.SendAsync(options.OwnerId, message, cancellationToken).ConfigureAwait(false);
+                await SendAsync(message, cancellationToken).ConfigureAwait(false);
             }
 
             next = next with { BookingsToldUntil = bookingsToldUntil };
@@ -92,6 +97,10 @@ public sealed partial class AlertWorker(
             }
         }
     }
+
+    private Task<long> SendAsync(BotMessage message, CancellationToken cancellationToken) => message.Buttons.Count > 0
+        ? messenger.SendAsync(options.OwnerId, message.Text, message.Buttons, cancellationToken)
+        : messenger.SendAsync(options.OwnerId, message.Text, cancellationToken);
 
     private async Task<AlertState?> LoadAsync(CancellationToken cancellationToken)
     {

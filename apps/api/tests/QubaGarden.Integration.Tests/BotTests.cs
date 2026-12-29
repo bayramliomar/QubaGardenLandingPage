@@ -64,10 +64,29 @@ public sealed class BotTests
             return Task.FromResult((long)Sent.Count);
         }
 
-        public List<IReadOnlyList<LinkButton>> Buttons { get; } = [];
+        public List<IReadOnlyList<BotButton>> Buttons { get; } = [];
+
+        public List<string> Acknowledged { get; } = [];
+
+        public IReadOnlyList<string> Labels { get; private set; } = [];
+
+        public void Press(long sender, string command, DateTimeOffset? sentAt = null) =>
+            _incoming.Enqueue(new IncomingMessage(++_next, sender, IsPrivate: true, command, sentAt ?? DateTimeOffset.UtcNow, $"basma-{_next}"));
+
+        public Task<long> SendMenuAsync(long recipientId, string text, IReadOnlyList<string> labels, CancellationToken cancellationToken)
+        {
+            Labels = labels;
+            return SendAsync(recipientId, text, cancellationToken);
+        }
+
+        public Task AcknowledgeAsync(string buttonId, CancellationToken cancellationToken)
+        {
+            Acknowledged.Add(buttonId);
+            return buttonId == "basma-1" ? throw new BotMessengerException("köhnə") : Task.CompletedTask;
+        }
 
         public Task<long> SendAsync(
-            long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken)
+            long recipientId, string text, IReadOnlyList<BotButton> buttons, CancellationToken cancellationToken)
         {
             Buttons.Add(buttons);
             return SendAsync(recipientId, text, cancellationToken);
@@ -158,11 +177,69 @@ public sealed class BotTests
         await RunAsync(messenger, TimeSpan.FromHours(1));
 
         var text = messenger.Sent.ShouldHaveSingleItem().Text;
-        text.ShouldContain("/status");
-        text.ShouldNotContain("gizli/");
+        text.ShouldNotContain("/");
+        messenger.Labels.Count.ShouldBe(7);
+        messenger.Labels.ShouldAllBe(label => text.Contains(label));
 
+        // Əvvəlki "/" siyahısı silinir.
         messenger.Menu!.Value.To.ShouldBe(Owner);
-        messenger.Menu.Value.Commands.ShouldAllBe(command => text.Contains($"/{command.Name} — {command.Description}"));
+        messenger.Menu.Value.Commands.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Menyu_duymesi_emri_icra_edir()
+    {
+        var messenger = new Messenger();
+        messenger.Receive(7, "🔗 Panelin linki");
+        messenger.Receive(Owner, "🔗 Panelin linki");
+
+        await RunAsync(messenger, TimeSpan.FromHours(1));
+
+        messenger.Sent.ShouldHaveSingleItem().Text.ShouldStartWith(PanelLink.ToString());
+    }
+
+    [Fact]
+    public async Task Mesajin_altindaki_duyme_gec_basilsa_da_islyir_yad_adamda_yox()
+    {
+        var messenger = new Messenger();
+        var yesterday = DateTimeOffset.UtcNow.AddDays(-1);
+        messenger.Press(Owner, "/beh_1001", yesterday);
+        messenger.Press(7, "/beh_1001");
+        messenger.Press(Owner, "/he_1", yesterday);
+
+        await RunAsync(messenger, TimeSpan.FromHours(1));
+
+        // Baza qoşulmayıb: cavabın gəlməsi əmrin tanındığını göstərir.
+        messenger.Sent.ShouldBe([(Owner, "🛑 Alınmadı: baza cavab vermir."), (Owner, "🛑 Alınmadı: baza cavab vermir.")]);
+        messenger.Acknowledged.ShouldBe(["basma-1", "basma-3"]);
+    }
+
+    [Fact]
+    public async Task Basilan_duyme_basanin_adi_ile_gelir()
+    {
+        using var stub = new Stub(HttpStatusCode.OK, """
+            {"ok":true,"result":[{"update_id":5,"callback_query":{"id":"77","from":{"id":42},"data":"/beh_1001",
+            "message":{"message_id":9,"date":1798531200,"from":{"id":1},"chat":{"id":42,"type":"private"}}}}]}
+            """);
+        await using var services = CreateTelegram(stub);
+
+        var message = (await services.GetRequiredService<IBotMessenger>().ReceiveAsync(0, TimeSpan.Zero, CancellationToken.None)).ShouldHaveSingleItem();
+
+        (message.UpdateId, message.SenderId, message.IsPrivate, message.Text, message.ButtonId).ShouldBe((5, Owner, true, "/beh_1001", "77"));
+        stub.Request.ShouldContain("callback_query");
+    }
+
+    [Fact]
+    public async Task Menyu_yazi_xanasinin_altinda_qalir()
+    {
+        using var stub = new Stub(HttpStatusCode.OK, """{"ok":true,"result":{"message_id":9}}""");
+        await using var services = CreateTelegram(stub);
+
+        await services.GetRequiredService<IBotMessenger>().SendMenuAsync(Owner, "salam", ["a", "b", "c"], CancellationToken.None);
+
+        stub.Request.ShouldContain("""
+            "reply_markup":{"keyboard":[[{"text":"a"},{"text":"b"}],[{"text":"c"}]],"is_persistent":true,"resize_keyboard":true}
+            """);
     }
 
     [Theory]
@@ -214,9 +291,9 @@ public sealed class BotTests
         await using var services = CreateTelegram(stub);
 
         (await services.GetRequiredService<IBotMessenger>().SendAsync(
-            Owner, "salam", [new LinkButton("VRBO", new Uri("https://misal.az/a?b=1"))], CancellationToken.None)).ShouldBe(9);
+            Owner, "salam", [new LinkButton("VRBO", new Uri("https://misal.az/a?b=1")), new ActionButton("Hə", "/he_1")], CancellationToken.None)).ShouldBe(9);
 
-        stub.Request.ShouldContain("\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"VRBO\",\"url\":\"https://misal.az/a?b=1\"}]]}");
+        stub.Request.ShouldContain("\"reply_markup\":{\"inline_keyboard\":[[{\"text\":\"VRBO\",\"url\":\"https://misal.az/a?b=1\"}],[{\"text\":\"H\\u0259\",\"callback_data\":\"/he_1\"}]]}");
         stub.Request.ShouldContain("\"is_disabled\":true");
     }
 

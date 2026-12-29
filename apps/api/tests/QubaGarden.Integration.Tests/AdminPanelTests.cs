@@ -528,7 +528,7 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
 
         messenger.Sent.Count.ShouldBe(4);
         messenger.Sent[0].Text.ShouldContain($"{address} — ");
-        messenger.Sent[0].Text.ShouldContain(command);
+        messenger.Buttons.ShouldHaveSingleItem().ShouldHaveSingleItem().ShouldBe(new ActionButton($"Aç: {address}", command));
         messenger.Sent[1].Text.ShouldContain("oxunmadı");
         messenger.Sent[2].Text.ShouldContain("blokdan çıxdı");
         messenger.Sent[3].Text.ShouldContain("bloklu deyil");

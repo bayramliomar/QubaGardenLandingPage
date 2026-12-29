@@ -19,11 +19,10 @@ public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStor
 
     private const int MaxListed = 20;
 
-    public static string ConfirmCommand(Booking booking) => $"/beh_{booking.Number}";
+    public static ActionButton ConfirmButton(Booking booking) => new($"✅ Beh gəldi, №{booking.Number} təsdiqlə", $"/beh_{booking.Number}");
 
-    public static string AcceptCommand(DiscountRequest request) => $"/he_{request.Number}";
-
-    public static string RefuseCommand(DiscountRequest request) => $"/yox_{request.Number}";
+    public static IReadOnlyList<ActionButton> AnswerButtons(DiscountRequest request) =>
+        [new($"✅ Hə, {request.WantedTotal} AZN olsun", $"/he_{request.Number}"), new($"❌ Yox, {request.Total} AZN qalsın", $"/yox_{request.Number}")];
 
     public static bool IsDecision(string text) => Decision().IsMatch(text);
 

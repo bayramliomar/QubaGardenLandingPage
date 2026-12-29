@@ -42,8 +42,13 @@ public sealed class SendBackupTests
         }
 
         public Task<long> SendAsync(
-            long recipientId, string text, IReadOnlyList<LinkButton> buttons, CancellationToken cancellationToken) =>
+            long recipientId, string text, IReadOnlyList<BotButton> buttons, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
+
+        public Task<long> SendMenuAsync(long recipientId, string text, IReadOnlyList<string> labels, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task AcknowledgeAsync(string buttonId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         /// <summary>Söhbətdə qalan nüsxələr: mesajın nömrəsi → fayl.</summary>
         public SortedDictionary<long, string> Chat { get; } = [];

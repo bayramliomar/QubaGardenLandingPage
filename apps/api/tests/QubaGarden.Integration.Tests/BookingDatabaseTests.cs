@@ -64,6 +64,7 @@ public sealed class BookingDatabaseTests : IClassFixture<BookingDatabase>, IAsyn
             .BuildServiceProvider();
         _bot = Services(BookingDatabase.BotConnectionString)
             .AddScoped<ManageBookings>()
+            .AddScoped<GetBookings>()
             .AddScoped<FindBookingNews>()
             .BuildServiceProvider();
 
@@ -197,8 +198,8 @@ public sealed class BookingDatabaseTests : IClassFixture<BookingDatabase>, IAsyn
 
         (await UseAsync<IBookingStore, Booking?>(_site, store => store.FindAsync(booking.Id, CancellationToken.None)))
             .ShouldNotBeNull().StatusAt(_clock.Time).ShouldBe(BookingStatus.Confirmed);
-        (await UseAsync<ManageBookings, string>(_bot, manage => manage.DescribeListAsync())).ShouldContain($"№{booking.Number} · Aysel, +994501234567");
-        (await UseAsync<ManageBookings, string>(_bot, manage => manage.DescribeIncomeAsync())).ShouldContain("Cəmi: ");
+        (await UseAsync<GetBookings, string>(_bot, async bookings => ManageBookings.DescribeList(await bookings.ExecuteAsync()))).ShouldContain($"№{booking.Number} · Aysel, +994501234567");
+        (await UseAsync<GetBookings, string>(_bot, async bookings => ManageBookings.DescribeIncome(await bookings.ExecuteAsync()))).ShouldContain("Cəmi: ");
 
         _clock.Time += TimeSpan.FromMinutes(2);
         foreach (var target in new[] { Channel.Airbnb, Channel.Booking, Channel.Vrbo })

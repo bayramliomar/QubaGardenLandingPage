@@ -37,6 +37,24 @@ export const MESSAGES = {
   "Dil": m("Language", "Язык"),
   "Bütün cihazlardan çıx": m("Sign out on all devices", "Выйти на всех устройствах"),
 
+  // Bookings
+  "Rezervasiyalar": m("Bookings", "Брони"),
+  "Yalnız Qubi ilə gələn və Telegram-da təsdiq etdiyiniz rezervasiyalar. Airbnb, Booking.com və VRBO burada yoxdur.": m("Only bookings that came through Qubi and that you confirmed in Telegram. Airbnb, Booking.com and VRBO are not here.", "Только брони через Куби, которые вы подтвердили в Telegram. Airbnb, Booking.com и VRBO здесь нет."),
+  "Gəlir": m("Income", "Доход"),
+  "Bu həftə": m("This week", "Эта неделя"),
+  "Bu ay": m("This month", "Этот месяц"),
+  "Cəmi": m("Total", "Всего"),
+  "Rezervasiya: {count}": m("Bookings: {count}", "Броней: {count}"),
+  "Rezervasiyanın tam məbləği, təsdiq etdiyiniz günə görə: beh və qalıq birlikdə.": m("The full amount of each booking, by the day you confirmed it: deposit and remainder together.", "Полная сумма брони по дню подтверждения: задаток и остаток вместе."),
+  "Gələcək və davam edən": m("Coming and current", "Будущие и текущие"),
+  "Gələcək rezervasiya yoxdur.": m("No coming bookings.", "Будущих броней нет."),
+  "Bitmiş": m("Finished", "Завершённые"),
+  "Qonaq: {count}": m("Guests: {count}", "Гостей: {count}"),
+  "Məbləğ": m("Amount", "Сумма"),
+  "Ödənilib (beh)": m("Paid (deposit)", "Оплачено (задаток)"),
+  "Qalıq": m("Remaining", "Остаток"),
+  "Təsdiqləndi: {moment}": m("Confirmed: {moment}", "Подтверждено: {moment}"),
+
   // Sign-in
   "İdarə paneli": m("Admin panel", "Панель управления"),
   "Şifrə": m("Password", "Пароль"),

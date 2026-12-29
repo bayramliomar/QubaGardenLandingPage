@@ -11,7 +11,7 @@ using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Application.Bookings;
 
-/// <summary>Sahibkarın Telegram-dakı qərarları, rezervasiya siyahısı və gəlir.</summary>
+/// <summary>Sahibkarın Telegram-dakı qərarları; siyahı və gəlirin mətni.</summary>
 public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStore discounts, IPlatformClosureReader closures, TimeProvider timeProvider)
 {
     /// <summary>Tarixçədə və blokda. Botun bazadakı icazəsi yalnız bu adladır.</summary>
@@ -43,36 +43,24 @@ public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStor
         };
     }
 
-    /// <summary>Hələ bitməmiş rezervasiyalar, yaxından uzağa.</summary>
-    public async Task<string> DescribeListAsync(CancellationToken cancellationToken = default)
+    public static string DescribeList(BookingOverview overview)
     {
-        var today = BakuTime.DayOf(timeProvider.GetUtcNow());
-        var coming = (await bookings.GetConfirmedAsync(cancellationToken).ConfigureAwait(false))
-            .Where(booking => booking.Range.End >= today)
-            .OrderBy(booking => booking.Range.Start)
-            .ToList();
+        ArgumentNullException.ThrowIfNull(overview);
 
-        return coming.Count == 0
+        return overview.Coming.Count == 0
             ? "Qubi ilə gələn rezervasiya yoxdur."
-            : $"📒 Rezervasiyalar: {coming.Count}\n\n{string.Join("\n\n", coming.Take(MaxListed).Select(Describe))}"
-                + (coming.Count > MaxListed ? $"\n\nVə daha {coming.Count - MaxListed}." : string.Empty);
+            : $"📒 Rezervasiyalar: {overview.Coming.Count}\n\n{string.Join("\n\n", overview.Coming.Take(MaxListed).Select(Describe))}"
+                + (overview.Coming.Count > MaxListed ? $"\n\nVə daha {overview.Coming.Count - MaxListed}." : string.Empty);
     }
 
-    /// <summary>Təsdiq edildiyi günə görə: bu gün, bu həftə, bu ay, cəmi.</summary>
-    public async Task<string> DescribeIncomeAsync(CancellationToken cancellationToken = default)
+    public static string DescribeIncome(BookingOverview overview)
     {
-        var today = BakuTime.DayOf(timeProvider.GetUtcNow());
-        var confirmed = await bookings.GetConfirmedAsync(cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(overview);
 
         return "💵 Qubi ilə gələn rezervasiyalar, təsdiq etdiyiniz günə görə:\n"
-            + $"{Sum("Bu gün", today)}\n{Sum("Bu həftə", NightPrices.MondayOf(today))}\n"
-            + $"{Sum("Bu ay", new DateOnly(today.Year, today.Month, 1))}\n{Sum("Cəmi", DateOnly.MinValue)}";
+            + $"{Line("Bu gün", overview.Today)}\n{Line("Bu həftə", overview.Week)}\n{Line("Bu ay", overview.Month)}\n{Line("Cəmi", overview.All)}";
 
-        string Sum(string title, DateOnly since)
-        {
-            var counted = confirmed.Where(booking => BakuTime.DayOf(booking.ConfirmedAt!.Value) >= since).ToList();
-            return $"• {title}: {counted.Sum(booking => booking.Total)} AZN ({counted.Count} rezervasiya)";
-        }
+        static string Line(string title, Income income) => $"• {title}: {income.Total} AZN ({income.Count} rezervasiya)";
     }
 
     internal static string Describe(Booking booking) =>

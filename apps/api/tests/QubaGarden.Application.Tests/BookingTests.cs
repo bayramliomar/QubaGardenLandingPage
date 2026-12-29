@@ -50,6 +50,7 @@ public sealed class BookingTests : IDisposable
     private readonly Guid _conversation = Guid.NewGuid();
     private readonly MakeBooking _make;
     private readonly ManageBookings _manage;
+    private readonly GetBookings _overview;
     private readonly AskDiscount _askDiscount;
     private readonly PriceStay _price;
     private readonly CheckStay _check;
@@ -63,6 +64,7 @@ public sealed class BookingTests : IDisposable
         _price = new PriceStay(availability, _store, new BookingSettings("0000", new HashSet<DateOnly>()));
         _make = new MakeBooking(_store, blocks, _check, _price, new BookingLimits(_clock), _clock);
         _manage = new ManageBookings(_store, _store, _closures, _clock);
+        _overview = new GetBookings(_store, _clock);
         _askDiscount = new AskDiscount(_price, _store, _clock);
         _news = new FindBookingNews(_store, _store, _clock);
     }
@@ -134,13 +136,29 @@ public sealed class BookingTests : IDisposable
         (block.Unit, block.Range, block.CreatedBy).ShouldBe((UnitId.Floor2, Days, "telegram"));
         block.Note!.ShouldNotContain("Aysel");
         _store.Audits.ShouldHaveSingleItem().Action.ShouldBe("block.created");
-        (await _manage.DescribeListAsync()).ShouldContain("Aysel, +994501234567");
-        (await _manage.DescribeListAsync()).ShouldContain("Cəmi 240 AZN, beh 50, qalıq 190");
-        (await _manage.DescribeIncomeAsync()).ShouldContain("Bu gün: 240 AZN (1 rezervasiya)");
+        (ManageBookings.DescribeList(await _overview.ExecuteAsync())).ShouldContain("Aysel, +994501234567");
+        (ManageBookings.DescribeList(await _overview.ExecuteAsync())).ShouldContain("Cəmi 240 AZN, beh 50, qalıq 190");
+        (ManageBookings.DescribeIncome(await _overview.ExecuteAsync())).ShouldContain("Bu gün: 240 AZN (1 rezervasiya)");
 
         _clock.Time += TimeSpan.FromDays(28);
-        (await _manage.DescribeIncomeAsync()).ShouldContain("Bu ay: 0 AZN");
-        (await _manage.DescribeIncomeAsync()).ShouldContain("Cəmi: 240 AZN");
+        (ManageBookings.DescribeIncome(await _overview.ExecuteAsync())).ShouldContain("Bu ay: 0 AZN");
+        (ManageBookings.DescribeIncome(await _overview.ExecuteAsync())).ShouldContain("Cəmi: 240 AZN");
+    }
+
+    [Fact]
+    public async Task Cixis_gununden_sonra_rezervasiya_bitmislere_kecir_gelir_qalir()
+    {
+        await MakeAsync();
+        await _manage.ExecuteAsync("/beh_1001");
+
+        _clock.Time = new DateTimeOffset(2027, 2, 11, 12, 0, 0, TimeSpan.Zero);
+        (await _overview.ExecuteAsync()).Coming.ShouldHaveSingleItem();
+
+        _clock.Time += TimeSpan.FromDays(1);
+        var overview = await _overview.ExecuteAsync();
+        overview.Coming.ShouldBeEmpty();
+        overview.Past.ShouldHaveSingleItem().Number.ShouldBe(1001);
+        (overview.Week, overview.Month, overview.All).ShouldBe((new Income(0, 0), new Income(240, 1), new Income(240, 1)));
     }
 
     [Fact]

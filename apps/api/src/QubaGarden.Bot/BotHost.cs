@@ -36,6 +36,7 @@ public static class BotHost
         builder.Services.AddScoped<RemindRefresh>();
         builder.Services.AddBookingStore();
         builder.Services.AddScoped<ManageBookings>();
+        builder.Services.AddScoped<GetBookings>();
         builder.Services.AddScoped<FindBookingNews>();
         builder.Services.AddScoped<AddressGuard>();
         builder.Services.AddScoped<GetVisitStats>();

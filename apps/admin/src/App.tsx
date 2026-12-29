@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChartLine, History, House, Images, LogOut, MessageCircle, Type } from "lucide-react";
+import { BookOpenCheck, CalendarDays, ChartLine, History, House, Images, LogOut, MessageCircle, Type } from "lucide-react";
 import { api, ApiError, setSignedOutHandler } from "./api";
 import { language, restoreLanguage, setLanguage, t, type Language } from "./i18n";
 import { LanguageSwitch } from "./LanguageSwitch";
 import { AssistantPage } from "./pages/AssistantPage";
+import { BookingsPage } from "./pages/BookingsPage";
 import { CalendarPage } from "./pages/CalendarPage";
 import { ContentPage } from "./pages/ContentPage";
 import { HistoryPage } from "./pages/HistoryPage";
@@ -20,6 +21,7 @@ const TABS = [
   { id: "model", label: "3D ev", icon: House },
   { id: "assistant", label: "Söhbət botu", icon: MessageCircle },
   { id: "calendar", label: "Təqvim", icon: CalendarDays },
+  { id: "bookings", label: "Rezervasiyalar", icon: BookOpenCheck },
   { id: "stats", label: "Statistika", icon: ChartLine },
   { id: "history", label: "Tarixçə", icon: History },
 ] as const;
@@ -70,7 +72,7 @@ export function App() {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 px-4">
           <span className="flex items-center gap-2 py-2 font-serif text-lg text-forest"><img src="/logo.svg" alt="" className="size-8" />Quba Garden</span>
           <nav className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
             {TABS.map(({ id, label, icon: Icon }) => (
@@ -93,6 +95,7 @@ export function App() {
         {tab === "model" && <ModelPage onUnsavedChange={setUnsaved} />}
         {tab === "assistant" && <AssistantPage onUnsavedChange={setUnsaved} />}
         {tab === "calendar" && <CalendarPage />}
+        {tab === "bookings" && <BookingsPage />}
         {tab === "stats" && <StatsPage />}
         {tab === "history" && (
           <HistoryPage>

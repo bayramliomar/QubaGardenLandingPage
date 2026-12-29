@@ -99,10 +99,10 @@ public sealed partial class CommandWorker(
                 await ReplyAsync<VisitReports>((reports, token) => reports.DescribeLatestAsync(token), stoppingToken).ConfigureAwait(false);
                 break;
             case "/bookings":
-                await ReplyAsync<ManageBookings>((bookings, token) => bookings.DescribeListAsync(token), stoppingToken).ConfigureAwait(false);
+                await ReplyAsync<GetBookings>(async (bookings, token) => ManageBookings.DescribeList(await bookings.ExecuteAsync(token).ConfigureAwait(false)), stoppingToken).ConfigureAwait(false);
                 break;
             case "/income":
-                await ReplyAsync<ManageBookings>((bookings, token) => bookings.DescribeIncomeAsync(token), stoppingToken).ConfigureAwait(false);
+                await ReplyAsync<GetBookings>(async (bookings, token) => ManageBookings.DescribeIncome(await bookings.ExecuteAsync(token).ConfigureAwait(false)), stoppingToken).ConfigureAwait(false);
                 break;
             case "/blocked":
                 await ReplyWithButtonsAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);

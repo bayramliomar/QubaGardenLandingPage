@@ -44,6 +44,22 @@ export interface Assistant {
   conversations: { id: string; startedAt: string; messages: { isGuest: boolean; text: string }[] }[];
 }
 
+export interface Booking {
+  number: number;
+  unit: Unit;
+  start: string;
+  end: string;
+  guests: number;
+  name: string;
+  phone: string;
+  total: number;
+  paid: number;
+  remaining: number;
+  confirmedAt: string;
+}
+export interface Income { total: number; count: number }
+export interface Bookings { coming: Booking[]; past: Booking[]; income: Record<"today" | "week" | "month" | "all", Income> }
+
 export interface VisitTotals { people: number; visits: number; averageSeconds: number }
 export interface VisitDay { day: string; people: number }
 export interface VisitCount { name: string; count: number }
@@ -170,6 +186,7 @@ export const api = {
   undo: (dates: Dates) => send<void>("POST", "calendar/undo", dates),
   assistant: () => send<Assistant>("GET", "assistant"),
   saveAssistantNotes: (version: number, text: string) => send<void>("PUT", "assistant/notes", { version, text }),
+  bookings: () => send<Bookings>("GET", "bookings"),
   history: () => send<HistoryEntry[]>("GET", "history"),
   stats: (days: number) => send<Stats>("GET", `stats?days=${days}`),
   visits: (days: number, country: string | null) => send<Visit[]>("GET", `stats/visits?days=${days}${country === null ? "" : `&country=${country}`}`),

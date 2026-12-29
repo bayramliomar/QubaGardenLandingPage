@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using QubaGarden.Admin.Endpoints;
 using QubaGarden.Admin.Security;
 using QubaGarden.Application.Admin;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Calendar;
 using QubaGarden.Application.Chat;
 using QubaGarden.Application.Content;
@@ -67,6 +68,8 @@ public sealed class AdminHost
         var services = builder.Services;
         services.AddInfrastructure(connectionString);
         services.AddAdmin();
+        services.AddBookingStore();
+        services.AddScoped<GetBookings>();
         services.AddScoped<AddressGuard>();
         services.AddScoped<AdminAccess>();
         services.AddScoped<AdminSetup>();
@@ -142,6 +145,7 @@ public sealed class AdminHost
         api.MapTexts();
         api.MapAssistant();
         api.MapCalendar();
+        api.MapBookings();
         api.MapHistory();
         api.MapStats();
 

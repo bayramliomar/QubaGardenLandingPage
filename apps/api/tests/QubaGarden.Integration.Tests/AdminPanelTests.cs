@@ -13,6 +13,7 @@ using QubaGarden.Admin;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Visits;
+using QubaGarden.Domain.Bookings;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Chat;
@@ -466,6 +467,45 @@ public sealed class AdminPanelTests : IClassFixture<AdminDatabase>, IAsyncLifeti
 
         (await Should.ThrowAsync<PostgresException>(() => panel.AuditLog.ExecuteDeleteAsync()))
             .SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+    }
+
+    [Fact]
+    public async Task Rezervasiyalar_yalniz_girisden_sonra_gorunur_ve_panelden_deyismir()
+    {
+        var now = DateTimeOffset.UtcNow;
+        await using (var owner = AdminDatabase.CreateContext())
+        {
+            var confirmed = Booking.Request(UnitId.Floor2, new DateRange(Start, Start.AddDays(2)), 5, "Aysel", "050 123 45 67", 260, now);
+            confirmed.Confirm(now);
+            owner.Bookings.AddRange(confirmed, Booking.Request(UnitId.Floor1, new DateRange(Start, Start.AddDays(2)), 2, "Beh göndərməyib", "050 123 45 68", 240, now));
+            await owner.SaveChangesAsync();
+        }
+
+        using (var response = await _client.GetAsync(Api("bookings")))
+        {
+            response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        await SignInAsync();
+        var overview = await GetJsonAsync("bookings");
+
+        var booking = overview.GetProperty("coming").EnumerateArray().ShouldHaveSingleItem();
+        (booking.GetProperty("name").GetString(), booking.GetProperty("phone").GetString(), booking.GetProperty("unit").GetString())
+            .ShouldBe(("Aysel", "+994501234567", "floor2"));
+        (booking.GetProperty("total").GetInt32(), booking.GetProperty("paid").GetInt32(), booking.GetProperty("remaining").GetInt32()).ShouldBe((260, 50, 210));
+        overview.GetProperty("past").GetArrayLength().ShouldBe(0);
+        var today = overview.GetProperty("income").GetProperty("today");
+        (today.GetProperty("total").GetInt32(), today.GetProperty("count").GetInt32()).ShouldBe((260, 1));
+
+        await using var panel = AdminDatabase.CreateContext(AdminDatabase.ConnectionString);
+        foreach (var forbidden in new Func<Task>[]
+        {
+            () => panel.Bookings.ExecuteDeleteAsync(),
+            () => panel.Database.ExecuteSqlRawAsync("update bookings set confirmed_at = now()"),
+        })
+        {
+            (await Should.ThrowAsync<PostgresException>(forbidden)).SqlState.ShouldBe(PostgresErrorCodes.InsufficientPrivilege);
+        }
     }
 
     [Fact]

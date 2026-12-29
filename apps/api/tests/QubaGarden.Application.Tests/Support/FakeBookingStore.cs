@@ -3,6 +3,7 @@ using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Bookings;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Application.Tests.Support;
 
@@ -46,6 +47,9 @@ internal sealed class FakeBookingStore : IBookingStore, IDiscountStore, IDisposa
         Of(Bookings.Where(b => new[] { b.CreatedAt, b.SaidPaidAt, b.ConfirmedAt is null ? b.ExpiresAt : null }.Any(at => at > after && at <= until)));
 
     public Task<IReadOnlyList<Booking>> GetConfirmedAsync(CancellationToken cancellationToken) => Of(Bookings.Where(b => b.ConfirmedAt is not null));
+
+    public Task<bool> HasBlockAsync(IReadOnlyCollection<UnitId> units, DateRange range, CancellationToken cancellationToken) =>
+        Task.FromResult(Blocks.Any(b => units.Contains(b.Unit) && b.Range.Overlaps(range)));
 
     public void Add(Booking booking)
     {

@@ -4,6 +4,7 @@ using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Bookings;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Infrastructure.Persistence.Repositories;
 
@@ -52,6 +53,9 @@ internal sealed class BookingStore(QubaGardenDbContext context) : IBookingStore,
             .Where(b => b.ConfirmedAt != null)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    public Task<bool> HasBlockAsync(IReadOnlyCollection<UnitId> units, DateRange range, CancellationToken cancellationToken) =>
+        context.Blocks.AnyAsync(b => units.Contains(b.Unit) && b.Range.Start < range.End && b.Range.End > range.Start, cancellationToken);
 
     public void Add(Booking booking) => context.Bookings.Add(booking);
 

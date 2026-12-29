@@ -42,9 +42,12 @@ public sealed class AdminDatabase : IAsyncLifetime
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable("__migrations"))
             .Options);
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => CreateAsync(OwnerConnectionString);
+
+    /// <summary>Bazanı silib serverdəki istifadəçi və icazələrlə qurur.</summary>
+    internal static async Task CreateAsync(string connectionString)
     {
-        await using var context = CreateContext();
+        await using var context = CreateContext(connectionString);
         await context.Database.EnsureDeletedAsync();
         await context.Database.MigrateAsync();
         await context.Database.ExecuteSqlRawAsync(
@@ -56,6 +59,8 @@ public sealed class AdminDatabase : IAsyncLifetime
               if not exists (select 1 from pg_roles where rolname = 'qubagarden-bot') then
                 create role "qubagarden-bot";
               end if;
+            -- İstifadəçilər bütün bazalar üçün birdir, onu paralel test indicə yarada bilər.
+            exception when duplicate_object or unique_violation then null;
             end $$
             """);
         foreach (var file in new[] { "admin-access.sql", "bot-access.sql" })

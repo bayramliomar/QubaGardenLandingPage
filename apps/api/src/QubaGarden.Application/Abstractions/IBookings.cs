@@ -2,6 +2,7 @@ using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Bookings;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Common;
+using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Application.Abstractions;
 
@@ -24,6 +25,9 @@ public interface IBookingStore
     Task<IReadOnlyList<Booking>> GetChangedAsync(DateTimeOffset after, DateTimeOffset until, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Booking>> GetConfirmedAsync(CancellationToken cancellationToken);
+
+    /// <summary>Təqvimdə bu günlərə toxunan blok varmı. Botun bazadakı icazəsi blokların qalan sütunlarını oxumağa çatmır.</summary>
+    Task<bool> HasBlockAsync(IReadOnlyCollection<UnitId> units, DateRange range, CancellationToken cancellationToken);
 
     void Add(Booking booking);
 

@@ -62,7 +62,7 @@ public sealed class BookingTests : IDisposable
         _check = new CheckStay(availability, new FakeChannelListingReader(), _store, _clock);
         _price = new PriceStay(availability, _store, new BookingSettings("0000", new HashSet<DateOnly>()));
         _make = new MakeBooking(_store, blocks, _check, _price, new BookingLimits(_clock), _clock);
-        _manage = new ManageBookings(_store, _store, blocks, _closures, _clock);
+        _manage = new ManageBookings(_store, _store, _closures, _clock);
         _askDiscount = new AskDiscount(_price, _store, _clock);
         _news = new FindBookingNews(_store, _store, _clock);
     }

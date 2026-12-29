@@ -9,7 +9,9 @@ drop policy if exists bot_unblocks_address on audit_log;
 create policy bot_unblocks_address on audit_log for insert to "qubagarden-bot"
   with check (action in ('admin.address_unblocked', 'block.created') and actor = 'telegram');
 
-grant select on bookings, discount_requests, calendar_blocks, platform_closures to "qubagarden-bot";
+grant select on bookings, discount_requests, platform_closures to "qubagarden-bot";
+-- Only whether the days are taken: without the notes and where a booking came from.
+grant select (unit_id, start_date, end_date) on calendar_blocks to "qubagarden-bot";
 grant update (confirmed_at) on bookings to "qubagarden-bot";
 grant update (is_accepted) on discount_requests to "qubagarden-bot";
 grant insert on calendar_blocks to "qubagarden-bot";

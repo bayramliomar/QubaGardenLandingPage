@@ -26,7 +26,7 @@ Qubi yalnız günlərin boş olduğunu deyirdi, qiymət və rezervasiya üçün 
 
 ## Nəticələr
 
-- Botun səlahiyyəti artır: endirimə cavab, təsdiq və `source = 1`, `created_by = 'telegram'` blok əlavə etmək. Gün aça və blok silə bilmir (`bot-access.sql`).
+- Botun səlahiyyəti artır: endirimə cavab, təsdiq və `source = 1`, `created_by = 'telegram'` blok əlavə etmək. Gün aça və blok silə bilmir; blokların yalnız bölməsini və günlərini oxuyur, qeydləri yox (`bot-access.sql`).
 - Bot ad və telefonu Telegram-a göndərir. Bu, sahibkarın qərarıdır; canlıya çıxmazdan əvvəl "Məxfilik" səhifəsi dəyişməlidir.
 - Təsdiqlənməmiş istək 30 gündən sonra silinir.
 - Bu 15 dəqiqədə gün başqa platformada satıla bilər: təsdiqdə yenidən yoxlanılır və sahibkara behi qaytarmaq deyilir.

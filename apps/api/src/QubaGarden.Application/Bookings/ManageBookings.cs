@@ -12,7 +12,7 @@ using QubaGarden.Domain.Units;
 namespace QubaGarden.Application.Bookings;
 
 /// <summary>Sahibkarın Telegram-dakı qərarları, rezervasiya siyahısı və gəlir.</summary>
-public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStore discounts, IBlockReader blocks, IPlatformClosureReader closures, TimeProvider timeProvider)
+public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStore discounts, IPlatformClosureReader closures, TimeProvider timeProvider)
 {
     /// <summary>Tarixçədə və blokda. Botun bazadakı icazəsi yalnız bu adladır.</summary>
     public const string Actor = "telegram";
@@ -103,11 +103,11 @@ public sealed partial class ManageBookings(IBookingStore bookings, IDiscountStor
         }
 
         // Paneldə indicə bağlanan gün də sayılır, ona görə saytın təqvimi yox, blokların özü oxunur.
-        var taken = await blocks.GetBlocksAsync(UnitHierarchy.OccupancySources(booking.Unit), booking.Range, cancellationToken).ConfigureAwait(false);
+        var taken = await bookings.HasBlockAsync(UnitHierarchy.OccupancySources(booking.Unit), booking.Range, cancellationToken).ConfigureAwait(false);
         var closed = await closures.GetAsync(booking.Range, cancellationToken).ConfigureAwait(false);
         var waiting = await bookings.GetWaitingAsync(booking.Range, now, cancellationToken).ConfigureAwait(false);
 
-        if (taken.Count > 0 || Closures.Closing(booking.Unit, closed).Any()
+        if (taken || Closures.Closing(booking.Unit, closed).Any()
             || waiting.Any(other => other.Id != booking.Id && other.Conflicts(booking.Unit, booking.Range)))
         {
             return $"⛔ №{number} təsdiqlənmədi: bu günlər artıq tutulub. Beh gəlibsə, qonağa qaytarın və ya başqa gün təklif edin.\n\n{Describe(booking)}";

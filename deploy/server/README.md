@@ -6,8 +6,9 @@ Dörd proqram işləyir:
 - **api** — platformaların oxuduğu təqvim linklərini verir: `https://calendar.qubagarden.com/ical/…`, sayta isə məzmunu və bağlı günləri: `/v1/…`
 - **admin** — idarə paneli: `https://admin.qubagarden.com`
 - Saytdakı **söhbət** api-nin içindədir: sualı Claude-a göndərir, boş günləri öz bazamızdan yoxlayır. Açar yoxdursa, saytda görünmür. Son 30 günün xərci 20 $-a çatanda dayanır (`Chat__MaxCost`), bot xəbər verir.
+- **Qubi ilə rezervasiya** ([ADR-0020](../../docs/adr/0020-booking-through-qubi.md)) yalnız `Booking__Account` (behin göndəriləcəyi hesab, qonaq görür) yazılanda açılır.
 - **Əməkdaşlıq təklifləri** də api-nin içindədir: saytda "Maillə göndər" basılanda məktub resortun Gmail-inə gedir (`smtp.gmail.com`). Mail qurulmayıbsa, düymə görünmür. Bir ünvandan gündə 5, cəmi 50 məktub.
-- **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, `/stats`, `/visitors`, girişlər, dolan və açılan günlər, platformaları yeniləmək üçün xatırlatma, dayanan xidmətlər, xətalar
+- **bot** — sahibkarın yeganə Telegram botu: `/link`, `/status`, `/stats`, `/visitors`, girişlər, dolan və açılan günlər, platformaları yeniləmək üçün xatırlatma, Qubi ilə gələn rezervasiyalar (`/bookings`, `/income`), dayanan xidmətlər, xətalar
 
 Video yüklənəndə **videos** işə düşür: ffmpeg ilə 480, 720 və 1080 ölçülü nüsxələr hazırlayır və dayanır. Bitənə qədər sayt orijinalı göstərir. Çevrilməyən videonun yanında `<id>.failed` yaranır; yenidən cəhd üçün onu sil və `systemctl start qubagarden-videos`. Lazım olan paket: `ffmpeg` (apt).
 

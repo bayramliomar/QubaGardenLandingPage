@@ -39,6 +39,7 @@ if (servesSiteContent)
     builder.Services.AddScoped<ForgetVisitors>();
     builder.Services.AddHostedService<VisitCleanup>();
     builder.Services.AddChat(builder.Configuration);
+    builder.Services.AddBookings(builder.Configuration);
     builder.Services.AddOffers(builder.Configuration);
 }
 
@@ -77,6 +78,7 @@ if (servesSiteContent)
     app.MapVisits();
     app.UseRateLimiter();
     app.MapChat();
+    app.MapBookings();
     app.MapOffers();
 }
 

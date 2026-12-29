@@ -165,6 +165,23 @@ public sealed class BotTests
         messenger.Menu.Value.Commands.ShouldAllBe(command => text.Contains($"/{command.Name} — {command.Description}"));
     }
 
+    [Theory]
+    [InlineData("/beh_1001")]
+    [InlineData("/close 1001")]
+    [InlineData("/he_1")]
+    [InlineData("/bookings")]
+    [InlineData("/income")]
+    public async Task Baza_sonende_rezervasiya_emri_cavabsiz_qalmir(string command)
+    {
+        var messenger = new Messenger();
+        messenger.Receive(7, command);
+        messenger.Receive(Owner, command);
+
+        await RunAsync(messenger, TimeSpan.FromHours(1));
+
+        messenger.Sent.ShouldHaveSingleItem().ShouldBe((Owner, "🛑 Alınmadı: baza cavab vermir."));
+    }
+
     [Fact]
     public async Task Hesab_yalniz_serverin_kodu_ile_baglanir()
     {

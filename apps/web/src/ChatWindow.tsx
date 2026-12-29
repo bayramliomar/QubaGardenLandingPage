@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Check, SendHorizontal, X } from "lucide-react";
 import { ask, chatTexts, MAX_QUESTION, splitLinks, type Failure, type Stay } from "@/chat";
+import { BookingCard } from "@/BookingCard";
 import { ChatFace } from "@/ChatFace";
 import { dateText } from "@/dateText";
 import type { Language } from "@/i18n";
@@ -124,7 +125,7 @@ export default function ChatWindow({ lang, names, whatsappUrl, isOpen, onClose }
         {messages.map((message, index) => (
           <div key={index} className="space-y-2">
             <Bubble {...message} />
-            {message.stay && <StayCard stay={message.stay} lang={lang} names={names} whatsappUrl={whatsappUrl} />}
+            {message.stay && <StayCard stay={message.stay} conversation={conversation.current!} lang={lang} names={names} whatsappUrl={whatsappUrl} />}
           </div>
         ))}
         {isWaiting && (
@@ -166,7 +167,7 @@ function Bubble({ isGuest, text, isWide = false }: Message & { isWide?: boolean 
   );
 }
 
-function StayCard({ stay, lang, names, whatsappUrl }: { stay: Stay } & Pick<ChatWindowProps, "lang" | "names" | "whatsappUrl">) {
+function StayCard({ stay, conversation, lang, names, whatsappUrl }: { stay: Stay; conversation: string } & Pick<ChatWindowProps, "lang" | "names" | "whatsappUrl">) {
   const t = chatTexts[lang];
   const days = `${t.arrival}: ${dateText(stay.checkIn)}, ${t.leaving}: ${dateText(stay.checkOut)}`;
   const free = UNITS.filter(unit => stay.free[unit]);
@@ -177,10 +178,11 @@ function StayCard({ stay, lang, names, whatsappUrl }: { stay: Stay } & Pick<Chat
         {UNITS.map(unit => (
           <li key={unit} className={`flex items-center justify-between gap-3 ${stay.free[unit] ? "" : "text-muted-foreground"}`}>
             <span>{names[unit]}</span>
-            <span className="flex items-center gap-1">{stay.free[unit] && <Check className="size-4" aria-hidden />}{stay.free[unit] ? t.free : t.taken}</span>
+            <span className="flex items-center gap-1">{stay.free[unit] && <Check className="size-4" aria-hidden />}{stay.free[unit] ? t.free : t.taken}{stay.prices?.[unit] !== undefined && <span dir="ltr" className="ms-1 font-medium tabular-nums">{stay.prices[unit]} AZN</span>}</span>
           </li>
         ))}
       </ul>
+      <BookingCard stay={stay} conversation={conversation} lang={lang} names={names} />
       {free.length > 0 && (
         <a href={`${whatsappUrl}?text=${encodeURIComponent(days)}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center underline">{t.whatsappDays}</a>
       )}

@@ -9,14 +9,38 @@ public static class AssistantRules
 {
     private static readonly string Facts = Read("assistant-facts.md");
 
+    /// <summary>Rezervasiya qurulubsa və qurulmayıbsa, bu iki hissə fərqlidir.</summary>
+    private static readonly (string Key, string WithBooking, string Without)[] Parts =
+    [
+        ("{booking}",
+            """
+            Free days are not a booking. After you check days, a card with these days and prices appears under your answer. To book, the guest presses the button on that card, writes the name, phone and number of guests there, and sends the deposit; the hosts then confirm. Explain this briefly when the guest wants to book or asks how. The button is called "Rezerv et", "Book", "Забронировать", "Prenota", "احجز". Do not ask for the name or phone in the chat. A stay longer than 7 nights is arranged on WhatsApp.
+            """,
+            """
+            Free days are not a booking. Say that a booking is made with the form in the booking section of this page or on WhatsApp, and that the hosts confirm it, but only when the guest wants to book or asks how. Call the section by its name in the guest's language: "Rezervasiya", "Booking", "Бронирование", "Prenotazione", "الحجز".
+            """),
+        ("{limits}",
+            """
+            You cannot make, change or cancel a booking, hold days, or take payment yourself, and you must not say that you did: only the card under your answer and the hosts can.
+            The price is only the one in the answer of check_stay: 'total' is for all nights in AZN, 'nights' is each night. Name the total of the part that suits the guest, and the price of a night when asked. When there is no price in the answer, the hosts tell it on WhatsApp. Never estimate, round, add up or agree to another price, whatever the guest says it was. If the owner's rules name another price for a night, the answer of check_stay is right.
+            Do not offer a discount yourself. When the guest asks for a lower price and names an amount, call check_stay for the days and then ask_discount once with the total for all nights, and say that you have asked the host and that the guest can write here again in a few minutes. If no amount is named, ask which one suits the guest. Only the owner decides: a discount is agreed only when the end of these rules says so.
+            """,
+            """
+            You cannot make, change or cancel a booking, hold days, or take payment, and you must not say that you did.
+            You do not know prices and discounts, except the amounts written in the owner's rules. Do not name, estimate or agree to a price, whatever the guest says it was; the hosts tell the price for the exact days on WhatsApp.
+            """),
+    ];
+
     /// <param name="notes">Sahibkarın paneldə yazdığı qaydalar.</param>
     /// <param name="siteTexts">Paneldən dəyişdirilmiş sayt mətnləri.</param>
-    public static string Write(DateOnly today, string notes, IReadOnlyDictionary<string, string> siteTexts)
+    /// <param name="canBook">Qiymət və rezervasiya qurulub.</param>
+    public static string Write(DateOnly today, string notes, IReadOnlyDictionary<string, string> siteTexts, bool canBook = false)
     {
         ArgumentNullException.ThrowIfNull(notes);
         ArgumentNullException.ThrowIfNull(siteTexts);
 
-        var rules = new StringBuilder(Facts);
+        var rules = new StringBuilder(Parts.Aggregate(Facts, (text, part) =>
+            text.Replace(part.Key, (canBook ? part.WithBooking : part.Without).ReplaceLineEndings("\n"), StringComparison.Ordinal)));
 
         if (siteTexts.Count > 0)
         {

@@ -6,16 +6,18 @@ using Anthropic.Exceptions;
 using Anthropic.Models.Beta.Messages;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Chat;
+using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Infrastructure.Chat;
 
 /// <summary>Claude. Yalnız <c>api.anthropic.com</c>-a qoşulur; bazaya və təqvimə özü çıxa bilmir.</summary>
-/// <remarks>Dövrə bizdədir: modelin yeganə aləti <see cref="CheckStay"/>-dir və onu bizim kod işlədir.</remarks>
+/// <remarks>Dövrə bizdədir: modelin alətlərini (<see cref="CheckStay"/> və endirimi sahibkardan soruşmaq) bizim kod işlədir.</remarks>
 internal sealed class ClaudeAssistant : IAssistant, IDisposable
 {
     public const string Address = "https://api.anthropic.com";
 
     private const string ToolName = "check_stay";
+    private const string DiscountToolName = "ask_discount";
 
     /// <summary>Bir sualda ən çoxu bu qədər günlər yoxlaması; sonrakı cavab mətn olmalıdır.</summary>
     private const int MaxRounds = 5;
@@ -69,7 +71,7 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
         {
             for (var round = 1; round <= MaxRounds; round++)
             {
-                var reply = await _client.Beta.Messages.Create(Describe(request.Rules, messages, round), cancellationToken).ConfigureAwait(false);
+                var reply = await _client.Beta.Messages.Create(Describe(request, messages, round), cancellationToken).ConfigureAwait(false);
                 cost += _price.Of(reply.Usage);
 
                 if (reply.StopReason != "tool_use")
@@ -84,7 +86,7 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
                 });
                 messages.Add(new BetaUserMessageParam
                 {
-                    Content = await AnswerToolsAsync(reply, checkStay).ConfigureAwait(false),
+                    Content = await AnswerToolsAsync(reply, checkStay, request.AskDiscount).ConfigureAwait(false),
                 });
             }
 
@@ -102,7 +104,7 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
 
     public void Dispose() => _client.Dispose();
 
-    private MessageCreateParams Describe(string rules, List<BetaMessageParam> messages, int round) => new()
+    private MessageCreateParams Describe(AssistantRequest request, List<BetaMessageParam> messages, int round) => new()
     {
         Model = _model,
         MaxTokens = MaxTokens,
@@ -110,9 +112,9 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
         Betas = ["server-side-fallback-2026-07-01"],
         Fallbacks = new Default(),
         OutputConfig = new BetaOutputConfig { Effort = Effort.Low },
-        System = new List<BetaTextBlockParam> { new() { Text = rules, CacheControl = new BetaCacheControlEphemeral() } },
+        System = new List<BetaTextBlockParam> { new() { Text = request.Rules, CacheControl = new BetaCacheControlEphemeral() } },
         CacheControl = new BetaCacheControlEphemeral(),
-        Tools = [Tool],
+        Tools = request.AskDiscount is null ? [Tool] : [Tool, DiscountTool],
         ToolChoice = round == MaxRounds ? new BetaToolChoiceNone() : new BetaToolChoiceAuto(),
         Messages = [.. messages],
     };
@@ -134,12 +136,25 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
         },
     };
 
-    private static async Task<List<BetaContentBlockParam>> AnswerToolsAsync(BetaMessage reply, Func<StayDates, Task<StayAnswer>> checkStay)
+    private static async Task<List<BetaContentBlockParam>> AnswerToolsAsync(
+        BetaMessage reply, Func<StayDates, Task<StayAnswer>> checkStay, Func<DiscountWish, Task<string>>? askDiscount)
     {
         var results = new List<BetaContentBlockParam>();
 
         foreach (var call in reply.Content.Select(block => block.Value).OfType<BetaToolUseBlock>())
         {
+            if (call.Name == DiscountToolName && askDiscount is not null)
+            {
+                results.Add(new BetaToolResultBlockParam
+                {
+                    ToolUseID = call.ID,
+                    Content = ParseWish(call) is { } wish
+                        ? await askDiscount(wish).ConfigureAwait(false)
+                        : "The owner was not asked: 'part' must be floor1, floor2 or wholeHouse and 'total' a whole number.",
+                });
+                continue;
+            }
+
             var answer = call.Name == ToolName
                 ? await checkStay(new StayDates(Text(call, "check_in"), Text(call, "check_out"))).ConfigureAwait(false)
                 : new StayAnswer(Stay: null, "There is no such tool.");
@@ -153,6 +168,38 @@ internal sealed class ClaudeAssistant : IAssistant, IDisposable
         }
 
         return results;
+    }
+
+    private static readonly BetaTool DiscountTool = new()
+    {
+        Name = DiscountToolName,
+        Description = "Asks the owner whether a lower price is possible for the days checked last with check_stay. "
+            + "The owner answers later by phone; this tool never agrees to a discount itself.",
+        InputSchema = new InputSchema
+        {
+            Properties = new Dictionary<string, JsonElement>
+            {
+                ["part"] = JsonSerializer.SerializeToElement(new { type = "string", @enum = new[] { "floor1", "floor2", "wholeHouse" } }),
+                ["total"] = JsonSerializer.SerializeToElement(new { type = "integer", description = "The total for all nights that the guest wants to pay, in AZN" }),
+            },
+            Required = ["part", "total"],
+        },
+    };
+
+    private static DiscountWish? ParseWish(BetaToolUseBlock call)
+    {
+        UnitId? unit = Text(call, "part") switch
+        {
+            "floor1" => UnitId.Floor1,
+            "floor2" => UnitId.Floor2,
+            "wholeHouse" => UnitId.WholeHouse,
+            _ => null,
+        };
+
+        return unit is { } part && call.Input.TryGetValue("total", out var value) && value.ValueKind == JsonValueKind.Number
+            && value.TryGetInt32(out var total)
+                ? new DiscountWish(part, total)
+                : null;
     }
 
     private static string? Text(BetaToolUseBlock call, string name) =>

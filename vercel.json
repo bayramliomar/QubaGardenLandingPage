@@ -9,6 +9,8 @@
     { "source": "/api/closed-days", "destination": "https://calendar.qubagarden.com/v1/availability" },
     { "source": "/api/visit", "destination": "https://calendar.qubagarden.com/v1/visits" },
     { "source": "/api/chat", "destination": "https://calendar.qubagarden.com/v1/chat" },
+    { "source": "/api/bookings", "destination": "https://calendar.qubagarden.com/v1/bookings" },
+    { "source": "/api/bookings/:path*", "destination": "https://calendar.qubagarden.com/v1/bookings/:path*" },
     { "source": "/api/offer", "destination": "https://calendar.qubagarden.com/v1/offer" },
     { "source": "/partnership", "destination": "/index.html" },
     { "source": "/privacy", "destination": "/index.html" }

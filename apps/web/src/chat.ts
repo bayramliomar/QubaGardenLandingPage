@@ -5,6 +5,8 @@ export interface Stay {
   checkIn: string;
   checkOut: string;
   free: Record<"floor1" | "floor2" | "wholeHouse", boolean>;
+  /** For all nights, in manats. Empty when booking is not turned on. */
+  prices?: Partial<Record<"floor1" | "floor2" | "wholeHouse", number>>;
 }
 /** `text` is null when the server held the answer back. */
 export interface Answer { id: string; text: string | null; stay: Stay | null }

@@ -1,6 +1,7 @@
 using QubaGarden.Application.Chat;
 using QubaGarden.Domain.Audit;
 using QubaGarden.Domain.Chat;
+using QubaGarden.Domain.Units;
 
 namespace QubaGarden.Application.Abstractions;
 
@@ -54,7 +55,12 @@ public interface IAssistantNotesStore
 
 /// <param name="Rules">Köməkçinin bildikləri və qaydaları.</param>
 /// <param name="Messages">Söhbət, köhnədən yeniyə; sonuncusu qonağın sualıdır.</param>
-public sealed record AssistantRequest(string Rules, IReadOnlyList<ChatMessage> Messages);
+/// <param name="AskDiscount">Endirimi sahibkardan soruşmağın yeganə yolu. <c>null</c> — rezervasiya qurulmayıb.</param>
+public sealed record AssistantRequest(
+    string Rules, IReadOnlyList<ChatMessage> Messages, Func<DiscountWish, Task<string>>? AskDiscount = null);
+
+/// <param name="Total">Qonağın istədiyi məbləğ, bütün gecələr üçün.</param>
+public sealed record DiscountWish(UnitId Unit, int Total);
 
 /// <param name="Text"><c>null</c> — köməkçi cavab vermədi.</param>
 /// <param name="Cost">Dollarla.</param>

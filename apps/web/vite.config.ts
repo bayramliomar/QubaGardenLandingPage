@@ -86,6 +86,7 @@ const siteApiProxy = {
   "/api/closed-days": { target: "http://localhost:5127", rewrite: () => "/v1/availability" },
   "/api/visit": { target: "http://localhost:5127", rewrite: () => "/v1/visits" },
   "/api/chat": { target: "http://localhost:5127", rewrite: () => "/v1/chat" },
+  "/api/bookings": { target: "http://localhost:5127", rewrite: (path: string) => path.replace("/api/", "/v1/") },
   "/api/offer": { target: "http://localhost:5127", rewrite: () => "/v1/offer" },
 };
 

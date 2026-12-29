@@ -1,5 +1,6 @@
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Domain.Chat;
 
 namespace QubaGarden.Application.Chat;
@@ -30,9 +31,10 @@ public enum ChatOutcome
 /// <param name="Stay">Söhbətdə son yoxlanan günlər — sayt onu modelin sözündən asılı olmadan göstərir.</param>
 public sealed record ChatAnswer(ChatOutcome Outcome, Guid? ConversationId = null, string? Text = null, Stay? Stay = null);
 
-/// <summary>Qonağın sualına cavab verir. Təqvimə, qiymətə və rezervasiyaya toxunmur.</summary>
+/// <summary>Qonağın sualına cavab verir. Təqvimi dəyişmir, rezervasiya etmir; qiyməti kod deyir, model yox.</summary>
 public sealed class AnswerGuest(
-    IChatStore store, IAssistant assistant, CheckStay checkStay, ISiteTextReader texts, ChatLimits limits, TimeProvider timeProvider)
+    IChatStore store, IAssistant assistant, CheckStay checkStay, ISiteTextReader texts, ChatLimits limits, TimeProvider timeProvider,
+    ChatBooking? booking = null)
 {
     public async Task<ChatAnswer> ExecuteAsync(
         Guid? conversationId, string question, string? address, CancellationToken cancellationToken = default)
@@ -72,15 +74,29 @@ public sealed class AnswerGuest(
         var changes = await texts.GetPublishedAsync(now, cancellationToken).ConfigureAwait(false);
         Stay? stay = null;
 
-        var rules = AssistantRules.Write(BakuTime.DayOf(now), notes.Text, changes);
+        var rules = AssistantRules.Write(BakuTime.DayOf(now), notes.Text, changes, booking is not null);
+        if (booking is not null)
+        {
+            rules += await booking.DescribeDiscountsAsync(conversation.Id, cancellationToken).ConfigureAwait(false);
+        }
+
+        // Əvvəlki cavablar yoxlamadan keçib: oradakı qiymət təkrar deyilə bilər.
+        List<string> amounts = [.. conversation.Messages.Where(message => !message.IsGuest).Select(message => message.Text)];
         AssistantReply reply;
         try
         {
             reply = await assistant.ReplyAsync(
-                new AssistantRequest(rules, conversation.Messages),
+                new AssistantRequest(rules, conversation.Messages, booking is null ? null : AskDiscountAsync),
                 async dates =>
                 {
                     var answer = await checkStay.ExecuteAsync(dates, cancellationToken).ConfigureAwait(false);
+                    if (answer.Stay is { } found && booking is not null)
+                    {
+                        answer = answer with { Stay = await booking.PriceAsync(found, conversation.Id, cancellationToken).ConfigureAwait(false) };
+                        amounts.AddRange(answer.Stay!.Units.Select(unit => unit.Price).OfType<StayPrice>()
+                            .SelectMany(price => price.Nights.Append(price.Total)).Select(amount => $"{amount} AZN"));
+                    }
+
                     stay = answer.Stay ?? stay;
                     return answer;
                 },
@@ -95,7 +111,7 @@ public sealed class AnswerGuest(
 
         conversation.AddCost(reply.Cost);
         // Saxlanan cavab söhbətə də yazılmır: model onu sonra təkrar edərdi.
-        var isSafe = reply.Text is not null && AnswerGuard.IsSafe(reply.Text, rules);
+        var isSafe = reply.Text is not null && AnswerGuard.IsSafe(reply.Text, rules, string.Join('\n', amounts));
         if (isSafe)
         {
             conversation.Answer(reply.Text!, timeProvider.GetUtcNow());
@@ -106,6 +122,12 @@ public sealed class AnswerGuest(
         return reply.Text is null ? new ChatAnswer(ChatOutcome.Unavailable, conversation.Id)
             : isSafe ? new ChatAnswer(ChatOutcome.Answered, conversation.Id, reply.Text, stay)
             : new ChatAnswer(ChatOutcome.Blocked, conversation.Id, Stay: stay);
+
+        async Task<string> AskDiscountAsync(DiscountWish wish)
+        {
+            amounts.Add($"{wish.Total} AZN");
+            return await booking!.AskAsync(conversation.Id, stay, wish, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private async Task<bool> IsLimitReachedAsync(string? address, DateTimeOffset now, CancellationToken cancellationToken)

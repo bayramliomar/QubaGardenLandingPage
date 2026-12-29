@@ -122,6 +122,15 @@ public static class DependencyInjection
     /// <summary>Söhbətlərin saxlanması. Açar olmayanda da lazımdır: vaxtı keçmiş söhbətlər silinməlidir.</summary>
     public static IServiceCollection AddChatStore(this IServiceCollection services) => services.AddScoped<IChatStore, ChatStore>();
 
+    /// <summary>Rezervasiya istəkləri — açıq API yazır, bot təsdiqləyir.</summary>
+    public static IServiceCollection AddBookingStore(this IServiceCollection services)
+    {
+        services.AddScoped<IBookingStore, BookingStore>();
+        services.AddScoped<IDiscountStore, BookingStore>();
+
+        return services;
+    }
+
     /// <summary>Dil modeli — yalnız API istifadə edir. <c>api.anthropic.com</c>-dan başqa ünvana çıxmır.</summary>
     public static IServiceCollection AddAssistant(this IServiceCollection services, ChatOptions options)
     {

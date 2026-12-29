@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Visits;
 
 namespace QubaGarden.Bot;
@@ -15,6 +16,8 @@ public sealed partial class CommandWorker(
         new("link", "Panelin gizli linki (60 saniyə sonra silinir)"),
         new("stats", "Sayta neçə nəfər girib, vaxtı nəyə gedib, Qubinin söhbətləri"),
         new("visitors", "Son 5 giriş: nəyə baxıb, nə qədər"),
+        new("bookings", "Qubi ilə gələn rezervasiyalar: ad, telefon, günlər, qalıq"),
+        new("income", "Gəlir: bu gün, bu həftə, bu ay, cəmi"),
         new("status", "Nə işləyir, təqvimlər nə vaxt oxunub"),
         new("blocked", "Panelin bağlandığı internet ünvanları"),
     ];
@@ -99,11 +102,21 @@ public sealed partial class CommandWorker(
             case "/visitors":
                 await ReplyAsync<VisitReports>((reports, token) => reports.DescribeLatestAsync(token), stoppingToken).ConfigureAwait(false);
                 break;
+            case "/bookings":
+                await ReplyAsync<ManageBookings>((bookings, token) => bookings.DescribeListAsync(token), stoppingToken).ConfigureAwait(false);
+                break;
+            case "/income":
+                await ReplyAsync<ManageBookings>((bookings, token) => bookings.DescribeIncomeAsync(token), stoppingToken).ConfigureAwait(false);
+                break;
             case "/blocked":
                 await ReplyAsync<AddressGuard>(DescribeBlockedAsync, stoppingToken).ConfigureAwait(false);
                 break;
             case var _ when AddressGuard.IsUnblockCommand(text):
                 await ReplyAsync<AddressGuard>((guard, token) => UnblockAsync(guard, text, token), stoppingToken).ConfigureAwait(false);
+                break;
+            case var _ when ManageBookings.IsDecision(text):
+                await ReplyAsync<ManageBookings>(
+                    async (bookings, token) => await bookings.ExecuteAsync(text, token).ConfigureAwait(false) ?? Help, stoppingToken).ConfigureAwait(false);
                 break;
             default:
                 await messenger.SendAsync(options.OwnerId, Help, stoppingToken).ConfigureAwait(false);

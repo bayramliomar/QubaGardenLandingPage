@@ -33,17 +33,18 @@ public static partial class AnswerGuard
     private static readonly string[] AllowedHosts = ["qubagarden.com", "google.com", "airbnb.com", "booking.com", "vrbo.com", "instagram.com"];
 
     /// <summary>Təlimatdakı bölmə və alət adları: qonağa lazım deyil.</summary>
-    private static readonly string[] Internals = ["check_stay", "how_to_answer", "free_days", "owner_rules", "site_texts", "<limits", "<facts", "<security"];
+    private static readonly string[] Internals = ["check_stay", "ask_discount", "how_to_answer", "free_days", "owner_rules", "site_texts", "<limits", "<facts", "<security"];
 
     /// <param name="answer">Modelin yazdığı mətn.</param>
     /// <param name="rules">Modelə verilən qaydalar: orada olan məbləğ və nömrə cavabda da ola bilər.</param>
-    public static bool IsSafe(string answer, string rules)
+    /// <param name="knownAmounts">Bu söhbətdə kodun dediyi qiymətlər.</param>
+    public static bool IsSafe(string answer, string rules, string knownAmounts = "")
     {
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(rules);
 
         return !Internals.Any(name => answer.Contains(name, StringComparison.OrdinalIgnoreCase))
-            && Amounts(answer).IsSubsetOf(Amounts(rules))
+            && Amounts(answer).IsSubsetOf(Amounts($"{rules}\n{knownAmounts}"))
             && Host.Matches(answer).Select(match => match.Value).All(IsAllowed)
             && Link.Matches(answer).Select(match => match.Groups["host"].Value).All(IsAllowed)
             && Phone.Matches(answer).Select(match => Digits(match.Value)).ToHashSet().IsSubsetOf(Phone.Matches(rules).Select(match => Digits(match.Value)))

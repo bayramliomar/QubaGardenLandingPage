@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QubaGarden.Domain.Admin;
 using QubaGarden.Domain.Audit;
+using QubaGarden.Domain.Bookings;
 using QubaGarden.Domain.Calendar;
 using QubaGarden.Domain.Channels;
 using QubaGarden.Domain.Chat;
@@ -42,6 +43,10 @@ public sealed class QubaGardenDbContext(DbContextOptions<QubaGardenDbContext> op
     public DbSet<Conversation> Conversations => Set<Conversation>();
 
     public DbSet<AssistantNotes> AssistantNotes => Set<AssistantNotes>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<DiscountRequest> DiscountRequests => Set<DiscountRequest>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using QubaGarden.Application.Abstractions;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Chat;
 using QubaGarden.Domain.Chat;
 using QubaGarden.Domain.Units;
@@ -28,6 +29,7 @@ internal static partial class ChatEndpoint
     {
         var options = configuration.GetSection(ChatOptions.Section).Get<ChatOptions>() ?? new ChatOptions();
         services.AddChatStore();
+        services.AddBookingStore();
         services.AddScoped<ForgetConversations>();
         services.AddHostedService<ChatCleanup>();
         services.AddSingleton(options);
@@ -110,6 +112,8 @@ internal static partial class ChatEndpoint
             stay.CheckIn,
             stay.CheckOut,
             Free = stay.Units.ToDictionary(unit => Name(unit.Unit), unit => unit.IsFree),
+            // Rezervasiya qurulmayıbsa boşdur: sayt düyməni göstərmir.
+            Prices = stay.Units.Where(unit => unit.Price is not null).ToDictionary(unit => Name(unit.Unit), unit => unit.Price!.Total),
         };
 
     private static string Name(UnitId unit) => unit switch
@@ -126,7 +130,7 @@ internal static partial class ChatEndpoint
     private static partial void LogBudgetSpent(ILogger logger);
 }
 
-/// <summary>Saatda bir dəfə vaxtı keçmiş söhbətləri silir.</summary>
+/// <summary>Saatda bir dəfə vaxtı keçmiş söhbətləri və təsdiqlənməmiş istəkləri silir.</summary>
 internal sealed partial class ChatCleanup(
     IServiceScopeFactory scopeFactory, TimeProvider timeProvider, ILogger<ChatCleanup> logger) : BackgroundService
 {
@@ -144,6 +148,7 @@ internal sealed partial class ChatCleanup(
                 await using (scope.ConfigureAwait(false))
                 {
                     await scope.ServiceProvider.GetRequiredService<ForgetConversations>().ExecuteAsync(stoppingToken).ConfigureAwait(false);
+                    await scope.ServiceProvider.GetRequiredService<ForgetBookings>().ExecuteAsync(stoppingToken).ConfigureAwait(false);
                 }
             }
             catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)

@@ -35,3 +35,4 @@ Hər fayl **bir qərarı** saxlayır: konteksti, qərarı, nəticələri və bax
 | [0017](0017-time-of-every-step.md) | Statistikada hər addımın öz vaxtı var | Accepted |
 | [0018](0018-bot-tells-what-the-panel-knows.md) | Bot addımları, söhbət sayını və dolan günləri də deyir | Accepted |
 | [0019](0019-remind-to-refresh-platforms.md) | Bot platformaları yeniləməyi xatırladır, düyməni özü basmır | Accepted |
+| [0020](0020-booking-through-qubi.md) | Qubi ilə rezervasiya: qiyməti kod deyir, təsdiqi sahibkar verir | Proposed |

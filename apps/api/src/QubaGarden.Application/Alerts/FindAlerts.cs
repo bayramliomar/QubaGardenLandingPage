@@ -13,9 +13,10 @@ namespace QubaGarden.Application.Alerts;
 /// <param name="ReportedUntil">Bu günə qədər olan statistika özətləri göndərilib.</param>
 /// <param name="Backup">Ehtiyat nüsxənin göndərilməsi.</param>
 /// <param name="RemindedUntil">Bu ana qədər dolan günlər üçün platformaları yeniləmək xatırladılıb.</param>
+/// <param name="BookingsToldUntil">Bu ana qədər olan rezervasiya istəkləri bildirilib.</param>
 public sealed record AlertState(
     DateTimeOffset CheckedUntil, IReadOnlyList<string> StaleFeeds, DateOnly? ReportedUntil = null, BackupState? Backup = null,
-    DateTimeOffset? RemindedUntil = null);
+    DateTimeOffset? RemindedUntil = null, DateTimeOffset? BookingsToldUntil = null);
 
 /// <summary>Bazaya görə nəyin bildirilməli olduğunu tapır. Göndərmir.</summary>
 public sealed class FindAlerts(IAlertSource source, TimeProvider timeProvider)

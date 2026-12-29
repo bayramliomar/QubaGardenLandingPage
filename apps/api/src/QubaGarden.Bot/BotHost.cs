@@ -1,5 +1,6 @@
 using QubaGarden.Application.Admin;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Visits;
 using QubaGarden.Infrastructure;
 
@@ -8,7 +9,8 @@ namespace QubaGarden.Bot;
 /// <summary>
 /// Sahibkarın yeganə Telegram botu: panelin linki, xidmətlərin vəziyyəti, girişlər və xətalar.
 /// Yeni xəbər və əmrlər bura əlavə olunur, ayrıca bot yaradılmır.
-/// Bazaya yalnız ünvanın blokdan çıxdığını yazır — panelə girə, təqvimi və saytı dəyişə bilmir.
+/// Bazaya yazdıqları: ünvanın blokdan çıxması, endirimə cavab, rezervasiyanın təsdiqi və onun günlərinin bağlanması.
+/// Panelə girə, günləri aça və saytı dəyişə bilmir.
 /// </summary>
 public static class BotHost
 {
@@ -32,6 +34,9 @@ public static class BotHost
         builder.Services.AddScoped<FindAlerts>();
         builder.Services.AddSingleton(RefreshPages.Read(builder.Configuration));
         builder.Services.AddScoped<RemindRefresh>();
+        builder.Services.AddBookingStore();
+        builder.Services.AddScoped<ManageBookings>();
+        builder.Services.AddScoped<FindBookingNews>();
         builder.Services.AddScoped<AddressGuard>();
         builder.Services.AddScoped<GetVisitStats>();
         builder.Services.AddScoped<VisitReports>();

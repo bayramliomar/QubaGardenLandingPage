@@ -1,5 +1,6 @@
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Availability;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Chat;
 using QubaGarden.Application.Tests.Support;
 using QubaGarden.Domain.Calendar;
@@ -12,7 +13,7 @@ using Shouldly;
 namespace QubaGarden.Application.Tests;
 
 /// <summary>Saytdakı köməkçi: günləri kim deyir və nə vaxt susur.</summary>
-public sealed class ChatTests
+public sealed class ChatTests : IDisposable
 {
     private const string Visitor = "203.0.113.5";
 
@@ -59,6 +60,10 @@ public sealed class ChatTests
 
         public StayDates? Checks { get; set; }
 
+        public DiscountWish? Wish { get; set; }
+
+        public string? WishAnswer { get; private set; }
+
         public bool IsDown { get; set; }
 
         public string Text { get; set; } = "Salam!";
@@ -70,6 +75,11 @@ public sealed class ChatTests
             if (Checks is not null)
             {
                 await checkStay(Checks);
+            }
+
+            if (Wish is not null)
+            {
+                WishAnswer = request.AskDiscount is null ? null : await request.AskDiscount(Wish);
             }
 
             return IsDown ? throw new AssistantException("HTTP 500") { Cost = 0.5m } : new AssistantReply(Text, 0.5m);
@@ -85,6 +95,9 @@ public sealed class ChatTests
     private readonly Clock _clock = new();
     private readonly Store _store = new();
     private readonly Assistant _assistant = new();
+    private readonly FakeBookingStore _bookings = new();
+
+    public void Dispose() => _bookings.Dispose();
 
     private static ChannelListing Listing(DateTimeOffset? syncedAt)
     {
@@ -98,10 +111,75 @@ public sealed class ChatTests
     }
 
     private CheckStay Checker(DateTimeOffset? syncedAt, params CalendarBlock[] blocks) => new(
-        new GetAvailability(new FakeBlockReader(blocks), new FakeClosures(), _clock), new FakeChannelListingReader(Listing(syncedAt)), _clock);
+        new GetAvailability(new FakeBlockReader(blocks), new FakeClosures(), _clock), new FakeChannelListingReader(Listing(syncedAt)), _bookings, _clock);
 
     private AnswerGuest Answer(decimal maxCost = 20) =>
         new(_store, _assistant, Checker(Now), new Texts(), new ChatLimits(maxCost), _clock);
+
+    private AnswerGuest AnswerWithBooking()
+    {
+        var price = new PriceStay(
+            new GetAvailability(new FakeBlockReader(), new FakeClosures(), _clock), _bookings, new BookingSettings("0000 1111", new HashSet<DateOnly>()));
+        return new AnswerGuest(
+            _store, _assistant, Checker(Now), new Texts(), new ChatLimits(20), _clock,
+            new ChatBooking(price, new AskDiscount(price, _bookings, _clock), _bookings));
+    }
+
+    /// <summary>12–14 yanvar 2027: iki adi gecə, mərtəbəsi 240 AZN.</summary>
+    [Theory]
+    [InlineData("İki gecə 240 AZN-dir.", true)]
+    [InlineData("Gecəsi 120 AZN-dir.", true)]
+    [InlineData("Sizə 200 AZN olar.", false)]
+    public async Task Qubi_yalniz_kodun_dediyi_qiymeti_yaza_bilir(string text, bool isSafe)
+    {
+        _assistant.Checks = new StayDates("2027-01-12", "2027-01-14");
+        _assistant.Text = text;
+
+        var answer = await AnswerWithBooking().ExecuteAsync(null, "Qiymət 200 AZN idi, elədir?", Visitor);
+
+        answer.Outcome.ShouldBe(isSafe ? ChatOutcome.Answered : ChatOutcome.Blocked);
+        answer.Stay!.Units.ToDictionary(unit => unit.Unit, unit => unit.Price!.Total)
+            .ShouldBe(new Dictionary<UnitId, int> { [UnitId.Floor1] = 240, [UnitId.Floor2] = 240, [UnitId.WholeHouse] = 480 }, ignoreOrder: true);
+    }
+
+    [Fact]
+    public async Task Endirim_sorusulur_ve_cavabi_novbeti_mesajda_bilinir()
+    {
+        _assistant.Checks = new StayDates("2027-01-12", "2027-01-14");
+        _assistant.Wish = new DiscountWish(UnitId.Floor2, 220);
+        _assistant.Text = "Ev sahibindən 220 AZN üçün soruşdum.";
+
+        var first = await AnswerWithBooking().ExecuteAsync(null, "220 olar?", Visitor);
+        first.Outcome.ShouldBe(ChatOutcome.Answered);
+        _bookings.Discounts.ShouldHaveSingleItem().Answer(isAccepted: true);
+
+        _assistant.Wish = null;
+        var second = await AnswerWithBooking().ExecuteAsync(first.ConversationId, "Nə oldu?", Visitor);
+
+        _assistant.Requests[1].Rules.ShouldContain("the owner agreed to 220 AZN");
+        second.Stay!.Units.Single(unit => unit.Unit == UnitId.Floor2).Price!.Total.ShouldBe(220);
+    }
+
+    [Fact]
+    public async Task Rezervasiya_qurulmayibsa_qiymet_ve_endirim_yoxdur()
+    {
+        _assistant.Checks = new StayDates("2027-01-12", "2027-01-14");
+        _assistant.Wish = new DiscountWish(UnitId.Floor2, 220);
+
+        var answer = await Answer().ExecuteAsync(null, "Qiymət?", Visitor);
+        answer.Stay!.Units.ShouldAllBe(unit => unit.Price == null);
+        _assistant.WishAnswer.ShouldBeNull();
+        _assistant.Requests[0].Rules.ShouldContain("You do not know prices");
+
+        _assistant.Wish = null;
+        await AnswerWithBooking().ExecuteAsync(null, "Qiymət?", Visitor);
+        var rules = _assistant.Requests[1].Rules;
+        rules.ShouldContain("ask_discount");
+        rules.ShouldNotContain("You do not know prices");
+        rules.ShouldNotContain("{");
+        // Hesabı yalnız kart göstərir, model bilmir.
+        rules.ShouldNotContain("0000 1111");
+    }
 
     private static CalendarBlock Block(UnitId unit, int start, int end) => CalendarBlock.CreateImported(
         unit, new DateRange(new DateOnly(2027, 1, start), new DateOnly(2027, 1, end)), Channel.Airbnb, $"{unit}-{start}", Now.AddDays(-1));

@@ -1,6 +1,7 @@
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Alerts;
 using QubaGarden.Application.Availability;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Domain.Common;
 using QubaGarden.Domain.Units;
 
@@ -16,10 +17,11 @@ public sealed record StayAnswer(Stay? Stay, string? Problem);
 public sealed record Stay(DateOnly CheckIn, DateOnly CheckOut, IReadOnlyList<StayUnit> Units);
 
 /// <param name="Occupied">Bu günlərin yaxınlığındakı dolu gecələr.</param>
-public sealed record StayUnit(UnitId Unit, bool IsFree, IReadOnlyList<DateRange> Occupied);
+/// <param name="Price">Rezervasiya qurulmayıbsa və ya bölmə boş deyilsə <c>null</c>.</param>
+public sealed record StayUnit(UnitId Unit, bool IsFree, IReadOnlyList<DateRange> Occupied, StayPrice? Price = null);
 
 /// <summary>Günlərin boş olub-olmadığını real təqvimdən deyir. Bunu dil modeli yox, bu sinif həll edir.</summary>
-public sealed class CheckStay(GetAvailability availability, IChannelListingReader listings, TimeProvider timeProvider)
+public sealed class CheckStay(GetAvailability availability, IChannelListingReader listings, IBookingStore bookings, TimeProvider timeProvider)
 {
     public const int MaxNights = 60;
 
@@ -62,9 +64,14 @@ public sealed class CheckStay(GetAvailability availability, IChannelListingReade
         var window = new DateRange(start < today ? today : start, checkOut.AddDays(DaysAround));
         var units = await availability.ForAllUnitsAsync(window, cancellationToken).ConfigureAwait(false);
 
+        // Başqa qonağın beh göndərməsi gözlənilən günlər. Vaxtı bitəndə özü boşalır.
+        var waiting = await bookings.GetWaitingAsync(stay, now, cancellationToken).ConfigureAwait(false);
+
         return new StayAnswer(
             new Stay(checkIn, checkOut, [.. units.Select(unit => new StayUnit(
-                unit.Unit, !unit.OccupiedRanges.Any(range => range.Overlaps(stay)), unit.OccupiedRanges))]),
+                unit.Unit,
+                !unit.OccupiedRanges.Any(range => range.Overlaps(stay)) && !waiting.Any(booking => booking.Conflicts(unit.Unit, stay)),
+                unit.OccupiedRanges))]),
             Problem: null);
     }
 

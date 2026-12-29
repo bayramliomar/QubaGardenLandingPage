@@ -1,6 +1,7 @@
 using System.Text.Json;
 using QubaGarden.Application.Abstractions;
 using QubaGarden.Application.Alerts;
+using QubaGarden.Application.Bookings;
 using QubaGarden.Application.Visits;
 
 namespace QubaGarden.Bot;
@@ -58,6 +59,17 @@ public sealed partial class AlertWorker(
             }
 
             next = next with { ReportedUntil = reportedUntil };
+            await SaveAsync(next, cancellationToken).ConfigureAwait(false);
+
+            var (bookings, bookingsToldUntil) = await scope.ServiceProvider.GetRequiredService<FindBookingNews>()
+                .ExecuteAsync(next.BookingsToldUntil, cancellationToken).ConfigureAwait(false);
+
+            foreach (var message in bookings)
+            {
+                await messenger.SendAsync(options.OwnerId, message, cancellationToken).ConfigureAwait(false);
+            }
+
+            next = next with { BookingsToldUntil = bookingsToldUntil };
             await SaveAsync(next, cancellationToken).ConfigureAwait(false);
 
             // Ayrıca saxlanılır: xatırlatma göndərilməsə, yuxarıdakı xəbərlər təkrarlanmır.
